@@ -6,10 +6,12 @@ namespace IAM.Infrastructure.Options
 {
     public class JwtOptions
     {
-        public string SecretKey { get; set; } = null!;
-        public string Issuer { get; set; } = null!;
-        public string Audience { get; set; } = null!;
+        public string Issuer { get; set; } = default!;
+        public string Audience { get; set; } = default!;
         public int ExpireMinutes { get; set; }
+        public string KeyId { get; set; } = default!;
+        public string PrivateKeyPath { get; set; } = default!;
     }
+
 
 }

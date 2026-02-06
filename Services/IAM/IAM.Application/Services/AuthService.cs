@@ -134,6 +134,7 @@ namespace IAM.Application.Services
 
             return new TokenResponseDto
             {
+            
                 AccessToken = accessToken,
                 RefreshToken = refreshToken,
                 Id = user.Id.ToString()

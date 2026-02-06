@@ -1,4 +1,5 @@
 using IAM.Application.Dtos.RoleDtos;
+using IAM.Application.Dtos.UserDtos;
 using IAM.Application.Exceptions;
 using IAM.Application.Interfaces.Repositories;
 using IAM.Application.Interfaces.Services;
@@ -19,6 +20,22 @@ namespace IAM.Application.Services
         {
             _authRepository = authRepository;
             _roleRepository = roleRepository;
+        }
+
+        public async Task<List<UserResponseDto>> GetAllUsersAsync()
+        {
+            var users = await _authRepository.GetAllUsersAsync();
+
+            return users.Select(u => new UserResponseDto
+            {
+                Id = u.Id,
+                Username = u.Username,
+                Email = u.Email,
+                Status = u.Status,
+                CreatedAt = u.CreatedAt,
+                UpdatedAt = u.UpdatedAt,
+                Roles = u.UserRoles.Select(ur => ur.Role.Name).ToList()
+            }).ToList();
         }
 
         public async Task ActivateUserAsync(Guid id)

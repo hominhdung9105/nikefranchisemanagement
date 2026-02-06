@@ -23,4 +23,8 @@
     <ProjectReference Include="..\IAM.Infrastructure\IAM.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Middleware\" />
+  </ItemGroup>
+
 </Project>

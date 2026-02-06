@@ -12,6 +12,7 @@ namespace IAM.Application.Interfaces.Repositories
         Task<User?> GetUserByUsernameOrEmail(string username);
         Task<User?> GetUserById(Guid id);
         Task<User?> GetUserByEmail(string email);
+        Task<List<User>> GetAllUsersAsync();
         Task AddUser(User user);
         Task AddToken(RefreshToken refreshToken);
         Task UpdateToken(RefreshToken refreshToken);
