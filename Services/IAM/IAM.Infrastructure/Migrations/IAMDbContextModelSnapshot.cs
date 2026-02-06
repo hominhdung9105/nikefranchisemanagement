@@ -153,6 +153,15 @@ namespace IAM.Infrastructure.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<string>("EmailOtpCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("EmailOtpExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("EmailOtpVerified")
+                        .HasColumnType("bit");
+
                     b.Property<int>("FailedLoginAttempts")
                         .HasColumnType("int");
 

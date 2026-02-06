@@ -1,4 +1,4 @@
-ï»¿using AutoMapper;
+using AutoMapper;
 using IAM.Application.Dtos.AuthDtos;
 using IAM.Application.Exceptions;
 using IAM.Application.Interfaces.Repositories;
@@ -13,16 +13,22 @@ namespace IAM.Application.Services
     public class AuthService : IAuthService
     {
         private readonly IAuthRepository _authRepository;
+        private readonly IRoleRepository _roleRepository;
         private readonly ITokenService _tokenService;
+        private readonly IEmailService _emailService;
         private readonly IMapper _mapper;
 
         public AuthService(
             IAuthRepository authRepository,
+            IRoleRepository roleRepository,
             ITokenService tokenService,
+            IEmailService emailService,
             IMapper mapper)
         {
             _authRepository = authRepository;
+            _roleRepository = roleRepository;
             _tokenService = tokenService;
+            _emailService = emailService;
             _mapper = mapper;
         }
 
@@ -73,7 +79,7 @@ namespace IAM.Application.Services
                 Id = Guid.NewGuid(),
                 Username = request.Username,
                 Email = request.Email,
-                Status = "Active", //TODO: Enum
+                Status = "Inactive", // Require email verification
                 FailedLoginAttempts = 0,
                 CreatedAt = DateTime.UtcNow
             };
@@ -82,7 +88,81 @@ namespace IAM.Application.Services
             user.PasswordHash = hasher.HashPassword(user, request.Password);
 
             await _authRepository.AddUser(user);
+
+            // Determine role: default to Customer if not provided
+            var roleName = string.IsNullOrWhiteSpace(request.Role)
+                ? "Customer"
+                : request.Role.Trim();
+
+            var role = await _roleRepository.GetRoleByNameAsync(roleName)
+                ?? throw new ApiException(ResponseError.NotFoundRole);
+
+            user.UserRoles.Add(new UserRole
+            {
+                UserId = user.Id,
+                RoleId = role.Id
+            });
+
+            // Generate OTP for email verification
+            var otpCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+            user.EmailOtpCode = otpCode;
+            user.EmailOtpExpiresAt = DateTime.UtcNow.AddMinutes(10);
+            user.EmailOtpVerified = false;
+
             await _authRepository.SaveChangesAsync();
+
+            // Send OTP email
+            await _emailService.SendAsync(
+                user.Email,
+                "Xác th?c tài kho?n - Nike Franchise Management",
+                GetHtmlEmailTemplate(user.Username, otpCode));
+
+            // Return empty tokens for now; user must verify OTP to get real tokens
+            return new TokenResponseDto
+            {
+                AccessToken = string.Empty,
+                RefreshToken = string.Empty,
+                Id = user.Id.ToString()
+            };
+        }
+
+        public async Task<TokenResponseDto> VerifyEmailOtpAsync(VerifyEmailOtpRequestDto request)
+        {
+            var user = await _authRepository.GetUserByEmail(request.Email)
+                ?? throw new ApiException(ResponseError.NotFoundUser);
+
+            if (user.EmailOtpVerified)
+            {
+                // Already verified, just issue token
+                var alreadyVerifiedToken = IssueToken(user);
+                var existingRefresh = new RefreshToken
+                {
+                    Id = Guid.NewGuid(),
+                    Token = alreadyVerifiedToken.RefreshToken,
+                    ExpiresAt = DateTime.UtcNow.AddDays(7),
+                    IsRevoked = false,
+                    CreatedAt = DateTime.UtcNow,
+                    UserId = user.Id
+                };
+
+                await _authRepository.AddToken(existingRefresh);
+                await _authRepository.SaveChangesAsync();
+
+                return alreadyVerifiedToken;
+            }
+
+            if (string.IsNullOrWhiteSpace(user.EmailOtpCode) ||
+                user.EmailOtpExpiresAt is null ||
+                user.EmailOtpExpiresAt <= DateTime.UtcNow ||
+                !string.Equals(user.EmailOtpCode, request.OtpCode, StringComparison.Ordinal))
+            {
+                throw new ApiException(ResponseError.InvalidOtp);
+            }
+
+            user.EmailOtpVerified = true;
+            user.Status = "Active";
+            user.EmailOtpCode = null;
+            user.EmailOtpExpiresAt = null;
 
             var tokenResponse = IssueToken(user);
             var refreshToken = new RefreshToken
@@ -101,51 +181,4 @@ namespace IAM.Application.Services
             return tokenResponse;
         }
 
-        public async Task<TokenResponseDto> RefreshTokenAsync(RefreshTokenRequestDto request)
-        {
-            var user = await _authRepository.GetUserById(request.Id)
-                ?? throw new ApiException(ResponseError.NotFoundUser);
-
-            var existingToken = user.RefreshTokens
-                .FirstOrDefault(rt => rt.Token == request.RefreshToken &&
-                                      !rt.IsRevoked &&
-                                      rt.ExpiresAt > DateTime.UtcNow);
-
-            if (existingToken == null)
-            {
-                throw new ApiException(ResponseError.InvalidRefreshToken);
-            }
-
-            // Overwrite existing valid token instead of creating a new one
-            var tokenResponse = IssueToken(user);
-            existingToken.Token = tokenResponse.RefreshToken;
-            existingToken.ExpiresAt = DateTime.UtcNow.AddDays(7);
-            existingToken.IsRevoked = false;
-            existingToken.CreatedAt = DateTime.UtcNow;
-            await _authRepository.SaveChangesAsync();
-
-            return tokenResponse;
-        }
-
-        private TokenResponseDto IssueToken(User user)
-        {
-            var accessToken = _tokenService.GenerateAccessToken(user);
-            var refreshToken = GenerateRefreshToken();
-
-            return new TokenResponseDto
-            {
-                AccessToken = accessToken,
-                RefreshToken = refreshToken,
-                Id = user.Id.ToString()
-            };
-        }
-
-        private static string GenerateRefreshToken()
-        {
-            var bytes = new byte[32];
-            using var rng = RandomNumberGenerator.Create();
-            rng.GetBytes(bytes);
-            return Convert.ToBase64String(bytes);
-        }
-    }
-}
+        public async Task<TokenResponseDto> RefreshTokenAsync(RefreshTokenRequestDto request

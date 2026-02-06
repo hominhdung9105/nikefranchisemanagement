@@ -1,4 +1,4 @@
-﻿using IAM.Application.Dtos.AuthDtos;
+using IAM.Application.Dtos.AuthDtos;
 using IAM.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -26,6 +26,13 @@ namespace IAM.API.Controllers
         public async Task<IActionResult> Register([FromBody] RegisterRequestDto request)
         {
             var response = await _authService.RegisterAsync(request);
+            return Ok(response);
+        }
+
+        [HttpPost("verify-email-otp")]
+        public async Task<IActionResult> VerifyEmailOtp([FromBody] VerifyEmailOtpRequestDto request)
+        {
+            var response = await _authService.VerifyEmailOtpAsync(request);
             return Ok(response);
         }
         [HttpPost("refresh-token")]

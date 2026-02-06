@@ -7,6 +7,7 @@ using IAM.Infrastructure.Options;
 using IAM.Infrastructure.Persistence;
 using IAM.Infrastructure.Repositories;
 using IAM.Infrastructure.Security;
+using IAM.Infrastructure.Email;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -53,6 +54,11 @@ builder.Services.Configure<JwtOptions>(
     builder.Configuration.GetSection("JwtConfig")
 );
 
+// Configure EmailOptions
+builder.Services.Configure<EmailSettings>(
+    builder.Configuration.GetSection("EmailSettings")
+);
+
 // Dependency Injection for Application Services
 builder.Services.AddScoped<ITokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -61,6 +67,10 @@ builder.Services.AddScoped<IRoleService, RoleService>();
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<IRoleRepository, RoleRepository>();
+builder.Services.AddScoped<IEmailService, EmailService>();
+
+// Register Seeder
+builder.Services.AddScoped<DataSeeder>();
 
 
 var app = builder.Build();
@@ -70,6 +80,13 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.MapScalarApiReference();
+
+    // Seed Data on Startup
+    using (var scope = app.Services.CreateScope())
+    {
+        var seeder = scope.ServiceProvider.GetRequiredService<DataSeeder>();
+        await seeder.SeedAsync();
+    }
 }
 
 app.UseHttpsRedirection();
@@ -78,5 +95,16 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// Handle cleanup when app stops
+var lifetime = app.Services.GetRequiredService<IHostApplicationLifetime>();
+lifetime.ApplicationStopping.Register(() =>
+{
+    using (var scope = app.Services.CreateScope())
+    {
+        var seeder = scope.ServiceProvider.GetRequiredService<DataSeeder>();
+        seeder.CleanupAsync().GetAwaiter().GetResult();
+    }
+});
 
 app.Run();
