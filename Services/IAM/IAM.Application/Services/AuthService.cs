@@ -7,6 +7,7 @@ using IAM.Application.Interfaces.Services;
 using IAM.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using System.Security.Cryptography;
+using System.Linq;
 
 namespace IAM.Application.Services
 {
@@ -181,4 +182,62 @@ namespace IAM.Application.Services
             return tokenResponse;
         }
 
-        public async Task<TokenResponseDto> RefreshTokenAsync(RefreshTokenRequestDto request
+        public async Task<TokenResponseDto> RefreshTokenAsync(RefreshTokenRequestDto request)
+        {
+            var user = await _authRepository.GetUserById(request.Id)
+                ?? throw new ApiException(ResponseError.NotFoundUser);
+
+            var existingToken = user.RefreshTokens
+                .FirstOrDefault(token => token.Token == request.RefreshToken);
+
+            if (existingToken is null || existingToken.IsRevoked || existingToken.ExpiresAt <= DateTime.UtcNow)
+            {
+                throw new ApiException(ResponseError.InvalidRefreshToken);
+            }
+
+            existingToken.IsRevoked = true;
+
+            var tokenResponse = IssueToken(user);
+            var refreshToken = new RefreshToken
+            {
+                Id = Guid.NewGuid(),
+                Token = tokenResponse.RefreshToken,
+                ExpiresAt = DateTime.UtcNow.AddDays(7),
+                IsRevoked = false,
+                CreatedAt = DateTime.UtcNow,
+                UserId = user.Id
+            };
+
+            await _authRepository.AddToken(refreshToken);
+            await _authRepository.SaveChangesAsync();
+
+            return tokenResponse;
+        }
+
+        private TokenResponseDto IssueToken(User user)
+        {
+            var accessToken = _tokenService.GenerateAccessToken(user);
+            var refreshToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+
+            return new TokenResponseDto
+            {
+                AccessToken = accessToken,
+                RefreshToken = refreshToken,
+                Id = user.Id.ToString()
+            };
+        }
+
+        private static string GetHtmlEmailTemplate(string username, string otpCode)
+        {
+            return $"""
+<div style="font-family: Arial, sans-serif; line-height: 1.5;">
+    <h2>Xác th?c tài kho?n</h2>
+    <p>Xin chào {username},</p>
+    <p>Mã OTP c?a b?n là:</p>
+    <div style="font-size: 24px; font-weight: bold;">{otpCode}</div>
+    <p>Mã s? h?t h?n sau 10 phút.</p>
+</div>
+""";
+        }
+    }
+}

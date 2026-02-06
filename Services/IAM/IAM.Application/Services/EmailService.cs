@@ -1,11 +1,11 @@
 using IAM.Application.Interfaces.Services;
-using IAM.Infrastructure.Options;
+using IAM.Application.Options;
 using Microsoft.Extensions.Options;
 using System.Net;
 using System.Net.Mail;
 using System.Threading.Tasks;
 
-namespace IAM.Infrastructure.Email
+namespace IAM.Application.Services
 {
     public class EmailService : IEmailService
     {
@@ -38,4 +38,3 @@ namespace IAM.Infrastructure.Email
         }
     }
 }
-

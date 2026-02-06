@@ -1,6 +1,4 @@
-using System;
-
-namespace IAM.Infrastructure.Options
+namespace IAM.Application.Options
 {
     public class EmailSettings
     {
@@ -13,4 +11,3 @@ namespace IAM.Infrastructure.Options
         public bool UseSsl { get; set; }
     }
 }
-
