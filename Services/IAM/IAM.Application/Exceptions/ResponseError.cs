@@ -52,5 +52,9 @@
 
         public static readonly ResponseError InternalServerError = 
             new("GEN_004", "An internal server error occurred.", 500);
+
+        // OTP / Email verification
+        public static readonly ResponseError InvalidOtp =
+            new("OTP_001", "Invalid or expired OTP code.", 400);
     }
 }

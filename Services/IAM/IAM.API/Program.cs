@@ -4,6 +4,7 @@ using IAM.Application.Interfaces.Repositories;
 using IAM.Application.Interfaces.Security;
 using IAM.Application.Interfaces.Services;
 using IAM.Application.Services;
+using IAM.Application.Options;
 using IAM.Infrastructure.Options;
 using IAM.Infrastructure.Persistence;
 using IAM.Infrastructure.Repositories;
@@ -28,6 +29,9 @@ builder.Services.AddAutoMapper(cfg => { }, typeof(AutoMapperProfile).Assembly);
 builder.Services.Configure<JwtOptions>(
     builder.Configuration.GetSection("JwtConfig")
 );
+// Configure EmailOptions
+builder.Services.Configure<EmailSettings>(
+    builder.Configuration.GetSection("EmailSettings")
 
 // DI
 builder.Services.AddSingleton<ITokenService, JwtTokenService>();
@@ -37,7 +41,7 @@ builder.Services.AddScoped<IRoleService, RoleService>();
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<IRoleRepository, RoleRepository>();
 
-// JWT Authentication (public key – verify tokens signed by this service)
+// JWT Authentication (public key � verify tokens signed by this service)
 var jwtSection = builder.Configuration.GetSection("JwtConfig");
 var rsa = RSA.Create();
 rsa.ImportFromPem(File.ReadAllText(jwtSection["PublicKeyPath"]!));
@@ -60,6 +64,23 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
+// Configure JwtOptions
+builder.Services.Configure<JwtOptions>(
+    builder.Configuration.GetSection("JwtConfig")
+);
+
+// Dependency Injection for Application Services
+builder.Services.AddScoped<ITokenService, JwtTokenService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IRoleService, RoleService>();
+builder.Services.AddScoped<IAuthRepository, AuthRepository>();
+builder.Services.AddScoped<IAuthRepository, AuthRepository>();
+builder.Services.AddScoped<IRoleRepository, RoleRepository>();
+
+// Register Seeder
+builder.Services.AddScoped<DataSeeder>();
+
 
 var app = builder.Build();
 
@@ -67,6 +88,13 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.MapScalarApiReference();
+
+    // Seed Data on Startup
+    using (var scope = app.Services.CreateScope())
+    {
+        var seeder = scope.ServiceProvider.GetRequiredService<DataSeeder>();
+        await seeder.SeedAsync();
+    }
 }
 
 app.UseHttpsRedirection();
@@ -75,5 +103,16 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.Run();
 
+// Handle cleanup when app stops
+var lifetime = app.Services.GetRequiredService<IHostApplicationLifetime>();
+lifetime.ApplicationStopping.Register(() =>
+{
+    using (var scope = app.Services.CreateScope())
+    {
+        var seeder = scope.ServiceProvider.GetRequiredService<DataSeeder>();
+        seeder.CleanupAsync().GetAwaiter().GetResult();
+    }
+});
+
+app.Run();

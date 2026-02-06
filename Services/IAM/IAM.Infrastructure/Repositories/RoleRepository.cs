@@ -37,6 +37,12 @@ namespace IAM.Infrastructure.Repositories
                 .ToListAsync();
         }
 
+        public async Task<Role?> GetRoleByNameAsync(string name)
+        {
+            return await _context.Roles
+                .FirstOrDefaultAsync(r => r.Name == name);
+        }
+
         public async Task<IReadOnlyList<Permission>> GetPermissionsByIdsAsync(IEnumerable<Guid> ids)
         {
             return await _context.Permissions
