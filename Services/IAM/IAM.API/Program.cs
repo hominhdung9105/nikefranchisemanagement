@@ -15,6 +15,17 @@ using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 var builder = WebApplication.CreateBuilder(args);
 
+//CORS configuration
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
+
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
@@ -32,6 +43,7 @@ builder.Services.Configure<JwtOptions>(
 // Configure EmailOptions
 builder.Services.Configure<EmailSettings>(
     builder.Configuration.GetSection("EmailSettings")
+);
 
 // DI
 builder.Services.AddSingleton<ITokenService, JwtTokenService>();
@@ -77,6 +89,7 @@ builder.Services.AddScoped<IRoleService, RoleService>();
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<IRoleRepository, RoleRepository>();
+builder.Services.AddScoped<IEmailService, EmailService>();
 
 // Register Seeder
 builder.Services.AddScoped<DataSeeder>();
@@ -98,6 +111,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors("AllowAll");
 
 app.UseAuthentication();
 app.UseAuthorization();
