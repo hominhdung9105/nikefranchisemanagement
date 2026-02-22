@@ -75,6 +75,7 @@
 
   <ItemGroup>
     <Folder Include="Migrations\" />
+    <Folder Include="Persistence\EntityConfigurations\" />
   </ItemGroup>
 
 </Project>

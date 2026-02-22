@@ -368,5 +368,8 @@ env/
 **/env/
 **/.env/
 
+# Docs folder
+docs/
+
 #local
 .github

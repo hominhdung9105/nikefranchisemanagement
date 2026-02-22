@@ -1,11 +1,8 @@
-﻿using IAM.Domain.Entities;
+using IAM.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
-namespace IAM.Infrastructure.Persistence.EntityConfigurations
+namespace IAM.Infrastructure.Configuration
 {
     public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermission>
     {
@@ -24,5 +21,4 @@ namespace IAM.Infrastructure.Persistence.EntityConfigurations
                 .HasForeignKey(x => x.PermissionId);
         }
     }
-
 }

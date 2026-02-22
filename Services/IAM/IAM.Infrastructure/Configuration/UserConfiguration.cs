@@ -1,9 +1,9 @@
-﻿using IAM.Domain.Entities;
+using IAM.Domain.Entities;
 using IAM.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace IAM.Infrastructure.Persistence.EntityConfigurations
+namespace IAM.Infrastructure.Configuration
 {
     public class UserConfiguration : IEntityTypeConfiguration<User>
     {
