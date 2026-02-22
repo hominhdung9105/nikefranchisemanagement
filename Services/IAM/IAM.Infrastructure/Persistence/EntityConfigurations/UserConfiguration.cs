@@ -17,14 +17,15 @@ namespace IAM.Infrastructure.Persistence.EntityConfigurations
 
             builder.Property(x => x.Username)
                 .IsRequired()
-                .HasMaxLength(100);
+                .HasMaxLength(50);
 
             builder.Property(x => x.Email)
                 .IsRequired()
                 .HasMaxLength(255);
 
             builder.Property(x => x.PasswordHash)
-                .IsRequired();
+                .IsRequired()
+                .HasMaxLength (255);
 
             builder.Property(x => x.Status)
                 .IsRequired()
