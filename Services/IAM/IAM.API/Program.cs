@@ -45,15 +45,7 @@ builder.Services.Configure<EmailSettings>(
     builder.Configuration.GetSection("EmailSettings")
 );
 
-// DI
-builder.Services.AddSingleton<ITokenService, JwtTokenService>();
-builder.Services.AddScoped<IAuthService, AuthService>();
-builder.Services.AddScoped<IUserService, UserService>();
-builder.Services.AddScoped<IRoleService, RoleService>();
-builder.Services.AddScoped<IAuthRepository, AuthRepository>();
-builder.Services.AddScoped<IRoleRepository, RoleRepository>();
-
-// JWT Authentication (public key � verify tokens signed by this service)
+// JWT Authentication (public key verify tokens signed by this service)
 var jwtSection = builder.Configuration.GetSection("JwtConfig");
 var rsa = RSA.Create();
 rsa.ImportFromPem(File.ReadAllText(jwtSection["PublicKeyPath"]!));
@@ -83,12 +75,11 @@ builder.Services.Configure<JwtOptions>(
 
 // Dependency Injection for Application Services
 builder.Services.AddScoped<ITokenService, JwtTokenService>();
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IRoleService, RoleService>();
-builder.Services.AddScoped<IAuthRepository, AuthRepository>();
-builder.Services.AddScoped<IAuthRepository, AuthRepository>();
-builder.Services.AddScoped<IRoleRepository, RoleRepository>();
+builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 
 // Register Seeder

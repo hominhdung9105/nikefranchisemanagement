@@ -6,28 +6,28 @@ namespace UserProfile.Application.Services
 {
     public sealed class UserProfileService : IUserProfileService
     {
-        private readonly IUserProfileRepository _repository;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public UserProfileService(IUserProfileRepository repository)
+        public UserProfileService(IUnitOfWork unitOfWork)
         {
-            _repository = repository;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<UserProfileDto?> GetByIdAsync(Guid userId, CancellationToken cancellationToken = default)
         {
-            var entity = await _repository.GetByIdAsync(userId, cancellationToken);
+            var entity = await _unitOfWork.UserProfiles.GetByIdAsync(userId, cancellationToken);
             return entity is null ? null : MapToDto(entity);
         }
 
         public async Task<IReadOnlyList<UserProfileDto>> ListAsync(int skip, int take, CancellationToken cancellationToken = default)
         {
-            var entities = await _repository.ListAsync(skip, take, cancellationToken);
+            var entities = await _unitOfWork.UserProfiles.ListAsync(skip, take, cancellationToken);
             return entities.Select(MapToDto).ToList();
         }
 
         public async Task<UserProfileDto> CreateAsync(CreateUserProfileRequest request, CancellationToken cancellationToken = default)
         {
-            var existing = await _repository.GetByIdAsync(request.UserId, cancellationToken);
+            var existing = await _unitOfWork.UserProfiles.GetByIdAsync(request.UserId, cancellationToken);
             if (existing is not null)
             {
                 throw new InvalidOperationException($"UserProfile with UserId '{request.UserId}' already exists.");
@@ -44,15 +44,15 @@ namespace UserProfile.Application.Services
                 UpdatedAt = null
             };
 
-            await _repository.AddAsync(entity, cancellationToken);
-            await _repository.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.UserProfiles.AddAsync(entity, cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             return MapToDto(entity);
         }
 
         public async Task<UserProfileDto?> UpdateAsync(Guid userId, UpdateUserProfileRequest request, CancellationToken cancellationToken = default)
         {
-            var entity = await _repository.GetByIdAsync(userId, cancellationToken);
+            var entity = await _unitOfWork.UserProfiles.GetByIdAsync(userId, cancellationToken);
             if (entity is null)
             {
                 return null;
@@ -63,25 +63,25 @@ namespace UserProfile.Application.Services
             entity.Status = request.Status;
             entity.UpdatedAt = DateTime.UtcNow;
 
-            await _repository.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
             return MapToDto(entity);
         }
 
         public async Task<bool> DeleteAsync(Guid userId, CancellationToken cancellationToken = default)
         {
-            var entity = await _repository.GetByIdAsync(userId, cancellationToken);
+            var entity = await _unitOfWork.UserProfiles.GetByIdAsync(userId, cancellationToken);
             if (entity is null)
             {
                 return false;
             }
 
-            var removed = await _repository.DeleteAsync(entity, cancellationToken);
+            var removed = await _unitOfWork.UserProfiles.DeleteAsync(entity, cancellationToken);
             if (!removed)
             {
                 return false;
             }
 
-            await _repository.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
             return true;
         }
 

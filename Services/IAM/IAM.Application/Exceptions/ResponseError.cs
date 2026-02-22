@@ -40,6 +40,10 @@
         public static readonly ResponseError NotFoundPermission =
             new("ROLE_002", "Permission not found.", 404);
 
+        // Permission Errors
+        public static readonly ResponseError PermissionAlreadyExists =
+            new("PERM_001", "Permission with this code already exists.", 409);
+
         // General Errors
         public static readonly ResponseError Unauthorized = 
             new("GEN_001", "Unauthorized access.", 401);

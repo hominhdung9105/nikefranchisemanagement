@@ -43,10 +43,5 @@ namespace UserProfile.Infrastructure.Repositories
             _dbContext.UserProfiles.Remove(userProfile);
             return Task.FromResult(true);
         }
-
-        public Task SaveChangesAsync(CancellationToken cancellationToken = default)
-        {
-            return _dbContext.SaveChangesAsync(cancellationToken);
-        }
     }
 }

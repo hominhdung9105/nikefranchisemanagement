@@ -16,6 +16,5 @@ namespace IAM.Application.Interfaces.Repositories
         Task AddUser(User user);
         Task AddToken(RefreshToken refreshToken);
         Task UpdateToken(RefreshToken refreshToken);
-        Task SaveChangesAsync();
     }
 }

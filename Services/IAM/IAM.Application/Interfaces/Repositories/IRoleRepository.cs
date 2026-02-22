@@ -12,6 +12,5 @@ namespace IAM.Application.Interfaces.Repositories
         Task<IReadOnlyList<Role>> GetRolesByIdsAsync(IEnumerable<Guid> ids);
         Task<Role?> GetRoleByNameAsync(string name);
         Task<IReadOnlyList<Permission>> GetPermissionsByIdsAsync(IEnumerable<Guid> ids);
-        Task SaveChangesAsync();
     }
 }

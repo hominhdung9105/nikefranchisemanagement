@@ -13,21 +13,18 @@ namespace IAM.Application.Services
 {
     public class AuthService : IAuthService
     {
-        private readonly IAuthRepository _authRepository;
-        private readonly IRoleRepository _roleRepository;
+        private readonly IUnitOfWork _unitOfWork;
         private readonly ITokenService _tokenService;
         private readonly IEmailService _emailService;
         private readonly IMapper _mapper;
 
         public AuthService(
-            IAuthRepository authRepository,
-            IRoleRepository roleRepository,
+            IUnitOfWork unitOfWork,
             ITokenService tokenService,
             IEmailService emailService,
             IMapper mapper)
         {
-            _authRepository = authRepository;
-            _roleRepository = roleRepository;
+            _unitOfWork = unitOfWork;
             _tokenService = tokenService;
             _emailService = emailService;
             _mapper = mapper;
@@ -35,7 +32,7 @@ namespace IAM.Application.Services
 
         public async Task<TokenResponseDto> LoginAsync(LoginRequestDto request)
         { 
-            var user = await _authRepository.GetUserByUsernameOrEmail(request.Username)
+            var user = await _unitOfWork.Auth.GetUserByUsernameOrEmail(request.Username)
                 ?? throw new ApiException(ResponseError.InvalidAccount);
 
             if (user.Status != "Active") //TODO: Enum
@@ -58,8 +55,8 @@ namespace IAM.Application.Services
                 UserId = user.Id
             };
 
-            await _authRepository.AddToken(refreshToken);
-            await _authRepository.SaveChangesAsync();
+            await _unitOfWork.Auth.AddToken(refreshToken);
+            await _unitOfWork.SaveChangesAsync();
 
             return tokenResponse;
         }
@@ -68,7 +65,7 @@ namespace IAM.Application.Services
         public async Task<TokenResponseDto> RegisterAsync(RegisterRequestDto request)
         {
             // Check existing user by username or email
-            var existsByUsernameOrEmail = await _authRepository.IsHaveUserByUsername(request.Username);
+            var existsByUsernameOrEmail = await _unitOfWork.Auth.IsHaveUserByUsername(request.Username);
                                          
             if (existsByUsernameOrEmail)
             {
@@ -88,14 +85,14 @@ namespace IAM.Application.Services
             var hasher = new PasswordHasher<User>();
             user.PasswordHash = hasher.HashPassword(user, request.Password);
 
-            await _authRepository.AddUser(user);
+            await _unitOfWork.Auth.AddUser(user);
 
             // Determine role: default to Customer if not provided
             var roleName = string.IsNullOrWhiteSpace(request.Role)
                 ? "Customer"
                 : request.Role.Trim();
 
-            var role = await _roleRepository.GetRoleByNameAsync(roleName)
+            var role = await _unitOfWork.Roles.GetRoleByNameAsync(roleName)
                 ?? throw new ApiException(ResponseError.NotFoundRole);
 
             user.UserRoles.Add(new UserRole
@@ -110,7 +107,7 @@ namespace IAM.Application.Services
             user.EmailOtpExpiresAt = DateTime.UtcNow.AddMinutes(10);
             user.EmailOtpVerified = false;
 
-            await _authRepository.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync();
 
             // Send OTP email
             await _emailService.SendAsync(
@@ -129,7 +126,7 @@ namespace IAM.Application.Services
 
         public async Task<TokenResponseDto> VerifyEmailOtpAsync(VerifyEmailOtpRequestDto request)
         {
-            var user = await _authRepository.GetUserByEmail(request.Email)
+            var user = await _unitOfWork.Auth.GetUserByEmail(request.Email)
                 ?? throw new ApiException(ResponseError.NotFoundUser);
 
             if (user.EmailOtpVerified)
@@ -146,8 +143,8 @@ namespace IAM.Application.Services
                     UserId = user.Id
                 };
 
-                await _authRepository.AddToken(existingRefresh);
-                await _authRepository.SaveChangesAsync();
+                await _unitOfWork.Auth.AddToken(existingRefresh);
+                await _unitOfWork.SaveChangesAsync();
 
                 return alreadyVerifiedToken;
             }
@@ -176,15 +173,15 @@ namespace IAM.Application.Services
                 UserId = user.Id
             };
 
-            await _authRepository.AddToken(refreshToken);
-            await _authRepository.SaveChangesAsync();
+            await _unitOfWork.Auth.AddToken(refreshToken);
+            await _unitOfWork.SaveChangesAsync();
 
             return tokenResponse;
         }
 
         public async Task<TokenResponseDto> RefreshTokenAsync(RefreshTokenRequestDto request)
         {
-            var user = await _authRepository.GetUserById(request.Id)
+            var user = await _unitOfWork.Auth.GetUserById(request.Id)
                 ?? throw new ApiException(ResponseError.NotFoundUser);
 
             var existingToken = user.RefreshTokens
@@ -208,8 +205,8 @@ namespace IAM.Application.Services
                 UserId = user.Id
             };
 
-            await _authRepository.AddToken(refreshToken);
-            await _authRepository.SaveChangesAsync();
+            await _unitOfWork.Auth.AddToken(refreshToken);
+            await _unitOfWork.SaveChangesAsync();
 
             return tokenResponse;
         }

@@ -13,18 +13,16 @@ namespace IAM.Application.Services
 {
     public class UserService : IUserService
     {
-        private readonly IAuthRepository _authRepository;
-        private readonly IRoleRepository _roleRepository;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public UserService(IAuthRepository authRepository, IRoleRepository roleRepository)
+        public UserService(IUnitOfWork unitOfWork)
         {
-            _authRepository = authRepository;
-            _roleRepository = roleRepository;
+            _unitOfWork = unitOfWork;
         }
 
-        public async Task<List<UserResponseDto>> GetAllUsersAsync()
+        public async Task<IReadOnlyList<UserResponseDto>> GetAllUsersAsync()
         {
-            var users = await _authRepository.GetAllUsersAsync();
+            var users = await _unitOfWork.Auth.GetAllUsersAsync();
 
             return users.Select(u => new UserResponseDto
             {
@@ -40,7 +38,7 @@ namespace IAM.Application.Services
 
         public async Task ActivateUserAsync(Guid id)
         {
-            var user = await _authRepository.GetUserById(id)
+            var user = await _unitOfWork.Auth.GetUserById(id)
                 ?? throw new ApiException(ResponseError.NotFoundUser);
 
             user.Status = "Active";
@@ -48,36 +46,36 @@ namespace IAM.Application.Services
             user.FailedLoginAttempts = 0;
             user.UpdatedAt = DateTime.UtcNow;
 
-            await _authRepository.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync();
         }
 
         public async Task DeactivateUserAsync(Guid id)
         {
-            var user = await _authRepository.GetUserById(id)
+            var user = await _unitOfWork.Auth.GetUserById(id)
                 ?? throw new ApiException(ResponseError.NotFoundUser);
 
             user.Status = "Inactive";
             user.LockoutEnd = null;
             user.UpdatedAt = DateTime.UtcNow;
 
-            await _authRepository.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync();
         }
 
         public async Task LockUserAsync(Guid id)
         {
-            var user = await _authRepository.GetUserById(id)
+            var user = await _unitOfWork.Auth.GetUserById(id)
                 ?? throw new ApiException(ResponseError.NotFoundUser);
 
             user.Status = "Locked";
             user.LockoutEnd = DateTime.UtcNow;
             user.UpdatedAt = DateTime.UtcNow;
 
-            await _authRepository.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync();
         }
 
         public async Task AssignRolesAsync(Guid id, AssignRolesRequestDto request)
         {
-            var user = await _authRepository.GetUserById(id)
+            var user = await _unitOfWork.Auth.GetUserById(id)
                 ?? throw new ApiException(ResponseError.NotFoundUser);
 
             if (request.RoleIds.Count == 0)
@@ -85,7 +83,7 @@ namespace IAM.Application.Services
                 return;
             }
 
-            var roles = await _roleRepository.GetRolesByIdsAsync(request.RoleIds);
+            var roles = await _unitOfWork.Roles.GetRolesByIdsAsync(request.RoleIds);
             if (roles.Count != request.RoleIds.Count)
             {
                 throw new ApiException(ResponseError.NotFoundRole);
@@ -105,7 +103,7 @@ namespace IAM.Application.Services
             }
 
             user.UpdatedAt = DateTime.UtcNow;
-            await _authRepository.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync();
         }
     }
 }

@@ -1,4 +1,5 @@
 using IAM.Application.Dtos.RoleDtos;
+using IAM.Application.Dtos.PermissionDtos;
 using IAM.Application.Exceptions;
 using IAM.Application.Interfaces.Repositories;
 using IAM.Application.Interfaces.Services;
@@ -12,11 +13,11 @@ namespace IAM.Application.Services
 {
     public class RoleService : IRoleService
     {
-        private readonly IRoleRepository _roleRepository;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public RoleService(IRoleRepository roleRepository)
+        public RoleService(IUnitOfWork unitOfWork)
         {
-            _roleRepository = roleRepository;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<RoleResponseDto> CreateRoleAsync(CreateRoleRequestDto request)
@@ -29,8 +30,8 @@ namespace IAM.Application.Services
                 CreatedAt = DateTime.UtcNow
             };
 
-            await _roleRepository.AddRoleAsync(role);
-            await _roleRepository.SaveChangesAsync();
+            await _unitOfWork.Roles.AddRoleAsync(role);
+            await _unitOfWork.SaveChangesAsync();
 
             return new RoleResponseDto
             {
@@ -42,7 +43,7 @@ namespace IAM.Application.Services
 
         public async Task AssignPermissionsAsync(Guid roleId, AssignPermissionsRequestDto request)
         {
-            var role = await _roleRepository.GetRoleByIdAsync(roleId)
+            var role = await _unitOfWork.Roles.GetRoleByIdAsync(roleId)
                 ?? throw new ApiException(ResponseError.NotFoundRole);
 
             if (request.PermissionIds.Count == 0)
@@ -50,7 +51,7 @@ namespace IAM.Application.Services
                 return;
             }
 
-            var permissions = await _roleRepository.GetPermissionsByIdsAsync(request.PermissionIds);
+            var permissions = await _unitOfWork.Roles.GetPermissionsByIdsAsync(request.PermissionIds);
             if (permissions.Count != request.PermissionIds.Count)
             {
                 throw new ApiException(ResponseError.NotFoundPermission);
@@ -69,7 +70,42 @@ namespace IAM.Application.Services
                 }
             }
 
-            await _roleRepository.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync();
+        }
+
+        public async Task<RoleWithPermissionsResponseDto> GetRoleWithPermissionsAsync(Guid roleId)
+        {
+            var role = await _unitOfWork.Roles.GetRoleByIdAsync(roleId)
+                ?? throw new ApiException(ResponseError.NotFoundRole);
+
+            return new RoleWithPermissionsResponseDto
+            {
+                Id = role.Id,
+                Name = role.Name,
+                Description = role.Description,
+                Permissions = role.RolePermissions.Select(rp => new PermissionResponseDto
+                {
+                    Id = rp.PermissionId,
+                    Code = rp.Permission.Code,
+                    Description = rp.Permission.Description,
+                    CreatedAt = rp.Permission.CreatedAt
+                }).ToList()
+            };
+        }
+
+        public async Task RemovePermissionFromRoleAsync(Guid roleId, Guid permissionId)
+        {
+            var role = await _unitOfWork.Roles.GetRoleByIdAsync(roleId)
+                ?? throw new ApiException(ResponseError.NotFoundRole);
+
+            var rolePermission = role.RolePermissions.FirstOrDefault(rp => rp.PermissionId == permissionId);
+            if (rolePermission == null)
+            {
+                throw new ApiException(ResponseError.NotFoundPermission);
+            }
+
+            role.RolePermissions.Remove(rolePermission);
+            await _unitOfWork.SaveChangesAsync();
         }
     }
 }

@@ -18,7 +18,7 @@ builder.Services.AddDbContext<UserProfileDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("UserProfileDatabase")));
 
 // Dependency Injection
-builder.Services.AddScoped<IUserProfileRepository, UserProfileRepository>();
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IUserProfileService, UserProfileService>();
 
 var app = builder.Build();

@@ -8,7 +8,7 @@ namespace IAM.Application.Interfaces.Services
 {
     public interface IUserService
     {
-        Task<List<UserResponseDto>> GetAllUsersAsync();
+        Task<IReadOnlyList<UserResponseDto>> GetAllUsersAsync();
         Task ActivateUserAsync(Guid id);
         Task DeactivateUserAsync(Guid id);
         Task LockUserAsync(Guid id);

@@ -71,9 +71,5 @@ namespace IAM.Infrastructure.Repositories
         {
             //await _context.RefreshTokens.Update(refreshToken);
         }
-        public async Task SaveChangesAsync()
-        {
-            await _context.SaveChangesAsync();
-        }
     }
 }
