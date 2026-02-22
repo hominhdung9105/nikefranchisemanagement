@@ -43,10 +43,25 @@ namespace Product.API.Controllers
             return Ok(result);
         }
 
+        /// <summary>
+        /// Simple search by term (legacy endpoint, use /search/advanced for better results)
+        /// </summary>
         [HttpGet("search")]
         public async Task<IActionResult> Search([FromQuery] string term)
         {
             var result = await _productService.SearchProductsAsync(term);
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Advanced search with multiple filters and pagination
+        /// </summary>
+        /// <param name="request">Search parameters including filters and pagination</param>
+        /// <returns>Paginated list of products matching the criteria</returns>
+        [HttpGet("search/advanced")]
+        public async Task<IActionResult> SearchAdvanced([FromQuery] ProductSearchRequest request)
+        {
+            var result = await _productService.SearchProductsAdvancedAsync(request);
             return Ok(result);
         }
 
@@ -73,6 +88,23 @@ namespace Product.API.Controllers
             }
             await _productService.UpdateProductAsync(request);
             return NoContent();
+        }
+
+        /// <summary>
+        /// Update product status only (Active/Discontinued)
+        /// </summary>
+        [HttpPatch("{id}/status")]
+        public async Task<IActionResult> UpdateStatus(Guid id, [FromBody] UpdateProductStatusRequest request)
+        {
+            try
+            {
+                await _productService.UpdateProductStatusAsync(id, request);
+                return NoContent();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return NotFound(new ResponseError(ex.Message));
+            }
         }
 
         [HttpDelete("{id}")]

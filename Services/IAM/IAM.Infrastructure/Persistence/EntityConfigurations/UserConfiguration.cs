@@ -1,9 +1,7 @@
 ﻿using IAM.Domain.Entities;
+using IAM.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace IAM.Infrastructure.Persistence.EntityConfigurations
 {
@@ -27,6 +25,10 @@ namespace IAM.Infrastructure.Persistence.EntityConfigurations
 
             builder.Property(x => x.PasswordHash)
                 .IsRequired();
+
+            builder.Property(x => x.Status)
+                .IsRequired()
+                .HasConversion<int>();
 
             builder.HasIndex(x => x.Username).IsUnique();
             builder.HasIndex(x => x.Email).IsUnique();

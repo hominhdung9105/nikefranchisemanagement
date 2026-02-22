@@ -1,6 +1,6 @@
 using UserProfile.Application.Dtos;
 using UserProfile.Application.Interfaces;
-using UserProfile.Domain.Entities;
+using UserProfile.Domain.Enums;
 
 namespace UserProfile.Application.Services
 {
@@ -39,7 +39,7 @@ namespace UserProfile.Application.Services
                 FullName = request.FullName,
                 PhoneNumber = request.PhoneNumber,
                 UserCategory = request.UserCategory,
-                Status = "Active",
+                Status = ProfileStatus.Active,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = null
             };
@@ -53,10 +53,7 @@ namespace UserProfile.Application.Services
         public async Task<UserProfileDto?> UpdateAsync(Guid userId, UpdateUserProfileRequest request, CancellationToken cancellationToken = default)
         {
             var entity = await _unitOfWork.UserProfiles.GetByIdAsync(userId, cancellationToken);
-            if (entity is null)
-            {
-                return null;
-            }
+            if (entity is null) return null;
 
             entity.FullName = request.FullName;
             entity.PhoneNumber = request.PhoneNumber;
@@ -70,16 +67,10 @@ namespace UserProfile.Application.Services
         public async Task<bool> DeleteAsync(Guid userId, CancellationToken cancellationToken = default)
         {
             var entity = await _unitOfWork.UserProfiles.GetByIdAsync(userId, cancellationToken);
-            if (entity is null)
-            {
-                return false;
-            }
+            if (entity is null) return false;
 
             var removed = await _unitOfWork.UserProfiles.DeleteAsync(entity, cancellationToken);
-            if (!removed)
-            {
-                return false;
-            }
+            if (!removed) return false;
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return true;
@@ -92,8 +83,8 @@ namespace UserProfile.Application.Services
                 UserId = entity.UserId,
                 FullName = entity.FullName,
                 PhoneNumber = entity.PhoneNumber,
-                UserCategory = entity.UserCategory,
-                Status = entity.Status,
+                UserCategory = entity.UserCategory.ToString(),
+                Status = entity.Status.ToString(),
                 CreatedAt = entity.CreatedAt,
                 UpdatedAt = entity.UpdatedAt
             };

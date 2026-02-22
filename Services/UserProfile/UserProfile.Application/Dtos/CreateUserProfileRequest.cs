@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using UserProfile.Domain.Enums;
 
 namespace UserProfile.Application.Dtos
 {
@@ -15,6 +16,6 @@ namespace UserProfile.Application.Dtos
         public string? PhoneNumber { get; set; }
 
         [Required]
-        public string? UserCategory { get; set; }
+        public UserCategory UserCategory { get; set; }
     }
 }

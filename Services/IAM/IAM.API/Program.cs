@@ -1,4 +1,5 @@
 ﻿using System.Security.Cryptography;
+using DotNetEnv;
 using IAM.Application.AutoMapper;
 using IAM.Application.Interfaces.Repositories;
 using IAM.Application.Interfaces.Security;
@@ -13,7 +14,38 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
+
+// Load environment variables from .env file
+var envPath = Path.Combine(Directory.GetCurrentDirectory(), "../../../env/iam.env");
+if (File.Exists(envPath)) Env.Load(envPath);
+
 var builder = WebApplication.CreateBuilder(args);
+
+// Build connection string from environment variables
+builder.Configuration["ConnectionStrings:IAMDatabase"] = 
+    $"Server={Environment.GetEnvironmentVariable("IAM_DB_SERVER")};Database={Environment.GetEnvironmentVariable("IAM_DB_NAME")};User Id={Environment.GetEnvironmentVariable("IAM_DB_USER")};Password={Environment.GetEnvironmentVariable("IAM_DB_PASSWORD")};TrustServerCertificate={Environment.GetEnvironmentVariable("IAM_DB_TRUST_CERTIFICATE")};";
+
+// Map environment variables to configuration
+var envMapping = new Dictionary<string, string>
+{
+    ["JwtConfig:Issuer"] = "JWT_ISSUER",
+    ["JwtConfig:Audience"] = "JWT_AUDIENCE",
+    ["JwtConfig:ExpireMinutes"] = "JWT_EXPIRE_MINUTES",
+    ["JwtConfig:KeyId"] = "JWT_KEY_ID",
+    ["JwtConfig:PrivateKeyPath"] = "JWT_PRIVATE_KEY_PATH",
+    ["JwtConfig:PublicKeyPath"] = "JWT_PUBLIC_KEY_PATH",
+    ["EmailSettings:SmtpHost"] = "EMAIL_SMTP_HOST",
+    ["EmailSettings:SmtpPort"] = "EMAIL_SMTP_PORT",
+    ["EmailSettings:SmtpUser"] = "EMAIL_SMTP_USER",
+    ["EmailSettings:SmtpPassword"] = "EMAIL_SMTP_PASSWORD",
+    ["EmailSettings:FromEmail"] = "EMAIL_FROM_ADDRESS",
+    ["EmailSettings:FromName"] = "EMAIL_FROM_NAME",
+    ["EmailSettings:UseSsl"] = "EMAIL_USE_SSL"
+};
+
+foreach (var (configKey, envKey) in envMapping)
+    builder.Configuration[configKey] = Environment.GetEnvironmentVariable(envKey);
+
 
 //CORS configuration
 builder.Services.AddCors(options =>

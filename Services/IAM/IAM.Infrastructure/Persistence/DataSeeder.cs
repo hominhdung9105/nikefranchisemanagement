@@ -1,4 +1,5 @@
 using IAM.Domain.Entities;
+using IAM.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -50,8 +51,8 @@ namespace IAM.Infrastructure.Persistence
                     Id = Guid.NewGuid(),
                     Username = account.Username,
                     Email = account.Email,
-                    Status = "Active",
-                    EmailOtpVerified = true, // Auto verify
+                    Status = UserStatus.Active,
+                    EmailOtpVerified = true,
                     CreatedAt = DateTime.UtcNow,
                     FailedLoginAttempts = 0
                 };

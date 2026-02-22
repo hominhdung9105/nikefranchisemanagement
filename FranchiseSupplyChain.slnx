@@ -1,15 +1,76 @@
 <Solution>
+  <Folder Name="/Services/" />
+
+  <Folder Name="/Services/IAM/">
+    <Project Path="Services/IAM/IAM.API/IAM.API.csproj" />
+    <Project Path="Services/IAM/IAM.Application/IAM.Application.csproj" />
+    <Project Path="Services/IAM/IAM.Domain/IAM.Domain.csproj" />
+    <Project Path="Services/IAM/IAM.Infrastructure/IAM.Infrastructure.csproj" />
+  </Folder>
+
+  <Folder Name="/Services/Inventory/">
+    <Project Path="Services/Inventory/Inventory.API/Inventory.API.csproj" Id="0b0d1efb-36c3-4503-89ee-fc04481e73b6" />
+    <Project Path="Services/Inventory/Inventory.Application/Inventory.Application.csproj" />
+    <Project Path="Services/Inventory/Inventory.Domain/Inventory.Domain.csproj" />
+    <Project Path="Services/Inventory/Inventory.Infrastructure/Inventory.Infrastructure.csproj" />
+  </Folder>
+
+  <Folder Name="/Services/Loyalty/">
+    <Project Path="Services/Loyalty/Loyalty.API/Loyalty.API.csproj" Id="76e1b6b3-9938-484c-8ce1-5b6fa3b2608a" />
+    <Project Path="Services/Loyalty/Loyalty.Application/Loyalty.Application.csproj" />
+    <Project Path="Services/Loyalty/Loyalty.Domain/Loyalty.Domain.csproj" />
+    <Project Path="Services/Loyalty/Loyalty.Infrastructure/Loyalty.Infrastructure.csproj" />
+  </Folder>
+
+  <Folder Name="/Services/Order/">
+    <Project Path="Services/Order/Order.API/Order.API.csproj" Id="78e476f1-f76c-4c72-b870-86c359b52207" />
+    <Project Path="Services/Order/Order.Application/Order.Application.csproj" />
+    <Project Path="Services/Order/Order.Domain/Order.Domain.csproj" />
+    <Project Path="Services/Order/Order.Infrastructure/Order.Infrastructure.csproj" />
+  </Folder>
+
+  <Folder Name="/Services/Payment/">
+    <Project Path="Services/Payment/Payment.API/Payment.API.csproj" Id="79815513-eb58-4b74-9685-907eb17ebde8" />
+    <Project Path="Services/Payment/Payment.Application/Payment.Application.csproj" />
+    <Project Path="Services/Payment/Payment.Domain/Payment.Domain.csproj" />
+    <Project Path="Services/Payment/Payment.Infrastructure/Payment.Infrastructure.csproj" />
+  </Folder>
+
+  <Folder Name="/Services/Policy/">
+    <Project Path="Services/Policy/Policy.API/Policy.API.csproj" Id="1d20a204-e0ce-4991-a49e-d6aa0259c5f7" />
+    <Project Path="Services/Policy/Policy.Application/Policy.Application.csproj" />
+    <Project Path="Services/Policy/Policy.Domain/Policy.Domain.csproj" />
+    <Project Path="Services/Policy/Policy.Infrastructure/Policy.Infrastructure.csproj" />
+  </Folder>
+
+  <Folder Name="/Services/Product/">
+    <Project Path="Services/Product/Product.API/Product.API.csproj" Id="33f037e0-0b18-41a8-9dce-02b04e428479" />
+    <Project Path="Services/Product/Product.Application/Product.Application.csproj" />
+    <Project Path="Services/Product/Product.Domain/Product.Domain.csproj" />
+    <Project Path="Services/Product/Product.Infrastructure/Product.Infrastructure.csproj" />
+  </Folder>
+
+  <Folder Name="/Services/Reporting/">
+    <Project Path="Services/Reporting/Reporting.API/Reporting.API.csproj" Id="b61fa0a4-927f-4243-bef6-9b5a08287c45" />
+    <Project Path="Services/Reporting/Reporting.Application/Reporting.Application.csproj" />
+    <Project Path="Services/Reporting/Reporting.Domain/Reporting.Domain.csproj" />
+    <Project Path="Services/Reporting/Reporting.Infrastructure/Reporting.Infrastructure.csproj" />
+  </Folder>
+
+  <Folder Name="/Services/SupplyRequest/">
+    <Project Path="Services/SupplyRequest/SupplyRequest.API/SupplyRequest.API.csproj" Id="9b87012a-a1fd-43ca-9baf-63e17aae5f80" />
+    <Project Path="Services/SupplyRequest/SupplyRequest.Application/SupplyRequest.Application.csproj" />
+    <Project Path="Services/SupplyRequest/SupplyRequest.Domain/SupplyRequest.Domain.csproj" />
+    <Project Path="Services/SupplyRequest/SupplyRequest.Infrastructure/SupplyRequest.Infrastructure.csproj" />
+  </Folder>
+
+  <Folder Name="/Services/UserProfile/">
+    <Project Path="Services/UserProfile/UserProfile.API/UserProfile.API.csproj" />
+    <Project Path="Services/UserProfile/UserProfile.Application/UserProfile.Application.csproj" />
+    <Project Path="Services/UserProfile/UserProfile.Domain/UserProfile.Domain.csproj" />
+    <Project Path="Services/UserProfile/UserProfile.Infrastructure/UserProfile.Infrastructure.csproj" />
+  </Folder>
+
   <Project Path="ApiGateways/YarpApiGateway/YarpApiGateway.csproj" Id="1900144a-1883-406f-824d-4fcc75c1d7d2" />
-  <Project Path="Services/IAM/IAM.API/IAM.API.csproj" />
-  <Project Path="Services/IAM/IAM.Application/IAM.Application.csproj" />
-  <Project Path="Services/IAM/IAM.Domain/IAM.Domain.csproj" />
-  <Project Path="Services/IAM/IAM.Infrastructure/IAM.Infrastructure.csproj" />
-  <Project Path="Services/Product/Product.API/Product.API.csproj" Id="33f037e0-0b18-41a8-9dce-02b04e428479" />
-  <Project Path="Services/Product/Product.Application/Product.Application.csproj" />
-  <Project Path="Services/Product/Product.Domain/Product.Domain.csproj" />
-  <Project Path="Services/Product/Product.Infrastructure/Product.Infrastructure.csproj" />
-  <Project Path="Services/UserProfile/UserProfile.API/UserProfile.API.csproj" />
-  <Project Path="Services/UserProfile/UserProfile.Application/UserProfile.Application.csproj" />
-  <Project Path="Services/UserProfile/UserProfile.Domain/UserProfile.Domain.csproj" />
-  <Project Path="Services/UserProfile/UserProfile.Infrastructure/UserProfile.Infrastructure.csproj" />
+
 </Solution>

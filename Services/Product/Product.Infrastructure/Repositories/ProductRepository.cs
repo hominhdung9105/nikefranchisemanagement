@@ -23,7 +23,7 @@ namespace Product.Infrastructure.Repositories
         public async Task<Domain.Entities.Product?> GetProductWithDetailsAsync(Guid id)
         {
             return await _context.Products
-                .Include(p => p.Category)
+                .Include(p => p.CategoryMappings).ThenInclude(m => m.Category)
                 .Include(p => p.Variants)
                 .Include(p => p.Images)
                 .FirstOrDefaultAsync(p => p.Id == id);
@@ -32,8 +32,8 @@ namespace Product.Infrastructure.Repositories
         public async Task<IEnumerable<Domain.Entities.Product>> GetProductsByCategoryAsync(Guid categoryId)
         {
             return await _context.Products
-                .Where(p => p.CategoryId == categoryId)
-                .Include(p => p.Category)
+                .Where(p => p.CategoryMappings.Any(m => m.CategoryId == categoryId))
+                .Include(p => p.CategoryMappings).ThenInclude(m => m.Category)
                 .ToListAsync();
         }
 
@@ -52,7 +52,7 @@ namespace Product.Infrastructure.Repositories
 
             return await _context.Products
                 .Where(p => p.Name.Contains(searchTerm) || p.Code.Contains(searchTerm))
-                .Include(p => p.Category)
+                .Include(p => p.CategoryMappings).ThenInclude(m => m.Category)
                 .ToListAsync();
         }
     }

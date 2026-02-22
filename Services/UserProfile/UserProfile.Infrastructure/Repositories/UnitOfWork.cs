@@ -10,6 +10,7 @@ namespace UserProfile.Infrastructure.Repositories
     {
         private readonly UserProfileDbContext _context;
         private IUserProfileRepository? _userProfiles;
+        private IAddressRepository? _addresses;
 
         public UnitOfWork(UserProfileDbContext context)
         {
@@ -17,6 +18,7 @@ namespace UserProfile.Infrastructure.Repositories
         }
 
         public IUserProfileRepository UserProfiles => _userProfiles ??= new UserProfileRepository(_context);
+        public IAddressRepository Addresses => _addresses ??= new AddressRepository(_context);
 
         public void Dispose()
         {

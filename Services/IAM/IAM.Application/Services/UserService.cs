@@ -4,6 +4,7 @@ using IAM.Application.Exceptions;
 using IAM.Application.Interfaces.Repositories;
 using IAM.Application.Interfaces.Services;
 using IAM.Domain.Entities;
+using IAM.Domain.Enums;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -29,7 +30,7 @@ namespace IAM.Application.Services
                 Id = u.Id,
                 Username = u.Username,
                 Email = u.Email,
-                Status = u.Status,
+                Status = u.Status.ToString(),
                 CreatedAt = u.CreatedAt,
                 UpdatedAt = u.UpdatedAt,
                 Roles = u.UserRoles.Select(ur => ur.Role.Name).ToList()
@@ -41,7 +42,7 @@ namespace IAM.Application.Services
             var user = await _unitOfWork.Auth.GetUserById(id)
                 ?? throw new ApiException(ResponseError.NotFoundUser);
 
-            user.Status = "Active";
+            user.Status = UserStatus.Active;
             user.LockoutEnd = null;
             user.FailedLoginAttempts = 0;
             user.UpdatedAt = DateTime.UtcNow;
@@ -54,7 +55,7 @@ namespace IAM.Application.Services
             var user = await _unitOfWork.Auth.GetUserById(id)
                 ?? throw new ApiException(ResponseError.NotFoundUser);
 
-            user.Status = "Inactive";
+            user.Status = UserStatus.Inactive;
             user.LockoutEnd = null;
             user.UpdatedAt = DateTime.UtcNow;
 
@@ -66,7 +67,7 @@ namespace IAM.Application.Services
             var user = await _unitOfWork.Auth.GetUserById(id)
                 ?? throw new ApiException(ResponseError.NotFoundUser);
 
-            user.Status = "Locked";
+            user.Status = UserStatus.Locked;
             user.LockoutEnd = DateTime.UtcNow;
             user.UpdatedAt = DateTime.UtcNow;
 

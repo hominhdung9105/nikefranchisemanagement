@@ -5,6 +5,7 @@ using IAM.Application.Interfaces.Repositories;
 using IAM.Application.Interfaces.Security;
 using IAM.Application.Interfaces.Services;
 using IAM.Domain.Entities;
+using IAM.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 using System.Security.Cryptography;
 using System.Linq;
@@ -35,7 +36,7 @@ namespace IAM.Application.Services
             var user = await _unitOfWork.Auth.GetUserByUsernameOrEmail(request.Username)
                 ?? throw new ApiException(ResponseError.InvalidAccount);
 
-            if (user.Status != "Active") //TODO: Enum
+            if (user.Status != UserStatus.Active)
                 throw new ApiException(ResponseError.InvalidAccount);
 
             var verifyResult = new PasswordHasher<User>()
@@ -77,7 +78,7 @@ namespace IAM.Application.Services
                 Id = Guid.NewGuid(),
                 Username = request.Username,
                 Email = request.Email,
-                Status = "Inactive", // Require email verification
+                Status = UserStatus.Inactive,
                 FailedLoginAttempts = 0,
                 CreatedAt = DateTime.UtcNow
             };
@@ -158,7 +159,7 @@ namespace IAM.Application.Services
             }
 
             user.EmailOtpVerified = true;
-            user.Status = "Active";
+            user.Status = UserStatus.Active;
             user.EmailOtpCode = null;
             user.EmailOtpExpiresAt = null;
 

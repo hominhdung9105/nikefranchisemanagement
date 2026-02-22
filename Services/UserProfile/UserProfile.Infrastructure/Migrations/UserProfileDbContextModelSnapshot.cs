@@ -22,6 +22,65 @@ namespace UserProfile.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("UserProfile.Domain.Entities.Address", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AddressLine")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Country")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasDefaultValue("VN");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("District")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Label")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PostalCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Province")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Ward")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Addresses", (string)null);
+                });
+
             modelBuilder.Entity("UserProfile.Domain.Entities.CustomerProfile", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -38,27 +97,7 @@ namespace UserProfile.Infrastructure.Migrations
                     b.ToTable("CustomerProfiles", (string)null);
                 });
 
-            modelBuilder.Entity("UserProfile.Domain.Entities.StaffProfile", b =>
-                {
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("AssignedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Position")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<Guid>("StoreId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("UserId");
-
-                    b.ToTable("StaffProfiles", (string)null);
-                });
-
-            modelBuilder.Entity("UserProfile.Domain.Entities.UserProfile", b =>
+            modelBuilder.Entity("UserProfile.Domain.Entities.Profile", b =>
                 {
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
@@ -75,25 +114,53 @@ namespace UserProfile.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("UserCategory")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<int>("UserCategory")
+                        .HasColumnType("int");
 
                     b.HasKey("UserId");
 
                     b.ToTable("UserProfiles", (string)null);
                 });
 
+            modelBuilder.Entity("UserProfile.Domain.Entities.StaffProfile", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("StaffProfiles", (string)null);
+                });
+
+            modelBuilder.Entity("UserProfile.Domain.Entities.Address", b =>
+                {
+                    b.HasOne("UserProfile.Domain.Entities.Profile", "UserProfile")
+                        .WithMany("Addresses")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("UserProfile");
+                });
+
             modelBuilder.Entity("UserProfile.Domain.Entities.CustomerProfile", b =>
                 {
-                    b.HasOne("UserProfile.Domain.Entities.UserProfile", "UserProfile")
+                    b.HasOne("UserProfile.Domain.Entities.Profile", "UserProfile")
                         .WithOne("CustomerProfile")
                         .HasForeignKey("UserProfile.Domain.Entities.CustomerProfile", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -104,7 +171,7 @@ namespace UserProfile.Infrastructure.Migrations
 
             modelBuilder.Entity("UserProfile.Domain.Entities.StaffProfile", b =>
                 {
-                    b.HasOne("UserProfile.Domain.Entities.UserProfile", "UserProfile")
+                    b.HasOne("UserProfile.Domain.Entities.Profile", "UserProfile")
                         .WithOne("StaffProfile")
                         .HasForeignKey("UserProfile.Domain.Entities.StaffProfile", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -113,8 +180,10 @@ namespace UserProfile.Infrastructure.Migrations
                     b.Navigation("UserProfile");
                 });
 
-            modelBuilder.Entity("UserProfile.Domain.Entities.UserProfile", b =>
+            modelBuilder.Entity("UserProfile.Domain.Entities.Profile", b =>
                 {
+                    b.Navigation("Addresses");
+
                     b.Navigation("CustomerProfile");
 
                     b.Navigation("StaffProfile");

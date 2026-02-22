@@ -72,20 +72,6 @@ namespace Product.API.Controllers
             }
         }
 
-        [HttpPatch("{id}/stock")]
-        public async Task<IActionResult> UpdateStock(Guid id, [FromQuery] int quantityChange)
-        {
-            try
-            {
-                await _variantService.UpdateVariantStockAsync(id, quantityChange);
-                return NoContent();
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new ResponseError(ex.Message));
-            }
-        }
-
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(Guid id)
         {

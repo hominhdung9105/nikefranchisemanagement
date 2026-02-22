@@ -21,7 +21,7 @@ namespace Product.Application.Services
             variant.ProductId = productId;
             if (await _unitOfWork.ProductVariants.GetBySkuAsync(variant.Sku) != null)
             {
-                 throw new InvalidOperationException($"Product variant with SKU {variant.Sku} already exists.");
+                throw new InvalidOperationException($"Product variant with SKU {variant.Sku} already exists.");
             }
 
             await _unitOfWork.ProductVariants.AddAsync(variant);
@@ -53,39 +53,24 @@ namespace Product.Application.Services
             var existingVariant = await _unitOfWork.ProductVariants.GetByIdAsync(variant.Id);
             if (existingVariant != null)
             {
-                // Check if SKU is changed and unique
                 if (existingVariant.Sku != variant.Sku)
                 {
-                     if (await _unitOfWork.ProductVariants.GetBySkuAsync(variant.Sku) != null)
+                    if (await _unitOfWork.ProductVariants.GetBySkuAsync(variant.Sku) != null)
                     {
                         throw new InvalidOperationException($"Product variant with SKU {variant.Sku} already exists.");
                     }
                 }
 
                 existingVariant.Color = variant.Color;
+                existingVariant.ColorCode = variant.ColorCode;
                 existingVariant.Size = variant.Size;
                 existingVariant.Sku = variant.Sku;
-                existingVariant.InventoryQuantity = variant.InventoryQuantity;
                 existingVariant.CurrentPrice = variant.CurrentPrice;
+                existingVariant.IsActive = variant.IsActive;
+                existingVariant.IsLimitedEdition = variant.IsLimitedEdition;
                 existingVariant.LastModifiedDate = DateTime.UtcNow;
 
                 await _unitOfWork.ProductVariants.UpdateAsync(existingVariant);
-                await _unitOfWork.SaveChangesAsync();
-            }
-        }
-
-        public async Task UpdateVariantStockAsync(Guid variantId, int quantityChange)
-        {
-            var variant = await _unitOfWork.ProductVariants.GetByIdAsync(variantId);
-            if (variant != null)
-            {
-                variant.InventoryQuantity += quantityChange;
-                if (variant.InventoryQuantity < 0)
-                {
-                    throw new InvalidOperationException("Inventory quantity cannot be negative.");
-                }
-                variant.LastModifiedDate = DateTime.UtcNow;
-                await _unitOfWork.ProductVariants.UpdateAsync(variant);
                 await _unitOfWork.SaveChangesAsync();
             }
         }

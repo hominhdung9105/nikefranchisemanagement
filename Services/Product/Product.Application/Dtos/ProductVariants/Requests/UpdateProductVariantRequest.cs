@@ -6,9 +6,11 @@ namespace Product.Application.Dtos.ProductVariants.Requests
     {
         public Guid Id { get; set; }
         public string Color { get; set; } = string.Empty;
+        public string? ColorCode { get; set; }
         public string Size { get; set; } = string.Empty;
         public string Sku { get; set; } = string.Empty;
-        public int InventoryQuantity { get; set; }
         public decimal CurrentPrice { get; set; }
+        public bool IsActive { get; set; } = true;
+        public bool IsLimitedEdition { get; set; } = false;
     }
 }
