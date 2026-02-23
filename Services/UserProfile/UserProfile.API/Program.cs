@@ -32,12 +32,23 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IUserProfileService, UserProfileService>();
 builder.Services.AddScoped<IAddressService, AddressService>();
 
+// Register Seeder
+builder.Services.AddScoped<UserProfileDbContextSeed>();
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.MapScalarApiReference();
+
+    // Seed Data on Startup
+    using (var scope = app.Services.CreateScope())
+    {
+        var context = scope.ServiceProvider.GetRequiredService<UserProfileDbContext>();
+        var seeder = new UserProfileDbContextSeed(context);
+        await seeder.SeedAsync();
+    }
 }
 
 app.UseHttpsRedirection();

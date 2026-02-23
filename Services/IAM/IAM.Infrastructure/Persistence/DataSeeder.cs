@@ -13,12 +13,12 @@ namespace IAM.Infrastructure.Persistence
     {
         private readonly IAMDbContext _context;
 
-        // Predefined test accounts
-        private readonly (string Role, string Username, string Email, string Password)[] _testAccounts = new[]
+        // Predefined test accounts with fixed GUIDs for cross-service reference
+        private readonly (Guid Id, string Role, string Username, string Email, string Password)[] _testAccounts = new[]
         {
-            ("Admin", "test_admin", "admin@test.local", "123456"),
-            ("Manager", "test_manager", "manager@test.local", "123456"),
-            ("Staff", "test_staff", "staff@test.local", "123456")
+            (Guid.Parse("00000000-0000-0000-0000-000000000001"), "Admin", "test_admin", "admin@test.local", "123456"),
+            (Guid.Parse("00000000-0000-0000-0000-000000000002"), "Manager", "test_manager", "manager@test.local", "123456"),
+            (Guid.Parse("00000000-0000-0000-0000-000000000003"), "Staff", "test_staff", "staff@test.local", "123456")
         };
 
         public DataSeeder(IAMDbContext context)
@@ -37,10 +37,16 @@ namespace IAM.Infrastructure.Persistence
             {
                 // Clean up existing user if any (to ensure fresh state)
                 var existingUser = await _context.Users
+                    .Include(u => u.UserRoles)
                     .FirstOrDefaultAsync(u => u.Username == account.Username || u.Email == account.Email);
 
                 if (existingUser != null)
                 {
+                    // Remove UserRoles first to avoid FK constraint issues
+                    if (existingUser.UserRoles.Any())
+                    {
+                        _context.UserRoles.RemoveRange(existingUser.UserRoles);
+                    }
                     _context.Users.Remove(existingUser);
                     await _context.SaveChangesAsync();
                 }
@@ -48,7 +54,7 @@ namespace IAM.Infrastructure.Persistence
                 // Create new user
                 var newUser = new User
                 {
-                    Id = Guid.NewGuid(),
+                    Id = account.Id,  // Use fixed GUID
                     Username = account.Username,
                     Email = account.Email,
                     Status = UserStatus.Active,
@@ -69,21 +75,6 @@ namespace IAM.Infrastructure.Persistence
             }
 
             await _context.SaveChangesAsync();
-        }
-
-        public async Task CleanupAsync()
-        {
-            var usernames = _testAccounts.Select(x => x.Username).ToList();
-            
-            var usersToDelete = await _context.Users
-                .Where(u => usernames.Contains(u.Username))
-                .ToListAsync();
-
-            if (usersToDelete.Any())
-            {
-                _context.Users.RemoveRange(usersToDelete);
-                await _context.SaveChangesAsync();
-            }
         }
 
         private async Task<Dictionary<string, Guid>> EnsureRolesAsync()

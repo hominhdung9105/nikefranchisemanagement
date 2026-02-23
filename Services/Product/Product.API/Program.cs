@@ -78,7 +78,8 @@ using (var scope = app.Services.CreateScope())
     {
         var context = services.GetRequiredService<ProductDbContext>();
         // context.Database.Migrate(); // Optional: Ensure database is created/migrated
-        await ProductDbContextSeed.SeedAsync(context);
+        var seeder = new ProductDbContextSeed(context);
+        await seeder.SeedAsync();
     }
     catch (Exception ex)
     {

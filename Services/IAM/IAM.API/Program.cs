@@ -142,15 +142,4 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-// Handle cleanup when app stops
-var lifetime = app.Services.GetRequiredService<IHostApplicationLifetime>();
-lifetime.ApplicationStopping.Register(() =>
-{
-    using (var scope = app.Services.CreateScope())
-    {
-        var seeder = scope.ServiceProvider.GetRequiredService<DataSeeder>();
-        seeder.CleanupAsync().GetAwaiter().GetResult();
-    }
-});
-
 app.Run();
