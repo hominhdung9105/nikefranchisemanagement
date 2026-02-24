@@ -11,7 +11,7 @@ services:
     container_name: nike-sqlserver
     environment:
       - ACCEPT_EULA=Y
-      - MSSQL_SA_PASSWORD=${DB_SA_PASSWORD}
+      - "MSSQL_SA_PASSWORD=${DB_SA_PASSWORD}"
       - MSSQL_PID=Developer
     ports:
       - "1433:1433"
@@ -20,7 +20,8 @@ services:
     networks:
       - nike-network
     healthcheck:
-      test: /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P ${DB_SA_PASSWORD} -Q "SELECT 1" || exit 1
+      # Sửa đường dẫn thành mssql-tools18 và thêm tham số -C ở cuối
+      test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "${DB_SA_PASSWORD}" -Q "SELECT 1" -C || exit 1
       interval: 30s
       timeout: 10s
       retries: 5
@@ -76,7 +77,8 @@ services:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
       - ConnectionStrings__DefaultConnection=${IAM_DB_CONNECTION}
-      - JWT__SecretKey=${JWT_SECRET_KEY}
+      - JWT__PrivateKeyPath=/app/keys/private.pem
+      - JWT__PublicKeyPath=/app/keys/public.pem
       - JWT__Issuer=${JWT_ISSUER}
       - JWT__Audience=${JWT_AUDIENCE}
       - JWT__ExpiryMinutes=${JWT_EXPIRY_MINUTES}
@@ -90,6 +92,9 @@ services:
       - SMTP__FromName=${SMTP_FROM_NAME}
     ports:
       - "5001:8080"
+    volumes:
+      - ./env/iam/private.pem:/app/keys/private.pem:ro
+      - ./env/iam/public.pem:/app/keys/public.pem:ro
     depends_on:
       sqlserver:
         condition: service_healthy
