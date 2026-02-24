@@ -2,7 +2,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-COPY ["NikeFranchiseManagement.sln", "./"]
+COPY ["FranchiseSupplyChain.slnx", "./"]
 COPY ["Services/Reporting/Reporting.API/Reporting.API.csproj", "Services/Reporting/Reporting.API/"]
 COPY ["Services/Reporting/Reporting.Application/Reporting.Application.csproj", "Services/Reporting/Reporting.Application/"]
 COPY ["Services/Reporting/Reporting.Domain/Reporting.Domain.csproj", "Services/Reporting/Reporting.Domain/"]

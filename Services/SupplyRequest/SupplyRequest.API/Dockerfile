@@ -2,7 +2,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-COPY ["NikeFranchiseManagement.sln", "./"]
+COPY ["FranchiseSupplyChain.slnx", "./"]
 COPY ["Services/SupplyRequest/SupplyRequest.API/SupplyRequest.API.csproj", "Services/SupplyRequest/SupplyRequest.API/"]
 COPY ["Services/SupplyRequest/SupplyRequest.Application/SupplyRequest.Application.csproj", "Services/SupplyRequest/SupplyRequest.Application/"]
 COPY ["Services/SupplyRequest/SupplyRequest.Domain/SupplyRequest.Domain.csproj", "Services/SupplyRequest/SupplyRequest.Domain/"]
