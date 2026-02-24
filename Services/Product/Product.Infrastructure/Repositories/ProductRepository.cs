@@ -14,6 +14,15 @@ namespace Product.Infrastructure.Repositories
         {
         }
 
+        public async Task<IEnumerable<Domain.Entities.Product>> GetAllWithDetailsAsync()
+        {
+            return await _context.Products
+                .Include(p => p.CategoryMappings).ThenInclude(m => m.Category)
+                .Include(p => p.Variants)
+                .Include(p => p.Images)
+                .ToListAsync();
+        }
+
         public async Task<Domain.Entities.Product?> GetByCodeAsync(string code)
         {
             return await _context.Products

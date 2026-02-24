@@ -1,0 +1,361 @@
+version: '3.8'
+
+services:
+  # ========================================
+  # Infrastructure Services
+  # ========================================
+  
+  # SQL Server Database
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: nike-sqlserver
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=${DB_SA_PASSWORD}
+      - MSSQL_PID=Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    networks:
+      - nike-network
+    healthcheck:
+      test: /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P ${DB_SA_PASSWORD} -Q "SELECT 1" || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # RabbitMQ Message Broker
+  rabbitmq:
+    image: rabbitmq:3.12-management
+    container_name: nike-rabbitmq
+    environment:
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_USERNAME}
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD}
+    ports:
+      - "5672:5672"   # AMQP protocol
+      - "15672:15672" # Management UI
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - nike-network
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # MailHog (Email Testing)
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: nike-mailhog
+    ports:
+      - "1025:1025" # SMTP server
+      - "8025:8025" # Web UI
+    networks:
+      - nike-network
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:8025 || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ========================================
+  # Backend Microservices
+  # ========================================
+
+  # IAM Service (Authentication & Authorization)
+  iam-api:
+    build:
+      context: .
+      dockerfile: Services/IAM/IAM.API/Dockerfile
+    container_name: nike-iam-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=${IAM_DB_CONNECTION}
+      - JWT__SecretKey=${JWT_SECRET_KEY}
+      - JWT__Issuer=${JWT_ISSUER}
+      - JWT__Audience=${JWT_AUDIENCE}
+      - JWT__ExpiryMinutes=${JWT_EXPIRY_MINUTES}
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__Username=${RABBITMQ_USERNAME}
+      - RabbitMQ__Password=${RABBITMQ_PASSWORD}
+      - SMTP__Host=mailhog
+      - SMTP__Port=1025
+      - SMTP__FromEmail=${SMTP_FROM_EMAIL}
+      - SMTP__FromName=${SMTP_FROM_NAME}
+    ports:
+      - "5001:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      mailhog:
+        condition: service_healthy
+    networks:
+      - nike-network
+    restart: on-failure
+
+  # Product Service
+  product-api:
+    build:
+      context: .
+      dockerfile: Services/Product/Product.API/Dockerfile
+    container_name: nike-product-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=${PRODUCT_DB_CONNECTION}
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__Username=${RABBITMQ_USERNAME}
+      - RabbitMQ__Password=${RABBITMQ_PASSWORD}
+    ports:
+      - "5002:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nike-network
+    restart: on-failure
+
+  # UserProfile Service
+  userprofile-api:
+    build:
+      context: .
+      dockerfile: Services/UserProfile/UserProfile.API/Dockerfile
+    container_name: nike-userprofile-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=${USERPROFILE_DB_CONNECTION}
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__Username=${RABBITMQ_USERNAME}
+      - RabbitMQ__Password=${RABBITMQ_PASSWORD}
+      - Cloudinary__CloudName=${CLOUDINARY_CLOUD_NAME}
+      - Cloudinary__ApiKey=${CLOUDINARY_API_KEY}
+      - Cloudinary__ApiSecret=${CLOUDINARY_API_SECRET}
+    ports:
+      - "5003:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nike-network
+    restart: on-failure
+
+  # Order Service
+  order-api:
+    build:
+      context: .
+      dockerfile: Services/Order/Order.API/Dockerfile
+    container_name: nike-order-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=${ORDER_DB_CONNECTION}
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__Username=${RABBITMQ_USERNAME}
+      - RabbitMQ__Password=${RABBITMQ_PASSWORD}
+      - Services__InventoryServiceUrl=http://inventory-api:8080
+      - Services__PaymentServiceUrl=http://payment-api:8080
+    ports:
+      - "5004:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nike-network
+    restart: on-failure
+
+  # Inventory Service
+  inventory-api:
+    build:
+      context: .
+      dockerfile: Services/Inventory/Inventory.API/Dockerfile
+    container_name: nike-inventory-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=${INVENTORY_DB_CONNECTION}
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__Username=${RABBITMQ_USERNAME}
+      - RabbitMQ__Password=${RABBITMQ_PASSWORD}
+    ports:
+      - "5005:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nike-network
+    restart: on-failure
+
+  # Payment Service
+  payment-api:
+    build:
+      context: .
+      dockerfile: Services/Payment/Payment.API/Dockerfile
+    container_name: nike-payment-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=${PAYMENT_DB_CONNECTION}
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__Username=${RABBITMQ_USERNAME}
+      - RabbitMQ__Password=${RABBITMQ_PASSWORD}
+      - PaymentGateway__MockEnabled=true
+    ports:
+      - "5006:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nike-network
+    restart: on-failure
+
+  # Loyalty Service
+  loyalty-api:
+    build:
+      context: .
+      dockerfile: Services/Loyalty/Loyalty.API/Dockerfile
+    container_name: nike-loyalty-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=${LOYALTY_DB_CONNECTION}
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__Username=${RABBITMQ_USERNAME}
+      - RabbitMQ__Password=${RABBITMQ_PASSWORD}
+    ports:
+      - "5007:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nike-network
+    restart: on-failure
+
+  # SupplyRequest Service
+  supplyrequest-api:
+    build:
+      context: .
+      dockerfile: Services/SupplyRequest/SupplyRequest.API/Dockerfile
+    container_name: nike-supplyrequest-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=${SUPPLYREQUEST_DB_CONNECTION}
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__Username=${RABBITMQ_USERNAME}
+      - RabbitMQ__Password=${RABBITMQ_PASSWORD}
+    ports:
+      - "5008:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nike-network
+    restart: on-failure
+
+  # Reporting Service
+  reporting-api:
+    build:
+      context: .
+      dockerfile: Services/Reporting/Reporting.API/Dockerfile
+    container_name: nike-reporting-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=${REPORTING_DB_CONNECTION}
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__Username=${RABBITMQ_USERNAME}
+      - RabbitMQ__Password=${RABBITMQ_PASSWORD}
+    ports:
+      - "5009:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nike-network
+    restart: on-failure
+
+  # ========================================
+  # API Gateway
+  # ========================================
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: ApiGateways/YarpApiGateway/Dockerfile
+    container_name: nike-api-gateway
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ReverseProxy__Clusters__iam-cluster__Destinations__destination1__Address=http://iam-api:8080
+      - ReverseProxy__Clusters__product-cluster__Destinations__destination1__Address=http://product-api:8080
+      - ReverseProxy__Clusters__userprofile-cluster__Destinations__destination1__Address=http://userprofile-api:8080
+      - ReverseProxy__Clusters__order-cluster__Destinations__destination1__Address=http://order-api:8080
+      - ReverseProxy__Clusters__inventory-cluster__Destinations__destination1__Address=http://inventory-api:8080
+      - ReverseProxy__Clusters__payment-cluster__Destinations__destination1__Address=http://payment-api:8080
+      - ReverseProxy__Clusters__loyalty-cluster__Destinations__destination1__Address=http://loyalty-api:8080
+      - ReverseProxy__Clusters__supplyrequest-cluster__Destinations__destination1__Address=http://supplyrequest-api:8080
+      - ReverseProxy__Clusters__reporting-cluster__Destinations__destination1__Address=http://reporting-api:8080
+    ports:
+      - "5000:8080"
+    depends_on:
+      - iam-api
+      - product-api
+      - userprofile-api
+      - order-api
+      - inventory-api
+      - payment-api
+      - loyalty-api
+      - supplyrequest-api
+      - reporting-api
+    networks:
+      - nike-network
+    restart: on-failure
+
+# ========================================
+# Networks
+# ========================================
+networks:
+  nike-network:
+    driver: bridge
+
+# ========================================
+# Volumes (Persistent Storage)
+# ========================================
+volumes:
+  sqlserver-data:
+    driver: local
+  rabbitmq-data:
+    driver: local

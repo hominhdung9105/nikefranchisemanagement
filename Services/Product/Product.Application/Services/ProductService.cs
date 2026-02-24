@@ -64,7 +64,7 @@ namespace Product.Application.Services
 
         public async Task<IEnumerable<ProductResponse>> GetAllProductsAsync()
         {
-            var products = await _unitOfWork.Products.GetAllAsync();
+            var products = await _unitOfWork.Products.GetAllWithDetailsAsync();
             return products.Select(MapToResponse);
         }
 
@@ -119,8 +119,8 @@ namespace Product.Application.Services
             request.Page = Math.Max(1, request.Page);
             request.PageSize = Math.Clamp(request.PageSize, 1, 100);
 
-            // Get all products (in real scenario, this should be done at DB level for performance)
-            var allProducts = await _unitOfWork.Products.GetAllAsync();
+            // Get all products with details
+            var allProducts = await _unitOfWork.Products.GetAllWithDetailsAsync();
 
             // Apply filters
             var query = allProducts.AsEnumerable();
