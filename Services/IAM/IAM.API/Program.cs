@@ -1,5 +1,4 @@
 ﻿using System.Security.Cryptography;
-using DotNetEnv;
 using IAM.Application.AutoMapper;
 using IAM.Application.Interfaces.Repositories;
 using IAM.Application.Interfaces.Security;
@@ -15,36 +14,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 
-// Load environment variables from .env file
-var envPath = Path.Combine(Directory.GetCurrentDirectory(), "../../../env/iam.env");
-if (File.Exists(envPath)) Env.Load(envPath);
 
 var builder = WebApplication.CreateBuilder(args);
-
-// Build connection string from environment variables
-builder.Configuration["ConnectionStrings:IAMDatabase"] = 
-    $"Server={Environment.GetEnvironmentVariable("IAM_DB_SERVER")};Database={Environment.GetEnvironmentVariable("IAM_DB_NAME")};User Id={Environment.GetEnvironmentVariable("IAM_DB_USER")};Password={Environment.GetEnvironmentVariable("IAM_DB_PASSWORD")};TrustServerCertificate={Environment.GetEnvironmentVariable("IAM_DB_TRUST_CERTIFICATE")};";
-
-// Map environment variables to configuration
-var envMapping = new Dictionary<string, string>
-{
-    ["JwtConfig:Issuer"] = "JWT_ISSUER",
-    ["JwtConfig:Audience"] = "JWT_AUDIENCE",
-    ["JwtConfig:ExpireMinutes"] = "JWT_EXPIRE_MINUTES",
-    ["JwtConfig:KeyId"] = "JWT_KEY_ID",
-    ["JwtConfig:PrivateKeyPath"] = "JWT_PRIVATE_KEY_PATH",
-    ["JwtConfig:PublicKeyPath"] = "JWT_PUBLIC_KEY_PATH",
-    ["EmailSettings:SmtpHost"] = "EMAIL_SMTP_HOST",
-    ["EmailSettings:SmtpPort"] = "EMAIL_SMTP_PORT",
-    ["EmailSettings:SmtpUser"] = "EMAIL_SMTP_USER",
-    ["EmailSettings:SmtpPassword"] = "EMAIL_SMTP_PASSWORD",
-    ["EmailSettings:FromEmail"] = "EMAIL_FROM_ADDRESS",
-    ["EmailSettings:FromName"] = "EMAIL_FROM_NAME",
-    ["EmailSettings:UseSsl"] = "EMAIL_USE_SSL"
-};
-
-foreach (var (configKey, envKey) in envMapping)
-    builder.Configuration[configKey] = Environment.GetEnvironmentVariable(envKey);
 
 
 //CORS configuration
@@ -63,22 +34,22 @@ builder.Services.AddOpenApi();
 
 // DbContext
 builder.Services.AddDbContext<IAMDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("IAMDatabase")));
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("IAMDatabase")));
 
 // AutoMapper
 builder.Services.AddAutoMapper(cfg => { }, typeof(AutoMapperProfile).Assembly);
 
-// Options
+// Options binding
 builder.Services.Configure<JwtOptions>(
-    builder.Configuration.GetSection("JwtConfig")
-);
-// Configure EmailOptions
-builder.Services.Configure<EmailSettings>(
-    builder.Configuration.GetSection("EmailSettings")
-);
+    builder.Configuration.GetSection("JwtConfig"));
 
-// JWT Authentication (public key verify tokens signed by this service)
+builder.Services.Configure<EmailSettings>(
+    builder.Configuration.GetSection("EmailSettings"));
+
+// JWT
 var jwtSection = builder.Configuration.GetSection("JwtConfig");
+
 var rsa = RSA.Create();
 rsa.ImportFromPem(File.ReadAllText(jwtSection["PublicKeyPath"]!));
 var rsaKey = new RsaSecurityKey(rsa);
@@ -100,6 +71,7 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
+
 // Configure JwtOptions
 builder.Services.Configure<JwtOptions>(
     builder.Configuration.GetSection("JwtConfig")
@@ -120,6 +92,13 @@ builder.Services.AddScoped<DataSeeder>();
 
 var app = builder.Build();
 
+// Apply pending migrations on startup Docker
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<IAMDbContext>();
+    db.Database.Migrate();
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -133,7 +112,10 @@ if (app.Environment.IsDevelopment())
     }
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseCors("AllowAll");
 

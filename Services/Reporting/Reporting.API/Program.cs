@@ -1,17 +1,8 @@
-using DotNetEnv;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Reporting.Infrastructure.Persistence;
 
-// Load environment variables from .env file
-var envPath = Path.Combine(Directory.GetCurrentDirectory(), "../../../env/reporting.env");
-if (File.Exists(envPath)) Env.Load(envPath);
-
 var builder = WebApplication.CreateBuilder(args);
-
-// Override ConnectionString with environment variables
-builder.Configuration["ConnectionStrings:ReportingDatabase"] =
-    $"Server={Environment.GetEnvironmentVariable("REPORTING_DB_SERVER")};Database={Environment.GetEnvironmentVariable("REPORTING_DB_NAME")};User Id={Environment.GetEnvironmentVariable("REPORTING_DB_USER")};Password={Environment.GetEnvironmentVariable("REPORTING_DB_PASSWORD")};TrustServerCertificate={Environment.GetEnvironmentVariable("REPORTING_DB_TRUST_CERTIFICATE")};";
 
 builder.Services.AddCors(options =>
 {
@@ -27,13 +18,23 @@ builder.Services.AddDbContext<ReportingDbContext>(options =>
 
 var app = builder.Build();
 
+// Apply pending migrations on startup Docker
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<ReportingDbContext>();
+    db.Database.Migrate();
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.MapScalarApiReference();
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 app.UseCors("AllowAll");
 app.UseAuthorization();
 app.MapControllers();

@@ -1,17 +1,8 @@
-using DotNetEnv;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Inventory.Infrastructure.Persistence;
 
-// Load environment variables from .env file
-var envPath = Path.Combine(Directory.GetCurrentDirectory(), "../../../env/inventory.env");
-if (File.Exists(envPath)) Env.Load(envPath);
-
 var builder = WebApplication.CreateBuilder(args);
-
-// Override ConnectionString with environment variables
-builder.Configuration["ConnectionStrings:InventoryDatabase"] =
-    $"Server={Environment.GetEnvironmentVariable("INVENTORY_DB_SERVER")};Database={Environment.GetEnvironmentVariable("INVENTORY_DB_NAME")};User Id={Environment.GetEnvironmentVariable("INVENTORY_DB_USER")};Password={Environment.GetEnvironmentVariable("INVENTORY_DB_PASSWORD")};TrustServerCertificate={Environment.GetEnvironmentVariable("INVENTORY_DB_TRUST_CERTIFICATE")};";
 
 builder.Services.AddCors(options =>
 {
@@ -27,6 +18,13 @@ builder.Services.AddDbContext<InventoryDbContext>(options =>
 
 var app = builder.Build();
 
+// Apply pending migrations on startup Docker
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<InventoryDbContext>();
+    db.Database.Migrate();
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -41,7 +39,10 @@ if (app.Environment.IsDevelopment())
     }
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 app.UseCors("AllowAll");
 app.UseAuthorization();
 app.MapControllers();

@@ -37,15 +37,21 @@ namespace Inventory.Infrastructure.Persistence
 
         public async Task SeedAsync()
         {
-            // Seed stores
-            var stores = GetPreconfiguredStores();
-            await _context.Stores.AddRangeAsync(stores);
-            await _context.SaveChangesAsync();
+            // Seed stores only if they don't already exist
+            if (!await _context.Stores.AnyAsync())
+            {
+                var stores = GetPreconfiguredStores();
+                await _context.Stores.AddRangeAsync(stores);
+                await _context.SaveChangesAsync();
+            }
 
-            // Seed inventory for each store
-            var inventories = GetPreconfiguredInventories();
-            await _context.Inventories.AddRangeAsync(inventories);
-            await _context.SaveChangesAsync();
+            // Seed inventory only if it doesn't already exist
+            if (!await _context.Inventories.AnyAsync())
+            {
+                var inventories = GetPreconfiguredInventories();
+                await _context.Inventories.AddRangeAsync(inventories);
+                await _context.SaveChangesAsync();
+            }
         }
 
         private static IEnumerable<Store> GetPreconfiguredStores()

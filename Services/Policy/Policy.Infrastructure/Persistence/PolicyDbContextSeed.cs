@@ -25,10 +25,13 @@ namespace Policy.Infrastructure.Persistence
 
         public async Task SeedAsync()
         {
-            // Seed policies with rules
-            var policies = GetPreconfiguredPolicies();
-            await _context.Policies.AddRangeAsync(policies);
-            await _context.SaveChangesAsync();
+            // Seed policies only if they don't already exist
+            if (!await _context.Policies.AnyAsync())
+            {
+                var policies = GetPreconfiguredPolicies();
+                await _context.Policies.AddRangeAsync(policies);
+                await _context.SaveChangesAsync();
+            }
         }
 
         private static IEnumerable<Policy.Domain.Entities.Policy> GetPreconfiguredPolicies()

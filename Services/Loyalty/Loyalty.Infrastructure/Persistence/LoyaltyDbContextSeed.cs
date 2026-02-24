@@ -24,10 +24,13 @@ namespace Loyalty.Infrastructure.Persistence
 
         public async Task SeedAsync()
         {
-            // Seed loyalty tiers
-            var tiers = GetPreconfiguredTiers();
-            await _context.LoyaltyTiers.AddRangeAsync(tiers);
-            await _context.SaveChangesAsync();
+            // Seed loyalty tiers only if they don't already exist
+            if (!await _context.LoyaltyTiers.AnyAsync())
+            {
+                var tiers = GetPreconfiguredTiers();
+                await _context.LoyaltyTiers.AddRangeAsync(tiers);
+                await _context.SaveChangesAsync();
+            }
         }
 
         private static IEnumerable<LoyaltyTier> GetPreconfiguredTiers()

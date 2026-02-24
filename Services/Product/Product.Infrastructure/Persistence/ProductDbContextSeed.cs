@@ -27,15 +27,21 @@ namespace Product.Infrastructure.Persistence
 
         public async Task SeedAsync()
         {
-            // Seed categories
-            var categories = GetPreconfiguredCategories();
-            await _context.Categories.AddRangeAsync(categories);
-            await _context.SaveChangesAsync();
+            // Seed categories only if they don't already exist
+            if (!await _context.Categories.AnyAsync())
+            {
+                var categories = GetPreconfiguredCategories();
+                await _context.Categories.AddRangeAsync(categories);
+                await _context.SaveChangesAsync();
+            }
 
-            // Seed products with variants and images
-            var products = GetPreconfiguredProducts();
-            await _context.Products.AddRangeAsync(products);
-            await _context.SaveChangesAsync();
+            // Seed products only if they don't already exist
+            if (!await _context.Products.AnyAsync())
+            {
+                var products = GetPreconfiguredProducts();
+                await _context.Products.AddRangeAsync(products);
+                await _context.SaveChangesAsync();
+            }
         }
 
         private static IEnumerable<Category> GetPreconfiguredCategories()

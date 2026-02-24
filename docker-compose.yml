@@ -8,13 +8,13 @@ services:
   # SQL Server Database
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: nike-sqlserver
+    container_name: sqlserver
     environment:
       - ACCEPT_EULA=Y
       - "MSSQL_SA_PASSWORD=${DB_SA_PASSWORD}"
       - MSSQL_PID=Developer
     ports:
-      - "1433:1433"
+      - "1434:1433"
     volumes:
       - sqlserver-data:/var/opt/mssql
     networks:
@@ -76,12 +76,12 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__DefaultConnection=${IAM_DB_CONNECTION}
-      - JWT__PrivateKeyPath=/app/keys/private.pem
-      - JWT__PublicKeyPath=/app/keys/public.pem
-      - JWT__Issuer=${JWT_ISSUER}
-      - JWT__Audience=${JWT_AUDIENCE}
-      - JWT__ExpiryMinutes=${JWT_EXPIRY_MINUTES}
+      - ConnectionStrings__IAMDatabase=${IAM_DB_CONNECTION}
+      - JwtConfig__Issuer=${JWT_ISSUER}
+      - JwtConfig__Audience=${JWT_AUDIENCE}
+      - JwtConfig__ExpireMinutes=${JWT_EXPIRY_MINUTES}
+      - JwtConfig__PrivateKeyPath=/app/keys/private.pem
+      - JwtConfig__PublicKeyPath=/app/keys/public.pem
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
@@ -115,7 +115,7 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__DefaultConnection=${PRODUCT_DB_CONNECTION}
+      - ConnectionStrings__ProductDatabase=${PRODUCT_DB_CONNECTION}
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
@@ -140,7 +140,7 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__DefaultConnection=${USERPROFILE_DB_CONNECTION}
+      - ConnectionStrings__UserProfileDatabase=${USERPROFILE_DB_CONNECTION}
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
@@ -168,7 +168,7 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__DefaultConnection=${ORDER_DB_CONNECTION}
+      - ConnectionStrings__OrderDatabase=${ORDER_DB_CONNECTION}
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
@@ -195,7 +195,7 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__DefaultConnection=${INVENTORY_DB_CONNECTION}
+      - ConnectionStrings__InventoryDatabase=${INVENTORY_DB_CONNECTION}
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
@@ -220,7 +220,7 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__DefaultConnection=${PAYMENT_DB_CONNECTION}
+      - ConnectionStrings__PaymentDatabase=${PAYMENT_DB_CONNECTION}
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
@@ -246,7 +246,7 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__DefaultConnection=${LOYALTY_DB_CONNECTION}
+      - ConnectionStrings__LoyaltyDatabase=${LOYALTY_DB_CONNECTION}
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
@@ -271,7 +271,7 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__DefaultConnection=${SUPPLYREQUEST_DB_CONNECTION}
+      - ConnectionStrings__SupplyRequestDatabase=${SUPPLYREQUEST_DB_CONNECTION}
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
@@ -296,13 +296,38 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__DefaultConnection=${REPORTING_DB_CONNECTION}
+      - ConnectionStrings__ReportingDatabase=${REPORTING_DB_CONNECTION}
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
       - RabbitMQ__Password=${RABBITMQ_PASSWORD}
     ports:
       - "5009:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nike-network
+    restart: on-failure
+
+  # Policy Service
+  policy-api:
+    build:
+      context: .
+      dockerfile: Services/Policy/Policy.API/Dockerfile
+    container_name: nike-policy-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__PolicyDatabase=${POLICY_DB_CONNECTION}
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__Username=${RABBITMQ_USERNAME}
+      - RabbitMQ__Password=${RABBITMQ_PASSWORD}
+    ports:
+      - "5010:8080"
     depends_on:
       sqlserver:
         condition: service_healthy
@@ -324,6 +349,9 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
+      - JwtConfig__Issuer=${JWT_ISSUER}
+      - JwtConfig__Audience=${JWT_AUDIENCE}
+      - JwtConfig__PublicKeyPath=/app/keys/public.pem
       - ReverseProxy__Clusters__iam-cluster__Destinations__destination1__Address=http://iam-api:8080
       - ReverseProxy__Clusters__product-cluster__Destinations__destination1__Address=http://product-api:8080
       - ReverseProxy__Clusters__userprofile-cluster__Destinations__destination1__Address=http://userprofile-api:8080
@@ -333,8 +361,11 @@ services:
       - ReverseProxy__Clusters__loyalty-cluster__Destinations__destination1__Address=http://loyalty-api:8080
       - ReverseProxy__Clusters__supplyrequest-cluster__Destinations__destination1__Address=http://supplyrequest-api:8080
       - ReverseProxy__Clusters__reporting-cluster__Destinations__destination1__Address=http://reporting-api:8080
+      - ReverseProxy__Clusters__policy-cluster__Destinations__destination1__Address=http://policy-api:8080
     ports:
       - "5000:8080"
+    volumes:
+      - ./env/gateway/public.pem:/app/keys/public.pem:ro
     depends_on:
       - iam-api
       - product-api
@@ -345,6 +376,7 @@ services:
       - loyalty-api
       - supplyrequest-api
       - reporting-api
+      - policy-api
     networks:
       - nike-network
     restart: on-failure

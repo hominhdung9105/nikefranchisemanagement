@@ -1,4 +1,3 @@
-using DotNetEnv;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using UserProfile.Application.Interfaces;
@@ -6,15 +5,7 @@ using UserProfile.Application.Services;
 using UserProfile.Infrastructure.Repositories;
 using UserProfile.Infrastructure.Persistence;
 
-// Load environment variables from .env file
-var envPath = Path.Combine(Directory.GetCurrentDirectory(), "../../../env/userprofile.env");
-if (File.Exists(envPath)) Env.Load(envPath);
-
 var builder = WebApplication.CreateBuilder(args);
-
-// Override ConnectionString with environment variables
-builder.Configuration["ConnectionStrings:UserProfileDatabase"] = 
-    $"Server={Environment.GetEnvironmentVariable("USERPROFILE_DB_SERVER")};Database={Environment.GetEnvironmentVariable("USERPROFILE_DB_NAME")};User Id={Environment.GetEnvironmentVariable("USERPROFILE_DB_USER")};Password={Environment.GetEnvironmentVariable("USERPROFILE_DB_PASSWORD")};TrustServerCertificate={Environment.GetEnvironmentVariable("USERPROFILE_DB_TRUST_CERTIFICATE")};";
 
 builder.Services.AddCors(options =>
 {
@@ -37,6 +28,13 @@ builder.Services.AddScoped<UserProfileDbContextSeed>();
 
 var app = builder.Build();
 
+// Apply pending migrations on startup Docker
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<UserProfileDbContext>();
+    db.Database.Migrate();
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -51,7 +49,10 @@ if (app.Environment.IsDevelopment())
     }
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 app.UseCors("AllowAll");
 app.UseAuthorization();
 app.MapControllers();

@@ -1,17 +1,8 @@
-using DotNetEnv;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Policy.Infrastructure.Persistence;
 
-// Load environment variables from .env file
-var envPath = Path.Combine(Directory.GetCurrentDirectory(), "../../../env/policy.env");
-if (File.Exists(envPath)) Env.Load(envPath);
-
 var builder = WebApplication.CreateBuilder(args);
-
-// Override ConnectionString with environment variables
-builder.Configuration["ConnectionStrings:PolicyDatabase"] =
-    $"Server={Environment.GetEnvironmentVariable("POLICY_DB_SERVER")};Database={Environment.GetEnvironmentVariable("POLICY_DB_NAME")};User Id={Environment.GetEnvironmentVariable("POLICY_DB_USER")};Password={Environment.GetEnvironmentVariable("POLICY_DB_PASSWORD")};TrustServerCertificate={Environment.GetEnvironmentVariable("POLICY_DB_TRUST_CERTIFICATE")};";
 
 builder.Services.AddCors(options =>
 {
@@ -27,6 +18,13 @@ builder.Services.AddDbContext<PolicyDbContext>(options =>
 
 var app = builder.Build();
 
+// Apply pending migrations on startup Docker
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<PolicyDbContext>();
+    db.Database.Migrate();
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -41,7 +39,10 @@ if (app.Environment.IsDevelopment())
     }
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 app.UseCors("AllowAll");
 app.UseAuthorization();
 app.MapControllers();

@@ -1,4 +1,3 @@
-using DotNetEnv;
 using Microsoft.EntityFrameworkCore;
 using Product.Infrastructure.Persistence;
 using Product.Application.Interface.Repositories;
@@ -7,16 +6,7 @@ using Product.Application.Interface.Services;
 using Product.Application.Services;
 using Scalar.AspNetCore;
 
-// Load environment variables from .env file
-var envPath = Path.Combine(Directory.GetCurrentDirectory(), "../../../env/product.env");
-if (File.Exists(envPath)) Env.Load(envPath);
-
 var builder = WebApplication.CreateBuilder(args);
-
-// Override ConnectionString with environment variables
-builder.Configuration["ConnectionStrings:ProductDatabase"] =
-    $"Server={Environment.GetEnvironmentVariable("PRODUCT_DB_SERVER")};Database={Environment.GetEnvironmentVariable("PRODUCT_DB_NAME")};User Id={Environment.GetEnvironmentVariable("PRODUCT_DB_USER")};Password={Environment.GetEnvironmentVariable("PRODUCT_DB_PASSWORD")};TrustServerCertificate={Environment.GetEnvironmentVariable("PRODUCT_DB_TRUST_CERTIFICATE")};";
-
 
 // Add services to the container.
 builder.Services.AddDbContext<ProductDbContext>(options =>
@@ -57,6 +47,13 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// Apply pending migrations on startup Docker
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<ProductDbContext>();
+    db.Database.Migrate();
+}
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -64,7 +61,10 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 app.UseCors("AllowSpecificOrigins");
 
 app.UseAuthorization();
