@@ -44,10 +44,13 @@ public class RabbitMQEventBus : IEventBus
     public Task PublishAsync(IntegrationEvent @event)
     {
         var routingKey = @event.GetType().Name;
-        var message = JsonSerializer.Serialize(@event, new JsonSerializerOptions
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-        });
+        var message = JsonSerializer.Serialize(
+            value: @event,
+            inputType: @event.GetType(),
+            options: new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+            });
         var body = Encoding.UTF8.GetBytes(message);
 
         var properties = _channel.CreateBasicProperties();

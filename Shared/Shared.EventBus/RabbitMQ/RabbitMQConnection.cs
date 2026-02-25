@@ -6,11 +6,14 @@ public class RabbitMQConnection
 {
     private readonly IConnection _connection;
 
-    public RabbitMQConnection(string hostName)
+    public RabbitMQConnection(string hostName = "rabbitmq")
     {
         var factory = new ConnectionFactory()
         {
-            HostName = hostName
+            HostName = hostName,
+            Port = 5672, // m?c ??nh
+            UserName = "guest", // m?c ??nh
+            Password = "guest" // m?c ??nh
         };
 
         _connection = factory.CreateConnection();
