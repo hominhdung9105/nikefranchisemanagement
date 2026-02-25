@@ -47,7 +47,11 @@ namespace IAM.Infrastructure.Repositories
 
         public async Task<User?> GetUserByEmail(string email)
         {
-            return await _context.Users.FirstOrDefaultAsync(e => e.Email == email);
+            return await _context.Users
+                .Include(e => e.RefreshTokens)
+                .Include(e => e.UserRoles)
+                    .ThenInclude(ur => ur.Role)
+                .FirstOrDefaultAsync(e => e.Email == email);
         }
 
         public async Task<List<User>> GetAllUsersAsync()

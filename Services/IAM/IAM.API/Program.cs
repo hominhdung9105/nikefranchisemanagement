@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
+using Shared.EventBus.Extensions;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -85,6 +86,10 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IRoleService, RoleService>();
 builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
+
+// Event Bus (RabbitMQ)
+var rabbitMqHost = builder.Configuration.GetValue<string>("RabbitMQ:Host") ?? "rabbitmq";
+builder.Services.AddEventBus(rabbitMqHost);
 
 // Register Seeder
 builder.Services.AddScoped<DataSeeder>();

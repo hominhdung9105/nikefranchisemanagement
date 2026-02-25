@@ -4,6 +4,9 @@ using UserProfile.Application.Interfaces;
 using UserProfile.Application.Services;
 using UserProfile.Infrastructure.Repositories;
 using UserProfile.Infrastructure.Persistence;
+using Shared.EventBus.Extensions;
+using Shared.EventBus.Events;
+using UserProfile.Application.EventHandlers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,6 +25,13 @@ builder.Services.AddDbContext<UserProfileDbContext>(options =>
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IUserProfileService, UserProfileService>();
 builder.Services.AddScoped<IAddressService, AddressService>();
+
+// Event Bus (RabbitMQ)
+var rabbitMqHost = builder.Configuration.GetValue<string>("RabbitMQ:Host") ?? "rabbitmq";
+builder.Services.AddEventBus(rabbitMqHost);
+
+// Register Event Handlers
+builder.Services.AddScoped<UserRegisteredEventHandler>();
 
 // Register Seeder
 builder.Services.AddScoped<UserProfileDbContextSeed>();
@@ -56,5 +66,12 @@ if (!app.Environment.IsDevelopment())
 app.UseCors("AllowAll");
 app.UseAuthorization();
 app.MapControllers();
+
+// Subscribe to Integration Events
+using (var scope = app.Services.CreateScope())
+{
+    var eventBus = scope.ServiceProvider.GetRequiredService<Shared.EventBus.Abstractions.IEventBus>();
+    eventBus.Subscribe<UserRegisteredIntegrationEvent, UserRegisteredEventHandler>();
+}
 
 app.Run();

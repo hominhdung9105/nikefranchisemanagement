@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\UserProfile.Domain\UserProfile.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Shared.EventBus\Shared.EventBus.csproj" />
   </ItemGroup>
 
 </Project>

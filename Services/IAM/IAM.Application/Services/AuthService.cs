@@ -9,6 +9,8 @@ using IAM.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 using System.Security.Cryptography;
 using System.Linq;
+using Shared.EventBus.Abstractions;
+using Shared.EventBus.Events;
 
 namespace IAM.Application.Services
 {
@@ -18,17 +20,20 @@ namespace IAM.Application.Services
         private readonly ITokenService _tokenService;
         private readonly IEmailService _emailService;
         private readonly IMapper _mapper;
+        private readonly IEventBus _eventBus;
 
         public AuthService(
             IUnitOfWork unitOfWork,
             ITokenService tokenService,
             IEmailService emailService,
-            IMapper mapper)
+            IMapper mapper,
+            IEventBus eventBus)
         {
             _unitOfWork = unitOfWork;
             _tokenService = tokenService;
             _emailService = emailService;
             _mapper = mapper;
+            _eventBus = eventBus;
         }
 
         public async Task<TokenResponseDto> LoginAsync(LoginRequestDto request)
@@ -176,6 +181,22 @@ namespace IAM.Application.Services
 
             await _unitOfWork.Auth.AddToken(refreshToken);
             await _unitOfWork.SaveChangesAsync();
+
+            // Publish UserRegisteredIntegrationEvent
+            var userRole = user.UserRoles.FirstOrDefault();
+            var roleName = userRole != null 
+                ? (await _unitOfWork.Roles.GetRoleByIdAsync(userRole.RoleId))?.Name ?? "Customer"
+                : "Customer";
+
+            var userRegisteredEvent = new UserRegisteredIntegrationEvent
+            {
+                UserId = user.Id,
+                Username = user.Username,
+                Email = user.Email,
+                Role = roleName
+            };
+
+            await _eventBus.PublishAsync(userRegisteredEvent);
 
             return tokenResponse;
         }
