@@ -30,6 +30,12 @@ namespace Order.Infrastructure.Configuration
             builder.Property(r => r.RefundAmount)
                 .HasPrecision(18, 2);
 
+            builder.Property(r => r.ReturnMethod)
+                .HasMaxLength(50);
+
+            builder.Property(r => r.Images)
+                .HasMaxLength(2000);
+
             // Cross-service reference to IAM.Users - no physical FK
             builder.Property(r => r.VerifiedBy);
 

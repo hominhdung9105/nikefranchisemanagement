@@ -15,6 +15,8 @@ namespace Order.Domain.Entities
         public ReturnRequestStatus Status { get; set; }
         public string Reason { get; set; } = string.Empty;
         public decimal? RefundAmount { get; set; }
+        public string? ReturnMethod { get; set; }
+        public string? Images { get; set; } // JSON array of image URLs
         
         // Cross-service reference to IAM.Users (no physical FK)
         public Guid? VerifiedBy { get; set; }

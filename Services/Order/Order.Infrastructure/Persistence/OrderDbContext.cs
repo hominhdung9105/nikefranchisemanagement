@@ -13,6 +13,8 @@ namespace Order.Infrastructure.Persistence
         public DbSet<ReturnRequest> ReturnRequests => Set<ReturnRequest>();
         public DbSet<ReturnRequestItem> ReturnRequestItems => Set<ReturnRequestItem>();
         public DbSet<OrderStatusHistory> OrderStatusHistories => Set<OrderStatusHistory>();
+        public DbSet<Cart> Carts => Set<Cart>();
+        public DbSet<CartItem> CartItems => Set<CartItem>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

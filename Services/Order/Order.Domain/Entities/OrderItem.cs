@@ -14,6 +14,9 @@ namespace Order.Domain.Entities
         // Snapshot product information (at time of order)
         public string ProductName { get; set; } = string.Empty;
         public string Sku { get; set; } = string.Empty;
+        public string? ImageUrl { get; set; }
+        public string? Color { get; set; }
+        public string? Size { get; set; }
         public decimal UnitPrice { get; set; }
         
         public int Quantity { get; set; }

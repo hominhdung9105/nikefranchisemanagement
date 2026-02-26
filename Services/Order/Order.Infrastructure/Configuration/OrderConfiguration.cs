@@ -34,9 +34,16 @@ namespace Order.Infrastructure.Configuration
                 .HasConversion<byte>()
                 .IsRequired();
 
+            builder.Property(o => o.PaymentMethod)
+                .HasConversion<byte>()
+                .IsRequired();
+
             builder.Property(o => o.PaymentStatus)
                 .HasConversion<byte>()
                 .IsRequired();
+
+            builder.Property(o => o.PaymentTransactionId)
+                .HasMaxLength(255);
 
             builder.Property(o => o.SubTotal)
                 .HasPrecision(18, 2)

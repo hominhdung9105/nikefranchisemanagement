@@ -16,6 +16,13 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<OrderDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("OrderDatabase")));
 
+// Dependency Injection for Repositories
+builder.Services.AddScoped<Order.Application.Interface.Repositories.ICartRepository, Order.Infrastructure.Repositories.CartRepository>();
+builder.Services.AddScoped<Order.Application.Interface.Repositories.ICartItemRepository, Order.Infrastructure.Repositories.CartItemRepository>();
+
+// Dependency Injection for Services
+builder.Services.AddScoped<Order.Application.Interface.Services.ICartService, Order.Application.Services.CartService>();
+
 var app = builder.Build();
 
 // Apply pending migrations on startup Docker

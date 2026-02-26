@@ -10,6 +10,7 @@ namespace Order.Domain.Enums
         Delivered = 6,
         Cancelled = 7,
         ReturnRequested = 8,
-        Returned = 9
+        Returned = 9,
+        PaymentFailed = 10
     }
 }

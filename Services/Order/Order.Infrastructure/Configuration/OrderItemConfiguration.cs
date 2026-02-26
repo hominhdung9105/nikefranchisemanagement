@@ -28,6 +28,15 @@ namespace Order.Infrastructure.Configuration
                 .IsRequired()
                 .HasMaxLength(100);
 
+            builder.Property(i => i.ImageUrl)
+                .HasMaxLength(500);
+
+            builder.Property(i => i.Color)
+                .HasMaxLength(50);
+
+            builder.Property(i => i.Size)
+                .HasMaxLength(50);
+
             builder.Property(i => i.UnitPrice)
                 .HasPrecision(18, 2)
                 .IsRequired();
