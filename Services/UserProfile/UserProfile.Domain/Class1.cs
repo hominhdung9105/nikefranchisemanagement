@@ -1,7 +1,8 @@
-﻿namespace UserProfile.Domain
+namespace UserProfile.Domain
 {
-    public class Class1
+    internal class Class1
     {
-
+        // Add-Migration InitialCreate -Project UserProfile.Infrastructure -StartupProject UserProfile.API
+        // Update-Database -Project UserProfile.Infrastructure -StartupProject UserProfile.API
     }
 }

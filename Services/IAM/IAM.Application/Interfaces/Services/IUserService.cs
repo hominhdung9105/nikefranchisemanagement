@@ -1,11 +1,14 @@
 using IAM.Application.Dtos.RoleDtos;
+using IAM.Application.Dtos.UserDtos;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace IAM.Application.Interfaces.Services
 {
     public interface IUserService
     {
+        Task<IReadOnlyList<UserResponseDto>> GetAllUsersAsync();
         Task ActivateUserAsync(Guid id);
         Task DeactivateUserAsync(Guid id);
         Task LockUserAsync(Guid id);

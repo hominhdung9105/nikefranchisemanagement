@@ -16,13 +16,16 @@ namespace Product.Infrastructure.Configuration
                 .IsRequired()
                 .HasMaxLength(50);
 
+            builder.Property(v => v.ColorCode)
+                .HasMaxLength(10);
+
             builder.Property(v => v.Size)
                 .IsRequired()
-                .HasMaxLength(50);
+                .HasMaxLength(20);
 
             builder.Property(v => v.Sku)
                 .IsRequired()
-                .HasMaxLength(50);
+                .HasMaxLength(100);
 
             builder.HasIndex(v => v.Sku)
                 .IsUnique();
@@ -30,8 +33,13 @@ namespace Product.Infrastructure.Configuration
             builder.Property(v => v.CurrentPrice)
                 .HasPrecision(18, 2);
 
-            builder.Property(v => v.InventoryQuantity)
-                .IsRequired();
+            builder.Property(v => v.IsActive)
+                .IsRequired()
+                .HasDefaultValue(true);
+
+            builder.Property(v => v.IsLimitedEdition)
+                .IsRequired()
+                .HasDefaultValue(false);
         }
     }
 }

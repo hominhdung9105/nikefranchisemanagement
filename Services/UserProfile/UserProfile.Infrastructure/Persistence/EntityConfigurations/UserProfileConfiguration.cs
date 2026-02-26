@@ -1,8 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace UserProfile.Infrastructure.Persistence.EntityConfigurations
 {
@@ -14,7 +11,7 @@ namespace UserProfile.Infrastructure.Persistence.EntityConfigurations
 
             builder.HasKey(x => x.UserId);
             builder.Property(x => x.UserId)
-                .ValueGeneratedNever(); // ID comes from IAM
+                .ValueGeneratedNever();
 
             builder.Property(x => x.FullName)
                 .IsRequired()
@@ -24,10 +21,12 @@ namespace UserProfile.Infrastructure.Persistence.EntityConfigurations
                 .HasMaxLength(20);
 
             builder.Property(x => x.UserCategory)
-                .HasConversion<string>();
+                .IsRequired()
+                .HasConversion<int>();
 
             builder.Property(x => x.Status)
-                .HasConversion<string>();
+                .IsRequired()
+                .HasConversion<int>();
         }
     }
 }
