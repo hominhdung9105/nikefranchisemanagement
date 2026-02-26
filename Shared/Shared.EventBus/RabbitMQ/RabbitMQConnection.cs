@@ -11,9 +11,9 @@ public class RabbitMQConnection
         var factory = new ConnectionFactory()
         {
             HostName = hostName,
-            Port = 5672, // m?c ??nh
-            UserName = "guest", // m?c ??nh
-            Password = "guest" // m?c ??nh
+            Port = 5672,
+            UserName = "guest",
+            Password = "guest" 
         };
 
         _connection = factory.CreateConnection();
