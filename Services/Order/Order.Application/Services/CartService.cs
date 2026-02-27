@@ -10,23 +10,22 @@ namespace Order.Application.Services
 {
     public class CartService : ICartService
     {
-        private readonly ICartRepository _cartRepository;
-        private readonly ICartItemRepository _cartItemRepository;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public CartService(ICartRepository cartRepository, ICartItemRepository cartItemRepository)
+        public CartService(IUnitOfWork unitOfWork)
         {
-            _cartRepository = cartRepository;
-            _cartItemRepository = cartItemRepository;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<CartDto> GetCartByCustomerIdAsync(Guid customerId)
         {
-            var cart = await _cartRepository.GetCartWithItemsAsync(customerId);
-            
+            var cart = await _unitOfWork.Carts.GetCartWithItemsAsync(customerId);
+
             if (cart == null)
             {
                 cart = new Cart { CustomerId = customerId };
-                await _cartRepository.AddAsync(cart);
+                await _unitOfWork.Carts.AddAsync(cart);
+                await _unitOfWork.SaveChangesAsync();
             }
 
             return MapToDto(cart);
@@ -34,12 +33,13 @@ namespace Order.Application.Services
 
         public async Task<CartDto> AddToCartAsync(Guid customerId, AddToCartRequest request)
         {
-            var cart = await _cartRepository.GetCartWithItemsAsync(customerId);
-            
+            var cart = await _unitOfWork.Carts.GetCartWithItemsAsync(customerId);
+
             if (cart == null)
             {
                 cart = new Cart { CustomerId = customerId };
-                await _cartRepository.AddAsync(cart);
+                await _unitOfWork.Carts.AddAsync(cart);
+                await _unitOfWork.SaveChangesAsync();
             }
 
             var existingItem = cart.CartItems.FirstOrDefault(ci => ci.ProductVariantId == request.ProductVariantId);
@@ -48,7 +48,7 @@ namespace Order.Application.Services
             {
                 existingItem.Quantity += request.Quantity;
                 existingItem.UpdatedAt = DateTime.UtcNow;
-                await _cartItemRepository.UpdateAsync(existingItem);
+                await _unitOfWork.CartItems.UpdateAsync(existingItem);
             }
             else
             {
@@ -58,19 +58,20 @@ namespace Order.Application.Services
                     ProductVariantId = request.ProductVariantId,
                     Quantity = request.Quantity
                 };
-                await _cartItemRepository.AddAsync(newItem);
+                await _unitOfWork.CartItems.AddAsync(newItem);
                 cart.CartItems.Add(newItem);
             }
 
             cart.UpdatedAt = DateTime.UtcNow;
-            await _cartRepository.UpdateAsync(cart);
+            await _unitOfWork.Carts.UpdateAsync(cart);
+            await _unitOfWork.SaveChangesAsync();
 
             return MapToDto(cart);
         }
 
         public async Task<CartDto> UpdateCartItemQuantityAsync(Guid customerId, Guid cartItemId, UpdateCartItemRequest request)
         {
-            var cart = await _cartRepository.GetCartWithItemsAsync(customerId);
+            var cart = await _unitOfWork.Carts.GetCartWithItemsAsync(customerId);
             if (cart == null)
                 throw new Exception("Cart not found.");
 
@@ -80,17 +81,18 @@ namespace Order.Application.Services
 
             item.Quantity = request.Quantity;
             item.UpdatedAt = DateTime.UtcNow;
-            await _cartItemRepository.UpdateAsync(item);
+            await _unitOfWork.CartItems.UpdateAsync(item);
 
             cart.UpdatedAt = DateTime.UtcNow;
-            await _cartRepository.UpdateAsync(cart);
+            await _unitOfWork.Carts.UpdateAsync(cart);
+            await _unitOfWork.SaveChangesAsync();
 
             return MapToDto(cart);
         }
 
         public async Task<CartDto> UpdateCartItemVariantAsync(Guid customerId, Guid cartItemId, UpdateCartItemVariantRequest request)
         {
-            var cart = await _cartRepository.GetCartWithItemsAsync(customerId);
+            var cart = await _unitOfWork.Carts.GetCartWithItemsAsync(customerId);
             if (cart == null)
                 throw new Exception("Cart not found.");
 
@@ -99,47 +101,45 @@ namespace Order.Application.Services
                 throw new Exception("Cart item not found in this cart.");
 
             if (item.ProductVariantId == request.NewProductVariantId)
-                return MapToDto(cart); // No change needed
+                return MapToDto(cart);
 
-            // Check if the new variant already exists in the cart to merge them
             var existingSameVariantItem = cart.CartItems.FirstOrDefault(ci => ci.Id != cartItemId && ci.ProductVariantId == request.NewProductVariantId);
             if (existingSameVariantItem != null)
             {
-                // Merge quantities
                 existingSameVariantItem.Quantity += item.Quantity;
                 existingSameVariantItem.UpdatedAt = DateTime.UtcNow;
-                await _cartItemRepository.UpdateAsync(existingSameVariantItem);
-                
-                // Remove the old item
-                await _cartItemRepository.DeleteAsync(item);
+                await _unitOfWork.CartItems.UpdateAsync(existingSameVariantItem);
+
+                await _unitOfWork.CartItems.DeleteAsync(item);
                 cart.CartItems.Remove(item);
             }
             else
             {
-                // Just update the variant ID
                 item.ProductVariantId = request.NewProductVariantId;
                 item.UpdatedAt = DateTime.UtcNow;
-                await _cartItemRepository.UpdateAsync(item);
+                await _unitOfWork.CartItems.UpdateAsync(item);
             }
 
             cart.UpdatedAt = DateTime.UtcNow;
-            await _cartRepository.UpdateAsync(cart);
+            await _unitOfWork.Carts.UpdateAsync(cart);
+            await _unitOfWork.SaveChangesAsync();
 
             return MapToDto(cart);
         }
 
         public async Task RemoveFromCartAsync(Guid customerId, Guid cartItemId)
         {
-            var cart = await _cartRepository.GetCartWithItemsAsync(customerId);
+            var cart = await _unitOfWork.Carts.GetCartWithItemsAsync(customerId);
             if (cart == null)
                 return;
 
             var item = cart.CartItems.FirstOrDefault(ci => ci.Id == cartItemId);
             if (item != null)
             {
-                await _cartItemRepository.DeleteAsync(item);
+                await _unitOfWork.CartItems.DeleteAsync(item);
                 cart.UpdatedAt = DateTime.UtcNow;
-                await _cartRepository.UpdateAsync(cart);
+                await _unitOfWork.Carts.UpdateAsync(cart);
+                await _unitOfWork.SaveChangesAsync();
             }
         }
 
