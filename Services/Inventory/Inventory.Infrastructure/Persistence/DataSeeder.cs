@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Inventory.Infrastructure.Persistence
 {
-    public class InventoryDbContextSeed
+    public class DataSeeder
     {
         private readonly InventoryDbContext _context;
 
@@ -30,7 +30,7 @@ namespace Inventory.Infrastructure.Persistence
             Guid.Parse("21000000-0000-0000-0000-000000000007")
         };
 
-        public InventoryDbContextSeed(InventoryDbContext context)
+        public DataSeeder(InventoryDbContext context)
         {
             _context = context;
         }

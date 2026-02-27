@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Loyalty.Infrastructure.Persistence
 {
-    public class LoyaltyDbContextSeed
+    public class DataSeeder
     {
         private readonly LoyaltyDbContext _context;
 
@@ -17,7 +17,7 @@ namespace Loyalty.Infrastructure.Persistence
         private static readonly Guid GoldTierId = Guid.Parse("40000000-0000-0000-0000-000000000003");
         private static readonly Guid PlatinumTierId = Guid.Parse("40000000-0000-0000-0000-000000000004");
 
-        public LoyaltyDbContextSeed(LoyaltyDbContext context)
+        public DataSeeder(LoyaltyDbContext context)
         {
             _context = context;
         }

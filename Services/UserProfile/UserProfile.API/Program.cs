@@ -34,7 +34,7 @@ builder.Services.AddEventBus(rabbitMqHost);
 builder.Services.AddScoped<UserRegisteredEventHandler>();
 
 // Register Seeder
-builder.Services.AddScoped<UserProfileDbContextSeed>();
+builder.Services.AddScoped<DataSeeder>();
 
 var app = builder.Build();
 
@@ -54,7 +54,7 @@ if (app.Environment.IsDevelopment())
     using (var scope = app.Services.CreateScope())
     {
         var context = scope.ServiceProvider.GetRequiredService<UserProfileDbContext>();
-        var seeder = new UserProfileDbContextSeed(context);
+        var seeder = new DataSeeder(context);
         await seeder.SeedAsync();
     }
 }

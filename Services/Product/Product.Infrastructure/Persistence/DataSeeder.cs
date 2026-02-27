@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Product.Infrastructure.Persistence
 {
-    public class ProductDbContextSeed
+    public class DataSeeder
     {
         private readonly ProductDbContext _context;
 
@@ -20,7 +20,7 @@ namespace Product.Infrastructure.Persistence
         private static readonly Guid ClothingCategoryId = Guid.Parse("10000000-0000-0000-0000-000000000005");
         private static readonly Guid AccessoriesCategoryId = Guid.Parse("10000000-0000-0000-0000-000000000006");
 
-        public ProductDbContextSeed(ProductDbContext context)
+        public DataSeeder(ProductDbContext context)
         {
             _context = context;
         }

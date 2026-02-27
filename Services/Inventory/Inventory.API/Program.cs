@@ -34,7 +34,7 @@ if (app.Environment.IsDevelopment())
     using (var scope = app.Services.CreateScope())
     {
         var context = scope.ServiceProvider.GetRequiredService<InventoryDbContext>();
-        var seeder = new InventoryDbContextSeed(context);
+        var seeder = new DataSeeder(context);
         await seeder.SeedAsync();
     }
 }

@@ -34,7 +34,7 @@ if (app.Environment.IsDevelopment())
     using (var scope = app.Services.CreateScope())
     {
         var context = scope.ServiceProvider.GetRequiredService<LoyaltyDbContext>();
-        var seeder = new LoyaltyDbContextSeed(context);
+        var seeder = new DataSeeder(context);
         await seeder.SeedAsync();
     }
 }

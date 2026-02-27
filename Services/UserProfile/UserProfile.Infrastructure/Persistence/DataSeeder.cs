@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace UserProfile.Infrastructure.Persistence
 {
-    public class UserProfileDbContextSeed
+    public class DataSeeder
     {
         private readonly UserProfileDbContext _context;
 
@@ -22,7 +22,7 @@ namespace UserProfile.Infrastructure.Persistence
             (Guid.Parse("00000000-0000-0000-0000-000000000003"), "test_staff", "Staff Test", UserCategory.Staff)
         };
 
-        public UserProfileDbContextSeed(UserProfileDbContext context)
+        public DataSeeder(UserProfileDbContext context)
         {
             _context = context;
         }

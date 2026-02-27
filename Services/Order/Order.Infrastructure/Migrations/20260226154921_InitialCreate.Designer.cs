@@ -12,7 +12,7 @@ using Order.Infrastructure.Persistence;
 namespace Order.Infrastructure.Migrations
 {
     [DbContext(typeof(OrderDbContext))]
-    [Migration("20260226130538_InitialCreate")]
+    [Migration("20260226154921_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />

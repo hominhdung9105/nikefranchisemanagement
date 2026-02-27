@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Policy.Infrastructure.Persistence
 {
-    public class PolicyDbContextSeed
+    public class DataSeeder
     {
         private readonly PolicyDbContext _context;
 
@@ -18,7 +18,7 @@ namespace Policy.Infrastructure.Persistence
         private static readonly Guid DiscountPolicyId = Guid.Parse("50000000-0000-0000-0000-000000000003");
         private static readonly Guid LoyaltyPolicyId = Guid.Parse("50000000-0000-0000-0000-000000000004");
 
-        public PolicyDbContextSeed(PolicyDbContext context)
+        public DataSeeder(PolicyDbContext context)
         {
             _context = context;
         }
