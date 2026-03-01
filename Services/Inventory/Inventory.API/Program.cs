@@ -5,9 +5,14 @@ using Inventory.Infrastructure.Repositories;
 using Inventory.Application.Interface.Repositories;
 using Inventory.Application.Interface.Services;
 using Inventory.Application.Services;
+using Inventory.Application.EventHandlers;
+using Inventory.Application.BackgroundJobs;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Security.Cryptography;
+using Shared.EventBus.Abstractions;
+using Shared.EventBus.Events;
+using Shared.EventBus.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -62,10 +67,24 @@ builder.Services.AddDbContext<InventoryDbContext>(options =>
 builder.Services.AddScoped<IStoreRepository, StoreRepository>();
 builder.Services.AddScoped<IStoreInventoryRepository, StoreInventoryRepository>();
 builder.Services.AddScoped<IInventoryTransactionRepository, InventoryTransactionRepository>();
+builder.Services.AddScoped<IStockReservationRepository, StockReservationRepository>();
+builder.Services.AddScoped<IProcessedEventRepository, ProcessedEventRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 // Register Services
 builder.Services.AddScoped<IInventoryService, InventoryService>();
+
+// Event Bus Configuration (RabbitMQ)
+var rabbitMqHost = builder.Configuration.GetConnectionString("RabbitMQ") ?? "localhost";
+builder.Services.AddEventBus(rabbitMqHost);
+
+// CORE FLOW 1: Register Event Handlers
+builder.Services.AddScoped<IIntegrationEventHandler<OrderPlacedIntegrationEvent>, OrderPlacedEventHandler>();
+builder.Services.AddScoped<IIntegrationEventHandler<OrderPaidIntegrationEvent>, OrderPaidEventHandler>();
+builder.Services.AddScoped<IIntegrationEventHandler<OrderCancelledIntegrationEvent>, OrderCancelledEventHandler>();
+
+// CRITICAL: Background Job for Reservation Expiration
+builder.Services.AddHostedService<ReservationExpirationJob>();
 
 var app = builder.Build();
 
@@ -75,6 +94,12 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<InventoryDbContext>();
     db.Database.Migrate();
 }
+
+// CORE FLOW 1: Subscribe to Integration Events
+var eventBus = app.Services.GetRequiredService<IEventBus>();
+eventBus.Subscribe<OrderPlacedIntegrationEvent, OrderPlacedEventHandler>();
+eventBus.Subscribe<OrderPaidIntegrationEvent, OrderPaidEventHandler>();
+eventBus.Subscribe<OrderCancelledIntegrationEvent, OrderCancelledEventHandler>();
 
 if (app.Environment.IsDevelopment())
 {

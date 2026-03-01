@@ -1,4 +1,7 @@
-﻿using Product.Domain.Entities;
+﻿using Shared.Common.Dtos;
+using Product.Application.Dtos.ProductVariants.Requests;
+using Product.Application.Dtos.ProductVariants.Responses;
+using Product.Domain.Entities;
 using System;
 
 namespace Product.Application.Interface.Services
@@ -10,5 +13,6 @@ namespace Product.Application.Interface.Services
         Task RemoveVariantAsync(Guid variantId);
         Task<ProductVariant?> GetVariantByIdAsync(Guid id);
         Task<ProductVariant?> GetVariantBySkuAsync(string sku);
+        Task<PagedResult<ProductVariantResponse>> SearchVariantsAsync(ProductVariantSearchRequest request);
     }
 }

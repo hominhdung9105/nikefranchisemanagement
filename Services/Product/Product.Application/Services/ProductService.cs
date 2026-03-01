@@ -3,7 +3,7 @@ using Product.Application.Dtos.ProductImages.Responses;
 using Product.Application.Dtos.Products.Requests;
 using Product.Application.Dtos.Products.Responses;
 using Product.Application.Dtos.ProductVariants.Responses;
-using Product.Application.Dtos.Common;
+using Shared.Common.Dtos;
 using Product.Application.Interface.Repositories;
 using Product.Application.Interface.Services;
 using Product.Domain.Entities;

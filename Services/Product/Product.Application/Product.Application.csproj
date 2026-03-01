@@ -8,9 +8,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Product.Domain\Product.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Shared.Common\Shared.Common.csproj" />
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="Dtos\Common\" />
     <Folder Include="Exceptions\" />
     <Folder Include="Services\" />
   </ItemGroup>

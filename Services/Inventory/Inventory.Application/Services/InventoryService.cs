@@ -3,6 +3,7 @@ using Inventory.Application.Interface.Repositories;
 using Inventory.Application.Interface.Services;
 using Inventory.Domain.Entities;
 using Inventory.Domain.Enums;
+using Shared.Common.Dtos;
 
 namespace Inventory.Application.Services;
 
@@ -18,7 +19,7 @@ public class InventoryService : IInventoryService
     public async Task<IReadOnlyList<StockInventoryDto>> GetStoreInventoryAsync(Guid storeId)
     {
         var inventories = await _unitOfWork.StoreInventories.GetInventoriesByStoreIdAsync(storeId);
-        
+
         return inventories.Select(i => new StockInventoryDto
         {
             Id = i.Id,
@@ -30,6 +31,74 @@ public class InventoryService : IInventoryService
             LowStockThreshold = i.LowStockThreshold,
             UpdatedAt = i.UpdatedAt
         }).ToList();
+    }
+
+    public async Task<PagedResult<StockInventoryDto>> SearchInventoryAsync(InventorySearchRequest request)
+    {
+        // Validate and adjust pagination parameters
+        request.Page = Math.Max(1, request.Page);
+        request.PageSize = Math.Clamp(request.PageSize, 1, 100);
+
+        // Get all inventories
+        var allInventories = await _unitOfWork.StoreInventories.GetAllAsync();
+        var query = allInventories.AsEnumerable();
+
+        // Filter by store
+        if (request.StoreId.HasValue)
+        {
+            query = query.Where(i => i.StoreId == request.StoreId.Value);
+        }
+
+        // Filter by product variant
+        if (request.ProductVariantId.HasValue)
+        {
+            query = query.Where(i => i.ProductVariantId == request.ProductVariantId.Value);
+        }
+
+        // Filter by quantity range
+        if (request.MinQuantity.HasValue)
+        {
+            query = query.Where(i => i.AvailableQuantity >= request.MinQuantity.Value);
+        }
+
+        if (request.MaxQuantity.HasValue)
+        {
+            query = query.Where(i => i.AvailableQuantity <= request.MaxQuantity.Value);
+        }
+
+        // Filter low stock items
+        if (request.IsLowStock.HasValue && request.IsLowStock.Value)
+        {
+            query = query.Where(i => i.AvailableQuantity <= request.LowStockThreshold);
+        }
+
+        // Get total count before pagination
+        var totalCount = query.Count();
+
+        // Apply pagination
+        var items = query
+            .Skip((request.Page - 1) * request.PageSize)
+            .Take(request.PageSize)
+            .Select(i => new StockInventoryDto
+            {
+                Id = i.Id,
+                StoreId = i.StoreId,
+                ProductVariantId = i.ProductVariantId,
+                Quantity = i.Quantity,
+                ReservedQuantity = i.ReservedQuantity,
+                AvailableQuantity = i.AvailableQuantity,
+                LowStockThreshold = i.LowStockThreshold,
+                UpdatedAt = i.UpdatedAt
+            })
+            .ToList();
+
+        return new PagedResult<StockInventoryDto>
+        {
+            Items = items,
+            TotalCount = totalCount,
+            Page = request.Page,
+            PageSize = request.PageSize
+        };
     }
 
     public async Task<StockInventoryDto?> GetInventoryByVariantAsync(Guid storeId, Guid productVariantId)

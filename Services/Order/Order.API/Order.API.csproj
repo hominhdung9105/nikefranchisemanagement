@@ -75,6 +75,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Order.Application\Order.Application.csproj" />
     <ProjectReference Include="..\Order.Infrastructure\Order.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Shared.EventBus\Shared.EventBus.csproj" />
   </ItemGroup>
 
 </Project>

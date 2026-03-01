@@ -59,6 +59,12 @@ namespace Inventory.Infrastructure.Repositories
                 .FirstOrDefaultAsync(i => i.StoreId == storeId && i.ProductVariantId == productVariantId);
         }
 
+        public async Task<StoreInventory?> GetByVariantAndStoreAsync(Guid variantId, Guid storeId)
+        {
+            return await _context.Inventories
+                .FirstOrDefaultAsync(i => i.ProductVariantId == variantId && i.StoreId == storeId);
+        }
+
         public async Task<IReadOnlyList<StoreInventory>> GetLowStockInventoriesAsync(Guid? storeId = null)
         {
             var query = _context.Inventories

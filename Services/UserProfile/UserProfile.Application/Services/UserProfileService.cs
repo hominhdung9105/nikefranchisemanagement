@@ -1,6 +1,7 @@
 using UserProfile.Application.Dtos;
 using UserProfile.Application.Interfaces;
 using UserProfile.Domain.Enums;
+using Shared.Common.Dtos;
 
 namespace UserProfile.Application.Services
 {
@@ -23,6 +24,55 @@ namespace UserProfile.Application.Services
         {
             var entities = await _unitOfWork.UserProfiles.ListAsync(skip, take, cancellationToken);
             return entities.Select(MapToDto).ToList();
+        }
+
+        public async Task<PagedResult<UserProfileDto>> SearchAsync(UserProfileSearchRequest request, CancellationToken cancellationToken = default)
+        {
+            // Validate and adjust pagination parameters
+            request.Page = Math.Max(1, request.Page);
+            request.PageSize = Math.Clamp(request.PageSize, 1, 100);
+
+            // Get all profiles (for now, we'll use skip/take from repository)
+            // In a real scenario, you'd want to push filtering to the repository layer
+            var allProfiles = await _unitOfWork.UserProfiles.ListAsync(0, int.MaxValue, cancellationToken);
+            var query = allProfiles.AsEnumerable();
+
+            // Apply filters
+            if (!string.IsNullOrWhiteSpace(request.SearchTerm))
+            {
+                var searchLower = request.SearchTerm.ToLower();
+                query = query.Where(p =>
+                    p.FullName.ToLower().Contains(searchLower) ||
+                    (p.PhoneNumber != null && p.PhoneNumber.Contains(request.SearchTerm)));
+            }
+
+            if (request.UserCategory.HasValue)
+            {
+                query = query.Where(p => p.UserCategory == request.UserCategory.Value);
+            }
+
+            if (request.Status.HasValue)
+            {
+                query = query.Where(p => p.Status == request.Status.Value);
+            }
+
+            // Get total count before pagination
+            var totalCount = query.Count();
+
+            // Apply pagination
+            var items = query
+                .Skip((request.Page - 1) * request.PageSize)
+                .Take(request.PageSize)
+                .Select(MapToDto)
+                .ToList();
+
+            return new PagedResult<UserProfileDto>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                Page = request.Page,
+                PageSize = request.PageSize
+            };
         }
 
         public async Task<UserProfileDto> CreateAsync(CreateUserProfileRequest request, CancellationToken cancellationToken = default)

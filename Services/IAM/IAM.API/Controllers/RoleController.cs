@@ -19,28 +19,21 @@ namespace IAM.API.Controllers
         public async Task<IActionResult> Create([FromBody] CreateRoleRequestDto request)
         {
             var response = await _roleService.CreateRoleAsync(request);
-            return CreatedAtAction(nameof(GetRoleWithPermissions), new { id = response.Id }, response);
+            return CreatedAtAction(nameof(GetById), new { id = response.Id }, response);
         }
 
-        [HttpGet("{id:guid}/permissions")]
-        public async Task<IActionResult> GetRoleWithPermissions(Guid id)
+        [HttpGet("{id:guid}")]
+        public async Task<IActionResult> GetById(Guid id)
         {
-            var response = await _roleService.GetRoleWithPermissionsAsync(id);
+            var response = await _roleService.GetRoleByIdAsync(id);
             return Ok(response);
         }
 
-        [HttpPost("{id:guid}/permissions")]
-        public async Task<IActionResult> AddPermissionsToRole(Guid id, [FromBody] AssignPermissionsRequestDto request)
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
         {
-            await _roleService.AssignPermissionsAsync(id, request);
-            return Ok(new { message = "Permissions added successfully" });
-        }
-
-        [HttpDelete("{roleId:guid}/permissions/{permissionId:guid}")]
-        public async Task<IActionResult> RemovePermissionFromRole(Guid roleId, Guid permissionId)
-        {
-            await _roleService.RemovePermissionFromRoleAsync(roleId, permissionId);
-            return NoContent();
+            var response = await _roleService.GetAllRolesAsync();
+            return Ok(response);
         }
     }
 }

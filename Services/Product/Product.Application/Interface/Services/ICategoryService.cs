@@ -1,5 +1,6 @@
 ﻿using Product.Application.Dtos.Categories.Requests;
 using Product.Application.Dtos.Categories.Responses;
+using Shared.Common.Dtos;
 using Product.Domain.Entities;
 using System;
 using System.Collections.Generic;
@@ -15,5 +16,6 @@ namespace Product.Application.Interface.Services
         Task<CategoryResponse?> GetCategoryByIdAsync(Guid id);
         Task<IEnumerable<CategoryResponse>> GetAllCategoriesAsync();
         Task<IEnumerable<CategoryResponse>> GetCategoryTreeAsync();
+        Task<PagedResult<CategoryResponse>> SearchCategoriesAsync(CategorySearchRequest request);
     }
 }

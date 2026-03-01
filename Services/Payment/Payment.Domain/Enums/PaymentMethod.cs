@@ -2,7 +2,8 @@ namespace Payment.Domain.Enums
 {
     public enum PaymentMethod : byte
     {
-        Cash = 1,
+        COD = 1, // Cash On Delivery
+        Cash = 1, // Alias
         Card = 2,
         VNPay = 3,
         Momo = 4,

@@ -49,7 +49,7 @@ namespace Order.Infrastructure.Repositories
         {
             return await _context.OrderStatusHistories
                 .Where(h => h.OrderId == orderId)
-                .OrderBy(h => h.CreatedAt)
+                .OrderBy(h => h.ChangedAt)
                 .ToListAsync();
         }
     }

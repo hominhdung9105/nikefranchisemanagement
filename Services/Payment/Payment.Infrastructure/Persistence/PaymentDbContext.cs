@@ -11,6 +11,9 @@ namespace Payment.Infrastructure.Persistence
         public DbSet<Payment.Domain.Entities.Payment> Payments => Set<Payment.Domain.Entities.Payment>();
         public DbSet<Refund> Refunds => Set<Refund>();
 
+        // CORE FLOW 1: Idempotency table
+        public DbSet<ProcessedEvent> ProcessedEvents => Set<ProcessedEvent>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(PaymentDbContext).Assembly);

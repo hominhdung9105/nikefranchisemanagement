@@ -16,6 +16,10 @@ namespace Payment.Infrastructure.Configuration
             builder.Property(p => p.OrderId)
                 .IsRequired();
 
+            builder.Property(p => p.OrderNumber)
+                .IsRequired()
+                .HasMaxLength(50);
+
             builder.Property(p => p.Method)
                 .HasConversion<byte>()
                 .IsRequired();
@@ -39,6 +43,8 @@ namespace Payment.Infrastructure.Configuration
             builder.Property(p => p.CreatedAt)
                 .IsRequired();
 
+            builder.Property(p => p.ExpiresAt);
+
             // Relationships
             builder.HasMany(p => p.Refunds)
                 .WithOne(r => r.Payment)
@@ -51,6 +57,7 @@ namespace Payment.Infrastructure.Configuration
             builder.HasIndex(p => p.Status);
             builder.HasIndex(p => p.Method);
             builder.HasIndex(p => p.CreatedAt);
+            builder.HasIndex(p => p.ExpiresAt);
         }
     }
 }

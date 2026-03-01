@@ -6,6 +6,7 @@ namespace Payment.Application.Interface.Repositories
     {
         IPaymentRepository Payments { get; }
         IRefundRepository Refunds { get; }
+        IProcessedEventRepository ProcessedEvents { get; }
         Task<int> SaveChangesAsync();
         Task BeginTransactionAsync();
         Task CommitTransactionAsync();

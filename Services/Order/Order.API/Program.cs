@@ -1,6 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Order.Infrastructure.Persistence;
+using Order.Application.Interface.Repositories;
+using Order.Application.Interface.Services;
+using Order.Application.Services;
+using Order.Application.EventHandlers;
+using Order.Infrastructure.Repositories;
+using Shared.EventBus.Abstractions;
+using Shared.EventBus.Events;
+using Shared.EventBus.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,11 +25,28 @@ builder.Services.AddDbContext<OrderDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("OrderDatabase")));
 
 // Dependency Injection for Repositories
-builder.Services.AddScoped<Order.Application.Interface.Repositories.ICartRepository, Order.Infrastructure.Repositories.CartRepository>();
-builder.Services.AddScoped<Order.Application.Interface.Repositories.ICartItemRepository, Order.Infrastructure.Repositories.CartItemRepository>();
+builder.Services.AddScoped<ICartRepository, CartRepository>();
+builder.Services.AddScoped<ICartItemRepository, CartItemRepository>();
+builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+builder.Services.AddScoped<IOrderItemRepository, OrderItemRepository>();
+builder.Services.AddScoped<IOrderStatusHistoryRepository, OrderStatusHistoryRepository>();
+builder.Services.AddScoped<IReturnRequestRepository, ReturnRequestRepository>();
+builder.Services.AddScoped<IReturnRequestItemRepository, ReturnRequestItemRepository>();
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 // Dependency Injection for Services
-builder.Services.AddScoped<Order.Application.Interface.Services.ICartService, Order.Application.Services.CartService>();
+builder.Services.AddScoped<ICartService, CartService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
+
+// Event Bus Configuration (RabbitMQ)
+var rabbitMqHost = builder.Configuration.GetConnectionString("RabbitMQ") ?? "localhost";
+builder.Services.AddEventBus(rabbitMqHost);
+
+// Event Handlers Registration
+builder.Services.AddScoped<IIntegrationEventHandler<StockReservedIntegrationEvent>, StockReservedEventHandler>();
+builder.Services.AddScoped<IIntegrationEventHandler<StockReservationFailedIntegrationEvent>, StockReservationFailedEventHandler>();
+builder.Services.AddScoped<IIntegrationEventHandler<PaymentCompletedIntegrationEvent>, PaymentCompletedEventHandler>();
+builder.Services.AddScoped<IIntegrationEventHandler<PaymentFailedIntegrationEvent>, PaymentFailedEventHandler>();
 
 var app = builder.Build();
 
@@ -31,6 +56,13 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<OrderDbContext>();
     db.Database.Migrate();
 }
+
+// Subscribe to Integration Events
+var eventBus = app.Services.GetRequiredService<IEventBus>();
+eventBus.Subscribe<StockReservedIntegrationEvent, StockReservedEventHandler>();
+eventBus.Subscribe<StockReservationFailedIntegrationEvent, StockReservationFailedEventHandler>();
+eventBus.Subscribe<PaymentCompletedIntegrationEvent, PaymentCompletedEventHandler>();
+eventBus.Subscribe<PaymentFailedIntegrationEvent, PaymentFailedEventHandler>();
 
 if (app.Environment.IsDevelopment())
 {

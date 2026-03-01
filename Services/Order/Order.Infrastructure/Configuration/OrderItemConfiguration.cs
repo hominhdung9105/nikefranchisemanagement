@@ -20,11 +20,14 @@ namespace Order.Infrastructure.Configuration
                 .IsRequired();
 
             // Snapshot product information
+            builder.Property(i => i.ProductId)
+                .IsRequired();
+
             builder.Property(i => i.ProductName)
                 .IsRequired()
                 .HasMaxLength(200);
 
-            builder.Property(i => i.Sku)
+            builder.Property(i => i.SKU)
                 .IsRequired()
                 .HasMaxLength(100);
 
@@ -32,9 +35,11 @@ namespace Order.Infrastructure.Configuration
                 .HasMaxLength(500);
 
             builder.Property(i => i.Color)
+                .IsRequired()
                 .HasMaxLength(50);
 
             builder.Property(i => i.Size)
+                .IsRequired()
                 .HasMaxLength(50);
 
             builder.Property(i => i.UnitPrice)
@@ -49,7 +54,7 @@ namespace Order.Infrastructure.Configuration
                 .IsRequired()
                 .HasDefaultValue(0);
 
-            builder.Property(i => i.TotalPrice)
+            builder.Property(i => i.SubTotal)
                 .HasPrecision(18, 2)
                 .IsRequired();
 

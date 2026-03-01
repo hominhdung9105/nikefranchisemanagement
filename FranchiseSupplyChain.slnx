@@ -70,7 +70,11 @@
     <Project Path="Services/UserProfile/UserProfile.Domain/UserProfile.Domain.csproj" />
     <Project Path="Services/UserProfile/UserProfile.Infrastructure/UserProfile.Infrastructure.csproj" />
   </Folder>
-  <Project Path="ApiGateways/YarpApiGateway/YarpApiGateway.csproj" Id="1900144a-1883-406f-824d-4fcc75c1d7d2" />
-  <Project Path="Shared/Shared.EventBus/Shared.EventBus.csproj" Id="a909febd-a703-4200-980d-7551b578eb25" />
-
+  <Folder Name="/Shared/">
+    <Project Path="Shared/Shared.Common/Shared.Common.csproj" />
+    <Project Path="Shared/Shared.EventBus/Shared.EventBus.csproj" Id="a909febd-a703-4200-980d-7551b578eb25" />
+  </Folder>
+  <Folder Name="/Apigateway/">
+    <Project Path="ApiGateways/YarpApiGateway/YarpApiGateway.csproj" Id="1900144a-1883-406f-824d-4fcc75c1d7d2" />
+  </Folder>
 </Solution>

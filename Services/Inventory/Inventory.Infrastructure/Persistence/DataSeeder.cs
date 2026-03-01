@@ -7,6 +7,9 @@ using System.Threading.Tasks;
 
 namespace Inventory.Infrastructure.Persistence
 {
+    /// <summary>
+    /// DataSeeder with 5 stores and ~3500 inventory records (700 variants × 5 stores)
+    /// </summary>
     public class DataSeeder
     {
         private readonly InventoryDbContext _context;
@@ -17,18 +20,6 @@ namespace Inventory.Infrastructure.Persistence
         private static readonly Guid Store3Id = Guid.Parse("30000000-0000-0000-0000-000000000003");
         private static readonly Guid Store4Id = Guid.Parse("30000000-0000-0000-0000-000000000004");
         private static readonly Guid Store5Id = Guid.Parse("30000000-0000-0000-0000-000000000005");
-
-        // ProductVariant IDs from Product service
-        private static readonly Guid[] ProductVariantIds = new[]
-        {
-            Guid.Parse("21000000-0000-0000-0000-000000000001"),
-            Guid.Parse("21000000-0000-0000-0000-000000000002"),
-            Guid.Parse("21000000-0000-0000-0000-000000000003"),
-            Guid.Parse("21000000-0000-0000-0000-000000000004"),
-            Guid.Parse("21000000-0000-0000-0000-000000000005"),
-            Guid.Parse("21000000-0000-0000-0000-000000000006"),
-            Guid.Parse("21000000-0000-0000-0000-000000000007")
-        };
 
         public DataSeeder(InventoryDbContext context)
         {
@@ -48,7 +39,7 @@ namespace Inventory.Infrastructure.Persistence
             // Seed inventory only if it doesn't already exist
             if (!await _context.Inventories.AnyAsync())
             {
-                var inventories = GetPreconfiguredInventories();
+                var inventories = InventoryDataGenerator.GenerateInventories();
                 await _context.Inventories.AddRangeAsync(inventories);
                 await _context.SaveChangesAsync();
             }
@@ -114,32 +105,6 @@ namespace Inventory.Infrastructure.Persistence
                     CreatedAt = DateTime.UtcNow
                 }
             };
-        }
-
-        private static IEnumerable<StoreInventory> GetPreconfiguredInventories()
-        {
-            var inventories = new List<StoreInventory>();
-            var random = new Random(42); // Fixed seed for reproducibility
-
-            // Create inventory for each store and product variant
-            foreach (var storeId in new[] { Store1Id, Store2Id, Store3Id, Store4Id, Store5Id })
-            {
-                foreach (var variantId in ProductVariantIds)
-                {
-                    inventories.Add(new StoreInventory
-                    {
-                        Id = Guid.NewGuid(),
-                        StoreId = storeId,
-                        ProductVariantId = variantId,
-                        Quantity = random.Next(20, 100),
-                        ReservedQuantity = 0,
-                        LowStockThreshold = 10,
-                        UpdatedAt = DateTime.UtcNow
-                    });
-                }
-            }
-
-            return inventories;
         }
     }
 }

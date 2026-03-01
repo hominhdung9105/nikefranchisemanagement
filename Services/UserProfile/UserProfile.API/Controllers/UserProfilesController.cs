@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Shared.Common.Dtos;
 using UserProfile.Application.Dtos;
 using UserProfile.Application.Interfaces;
 
@@ -29,6 +30,15 @@ namespace UserProfile.API.Controllers
             CancellationToken cancellationToken = default)
         {
             var result = await _service.ListAsync(skip, take, cancellationToken);
+            return Ok(result);
+        }
+
+        [HttpGet("search")]
+        public async Task<ActionResult<PagedResult<UserProfileDto>>> Search(
+            [FromQuery] UserProfileSearchRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            var result = await _service.SearchAsync(request, cancellationToken);
             return Ok(result);
         }
 

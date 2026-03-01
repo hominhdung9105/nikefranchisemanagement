@@ -16,8 +16,7 @@ namespace Order.Infrastructure.Configuration
                 .IsRequired();
 
             builder.Property(h => h.FromStatus)
-                .HasConversion<byte>()
-                .IsRequired();
+                .HasConversion<byte>();
 
             builder.Property(h => h.ToStatus)
                 .HasConversion<byte>()
@@ -27,15 +26,14 @@ namespace Order.Infrastructure.Configuration
                 .HasMaxLength(500);
 
             // Cross-service reference to IAM.Users - no physical FK
-            builder.Property(h => h.ChangedBy)
-                .IsRequired();
+            builder.Property(h => h.ChangedBy);
 
-            builder.Property(h => h.CreatedAt)
+            builder.Property(h => h.ChangedAt)
                 .IsRequired();
 
             // Indexes
             builder.HasIndex(h => h.OrderId);
-            builder.HasIndex(h => h.CreatedAt);
+            builder.HasIndex(h => h.ChangedAt);
         }
     }
 }

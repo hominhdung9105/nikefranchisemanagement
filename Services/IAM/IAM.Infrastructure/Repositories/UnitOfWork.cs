@@ -10,7 +10,6 @@ namespace IAM.Infrastructure.Repositories
         private readonly IAMDbContext _context;
         private IAuthRepository? _auth;
         private IRoleRepository? _roles;
-        private IPermissionRepository? _permissions;
 
         public UnitOfWork(IAMDbContext context)
         {
@@ -20,8 +19,6 @@ namespace IAM.Infrastructure.Repositories
         public IAuthRepository Auth => _auth ??= new AuthRepository(_context);
 
         public IRoleRepository Roles => _roles ??= new RoleRepository(_context);
-
-        public IPermissionRepository Permissions => _permissions ??= new PermissionRepository(_context);
 
         public void Dispose()
         {

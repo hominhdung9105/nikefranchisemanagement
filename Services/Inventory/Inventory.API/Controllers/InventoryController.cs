@@ -29,6 +29,17 @@ public class InventoryController : ControllerBase
     }
 
     /// <summary>
+    /// Tìm ki?m và l?c inventory v?i paging (Staff, Manager, Admin)
+    /// </summary>
+    [HttpGet("search")]
+    [Authorize(Roles = "Staff,Manager,Admin")]
+    public async Task<IActionResult> SearchInventory([FromQuery] InventorySearchRequest request)
+    {
+        var result = await _inventoryService.SearchInventoryAsync(request);
+        return Ok(result);
+    }
+
+    /// <summary>
     /// L?y chi ti?t t?n kho c?a m?t SKU (Staff, Manager, Admin)
     /// </summary>
     [HttpGet("store/{storeId}/variant/{variantId}")]
@@ -36,10 +47,10 @@ public class InventoryController : ControllerBase
     public async Task<IActionResult> GetInventoryByVariant(Guid storeId, Guid variantId)
     {
         var result = await _inventoryService.GetInventoryByVariantAsync(storeId, variantId);
-        
+
         if (result == null)
             return NotFound(new { message = "Inventory not found" });
-        
+
         return Ok(result);
     }
 

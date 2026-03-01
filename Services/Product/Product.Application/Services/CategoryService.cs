@@ -1,5 +1,6 @@
 using Product.Application.Dtos.Categories.Requests;
 using Product.Application.Dtos.Categories.Responses;
+using Shared.Common.Dtos;
 using Product.Application.Interface.Repositories;
 using Product.Application.Interface.Services;
 using Product.Domain.Entities;
@@ -73,6 +74,52 @@ namespace Product.Application.Services
                 await _unitOfWork.Categories.UpdateAsync(category);
                 await _unitOfWork.SaveChangesAsync();
             }
+        }
+
+        public async Task<PagedResult<CategoryResponse>> SearchCategoriesAsync(CategorySearchRequest request)
+        {
+            // Validate and adjust pagination parameters
+            request.Page = Math.Max(1, request.Page);
+            request.PageSize = Math.Clamp(request.PageSize, 1, 100);
+
+            // Get all categories
+            var allCategories = await _unitOfWork.Categories.GetAllAsync();
+            var query = allCategories.AsEnumerable();
+
+            // Apply filters
+            if (!string.IsNullOrWhiteSpace(request.SearchTerm))
+            {
+                var searchLower = request.SearchTerm.ToLower();
+                query = query.Where(c => c.Name.ToLower().Contains(searchLower));
+            }
+
+            if (request.ParentCategoryId.HasValue)
+            {
+                query = query.Where(c => c.ParentCategoryId == request.ParentCategoryId.Value);
+            }
+
+            if (request.RootOnly.HasValue && request.RootOnly.Value)
+            {
+                query = query.Where(c => c.ParentCategoryId == null);
+            }
+
+            // Get total count before pagination
+            var totalCount = query.Count();
+
+            // Apply pagination
+            var items = query
+                .Skip((request.Page - 1) * request.PageSize)
+                .Take(request.PageSize)
+                .Select(MapToResponse)
+                .ToList();
+
+            return new PagedResult<CategoryResponse>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                Page = request.Page,
+                PageSize = request.PageSize
+            };
         }
 
         private CategoryResponse MapToResponse(Category category)

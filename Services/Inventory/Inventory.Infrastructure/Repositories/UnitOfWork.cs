@@ -11,6 +11,8 @@ namespace Inventory.Infrastructure.Repositories
         private IStoreRepository? _stores;
         private IStoreInventoryRepository? _storeInventories;
         private IInventoryTransactionRepository? _inventoryTransactions;
+        private IStockReservationRepository? _stockReservations;
+        private IProcessedEventRepository? _processedEvents;
         private IDbContextTransaction? _transaction;
 
         public UnitOfWork(InventoryDbContext context)
@@ -23,6 +25,10 @@ namespace Inventory.Infrastructure.Repositories
         public IStoreInventoryRepository StoreInventories => _storeInventories ??= new StoreInventoryRepository(_context);
 
         public IInventoryTransactionRepository InventoryTransactions => _inventoryTransactions ??= new InventoryTransactionRepository(_context);
+
+        public IStockReservationRepository StockReservations => _stockReservations ??= new StockReservationRepository(_context);
+
+        public IProcessedEventRepository ProcessedEvents => _processedEvents ??= new ProcessedEventRepository(_context);
 
         public async Task<int> SaveChangesAsync()
         {

@@ -34,6 +34,10 @@ namespace Inventory.Infrastructure.Configuration
             builder.Property(i => i.UpdatedAt)
                 .IsRequired();
 
+            // CRITICAL: RowVersion for optimistic concurrency (Core Flow 1 - Step 4)
+            builder.Property(i => i.RowVersion)
+                .IsRowVersion(); // SQL Server: ROWVERSION / TIMESTAMP
+
             // Unique constraint: UNIQUE(StoreId, ProductVariantId)
             builder.HasIndex(i => new { i.StoreId, i.ProductVariantId })
                 .IsUnique()

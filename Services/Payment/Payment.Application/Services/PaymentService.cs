@@ -1,13 +1,14 @@
 using System.Text.Json;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging;
 using Payment.Application.Dtos.Payments.Requests;
 using Payment.Application.Dtos.Payments.Responses;
-using Payment.Application.IntegrationEvents;
 using Payment.Application.Interfaces.Services;
 using Payment.Application.Options;
 using Payment.Application.Interface.Repositories;
 using Payment.Domain.Enums;
 using Shared.EventBus.Abstractions;
+using Shared.EventBus.Events;
 
 namespace Payment.Application.Services
 {
@@ -17,17 +18,20 @@ namespace Payment.Application.Services
         private readonly IVnPayService _vnPay;
         private readonly IEventBus _eventBus;
         private readonly VnPayOptions _vnPayOptions;
+        private readonly ILogger<PaymentService> _logger;
 
         public PaymentService(
             IUnitOfWork uow,
             IVnPayService vnPay,
             IEventBus eventBus,
-            IOptions<VnPayOptions> vnPayOptions)
+            IOptions<VnPayOptions> vnPayOptions,
+            ILogger<PaymentService> logger)
         {
             _uow = uow;
             _vnPay = vnPay;
             _eventBus = eventBus;
             _vnPayOptions = vnPayOptions.Value;
+            _logger = logger;
         }
 
         public async Task<PaymentDto?> GetByIdAsync(Guid id)
@@ -136,6 +140,22 @@ namespace Payment.Application.Services
             if (payment is null)
                 throw new InvalidOperationException("Payment not found");
 
+            // SECURITY: Verify amount from gateway matches payment amount
+            if (queryParams.TryGetValue("vnp_Amount", out var amountStr))
+            {
+                // VNPay sends amount in smallest unit (VND * 100)
+                if (long.TryParse(amountStr, out var vnpayAmount))
+                {
+                    var expectedAmount = (long)(payment.Amount * 100); // Convert to VNPay format
+                    if (vnpayAmount != expectedAmount)
+                    {
+                        _logger.LogError("🚨 SECURITY ALERT: Amount mismatch! Payment {PaymentId}, Expected: {Expected}, Received: {Received}",
+                            payment.Id, expectedAmount, vnpayAmount);
+                        throw new InvalidOperationException($"Payment amount mismatch. Expected {expectedAmount}, received {vnpayAmount}");
+                    }
+                }
+            }
+
             var gatewayJson = JsonSerializer.Serialize(queryParams, new JsonSerializerOptions { WriteIndented = false });
             payment.GatewayResponse = gatewayJson;
 
@@ -156,13 +176,23 @@ namespace Payment.Application.Services
                 await _uow.Payments.UpdateAsync(payment);
                 await _uow.SaveChangesAsync();
 
+                // CORE FLOW 1 - STEP 7: Publish PaymentCompleted event
                 await PublishPaymentCompletedAsync(payment);
+
+                _logger.LogInformation("✅ [STEP 7] PaymentCompleted event published for payment {PaymentId}, order {OrderId}",
+                    payment.Id, payment.OrderId);
             }
             else
             {
                 payment.Status = PaymentTransactionStatus.Failed;
                 await _uow.Payments.UpdateAsync(payment);
                 await _uow.SaveChangesAsync();
+
+                // CORE FLOW 1 - STEP 7: Publish PaymentFailed event
+                await PublishPaymentFailedAsync(payment, queryParams);
+
+                _logger.LogWarning("❌ [STEP 7] PaymentFailed event published for payment {PaymentId}, order {OrderId}",
+                    payment.Id, payment.OrderId);
             }
 
             return ToDto(payment);
@@ -177,13 +207,36 @@ namespace Payment.Application.Services
             {
                 PaymentId = payment.Id,
                 OrderId = payment.OrderId,
+                OrderNumber = payment.OrderNumber,
                 Amount = payment.Amount,
-                Method = payment.Method,
-                TransactionCode = payment.TransactionCode,
-                PaidAt = payment.PaidAt.Value
+                TransactionId = payment.TransactionCode ?? payment.Id.ToString(),
+                PaymentMethod = payment.Method.ToString()
             };
 
             await _eventBus.PublishAsync(evt);
+            _logger.LogInformation("📤 [STEP 7] Published PaymentCompleted event for order {OrderNumber}", payment.OrderNumber);
+        }
+
+        private async Task PublishPaymentFailedAsync(Payment.Domain.Entities.Payment payment, IReadOnlyDictionary<string, string?> queryParams)
+        {
+            // Extract failure reason from VNPay response
+            string reason = "Payment failed at gateway";
+            if (queryParams.TryGetValue("vnp_ResponseCode", out var responseCode))
+            {
+                reason = $"VNPay response code: {responseCode}";
+            }
+
+            var evt = new PaymentFailedIntegrationEvent
+            {
+                PaymentId = payment.Id,
+                OrderId = payment.OrderId,
+                OrderNumber = payment.OrderNumber,
+                Reason = reason
+            };
+
+            await _eventBus.PublishAsync(evt);
+            _logger.LogWarning("📤 [STEP 7] Published PaymentFailed event for order {OrderNumber}. Reason: {Reason}",
+                payment.OrderNumber, reason);
         }
 
         private static PaymentDto ToDto(Payment.Domain.Entities.Payment p)

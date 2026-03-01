@@ -25,6 +25,13 @@ namespace Product.API.Controllers
             return Ok(result);
         }
 
+        [HttpGet("search")]
+        public async Task<IActionResult> Search([FromQuery] CategorySearchRequest request)
+        {
+            var result = await _categoryService.SearchCategoriesAsync(request);
+            return Ok(result);
+        }
+
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(Guid id)
         {

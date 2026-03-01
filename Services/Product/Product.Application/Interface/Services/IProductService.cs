@@ -1,7 +1,7 @@
 ﻿using Product.Application.Dtos.Products.Requests;
 using Product.Application.Dtos.Products.Responses;
 using Product.Application.Dtos.Categories.Responses;
-using Product.Application.Dtos.Common;
+using Shared.Common.Dtos;
 
 namespace Product.Application.Interface.Services
 {

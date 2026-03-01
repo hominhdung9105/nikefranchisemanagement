@@ -13,6 +13,7 @@ namespace Inventory.Application.Interface.Repositories
         Task DeleteAsync(StoreInventory entity);
         Task<IReadOnlyList<StoreInventory>> GetInventoriesByStoreIdAsync(Guid storeId);
         Task<StoreInventory?> GetByStoreAndProductVariantAsync(Guid storeId, Guid productVariantId);
+        Task<StoreInventory?> GetByVariantAndStoreAsync(Guid variantId, Guid storeId);
         Task<IReadOnlyList<StoreInventory>> GetLowStockInventoriesAsync(Guid? storeId = null);
     }
 }

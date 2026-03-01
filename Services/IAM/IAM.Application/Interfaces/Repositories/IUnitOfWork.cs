@@ -6,7 +6,6 @@ namespace IAM.Application.Interfaces.Repositories
     {
         IAuthRepository Auth { get; }
         IRoleRepository Roles { get; }
-        IPermissionRepository Permissions { get; }
         Task<int> SaveChangesAsync();
     }
 }
