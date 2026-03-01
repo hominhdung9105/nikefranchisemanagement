@@ -62,10 +62,56 @@ namespace Product.Application.Services
             }
         }
 
-        public async Task<IEnumerable<ProductResponse>> GetAllProductsAsync()
+        public async Task<PagedResult<ProductListItemResponse>> GetAllProductsAsync(int page = 1, int pageSize = 20)
         {
-            var products = await _unitOfWork.Products.GetAllWithDetailsAsync();
-            return products.Select(MapToResponse);
+            // Validate and adjust pagination parameters
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+
+            var allProducts = await _unitOfWork.Products.GetAllWithDetailsAsync();
+
+            // Filter only active products
+            var query = allProducts.Where(p => p.Status == Domain.Enums.ProductStatus.Active);
+
+            // Get total count before pagination
+            var totalCount = query.Count();
+
+            // Apply pagination and map to simple response
+            var items = query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(p => {
+                    var activeVariants = p.Variants?.Where(v => v.IsActive).ToList();
+                    var hasActiveVariants = activeVariants?.Any() == true;
+
+                    // Calculate min/max price from active variants, fallback to base price
+                    var minPrice = hasActiveVariants 
+                        ? activeVariants!.Min(v => v.CurrentPrice) 
+                        : p.BasePrice;
+                    var maxPrice = hasActiveVariants 
+                        ? activeVariants!.Max(v => v.CurrentPrice) 
+                        : p.BasePrice;
+
+                    return new ProductListItemResponse
+                    {
+                        Id = p.Id,
+                        Name = p.Name,
+                        MinPrice = minPrice,
+                        MaxPrice = maxPrice,
+                        MainImageUrl = p.Images?.FirstOrDefault(img => img.IsMain)?.Url,
+                        Gender = p.Gender,
+                        IsAvailable = hasActiveVariants
+                    };
+                })
+                .ToList();
+
+            return new PagedResult<ProductListItemResponse>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                Page = page,
+                PageSize = pageSize
+            };
         }
 
         public async Task<IEnumerable<ProductResponse>> GetProductsByCategoryAsync(Guid categoryId)

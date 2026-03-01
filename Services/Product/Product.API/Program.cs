@@ -71,20 +71,32 @@ app.UseAuthorization();
 
 app.MapControllers();
 
+// Seed data BEFORE app.Run()
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
+    var logger = services.GetRequiredService<ILogger<Program>>();
+
     try
     {
+        logger.LogInformation("Starting database seeding...");
+
         var context = services.GetRequiredService<ProductDbContext>();
-        // context.Database.Migrate(); // Optional: Ensure database is created/migrated
         var seeder = new DataSeeder(context);
         await seeder.SeedAsync();
+
+        // Log results
+        var categoryCount = await context.Categories.CountAsync();
+        var productCount = await context.Products.CountAsync();
+        var variantCount = await context.Set<Product.Domain.Entities.ProductVariant>().CountAsync();
+
+        logger.LogInformation("Database seeding completed successfully.");
+        logger.LogInformation($"Categories: {categoryCount}, Products: {productCount}, Variants: {variantCount}");
     }
     catch (Exception ex)
     {
-        var logger = services.GetRequiredService<ILogger<Program>>();
         logger.LogError(ex, "An error occurred while seeding the database.");
+        throw; // Re-throw to prevent app from starting with incomplete data
     }
 }
 

@@ -1,10 +1,5 @@
 ﻿using IAM.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Data;
-using System.Security;
-using System.Text;
 
 namespace IAM.Infrastructure.Persistence
 {

@@ -16,54 +16,67 @@ using Shared.EventBus.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ================= CORS =================
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
-        policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader());
 });
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
-// JWT Authentication with RSA Public Key
-var publicKeyPath = builder.Configuration["Jwt:PublicKeyPath"] ?? "D:/OJT/nikefranchisemanagement/Services/IAM/IAM.API/env/iam/public.pem";
+// ================= JWT Authentication =================
+
+var jwtSection = builder.Configuration.GetSection("JwtConfig");
+
+var publicKeyPath = jwtSection["PublicKeyPath"];
+
+if (string.IsNullOrEmpty(publicKeyPath))
+{
+    throw new Exception("Jwt:PublicKeyPath is not configured.");
+}
 
 if (!File.Exists(publicKeyPath))
 {
-    Console.WriteLine($"[WARNING] Public key not found at: {publicKeyPath}");
+    throw new Exception($"Public key not found at: {publicKeyPath}");
 }
-else
+
+var publicKeyPem = File.ReadAllText(publicKeyPath);
+var rsa = RSA.Create();
+rsa.ImportFromPem(publicKeyPem);
+
+builder.Services.AddAuthentication(options =>
 {
-    var publicKeyPem = File.ReadAllText(publicKeyPath);
-    var rsa = RSA.Create();
-    rsa.ImportFromPem(publicKeyPem);
-
-    builder.Services.AddAuthentication(options =>
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
     {
-        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-    })
-    .AddJwtBearer(options =>
-    {
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? "iam-service",
-            ValidAudience = builder.Configuration["Jwt:Audience"] ?? "api-gateway",
-            IssuerSigningKey = new RsaSecurityKey(rsa)
-        };
-    });
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        ValidIssuer = jwtSection["Issuer"],
+        ValidAudience = jwtSection["Audience"],
+        IssuerSigningKey = new RsaSecurityKey(rsa)
+    };
+});
 
-    builder.Services.AddAuthorization();
-}
+builder.Services.AddAuthorization();
+
+// ================= Database =================
 
 builder.Services.AddDbContext<InventoryDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("InventoryDatabase")));
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("InventoryDatabase")));
 
-// Register Repositories
+// ================= Repositories =================
+
 builder.Services.AddScoped<IStoreRepository, StoreRepository>();
 builder.Services.AddScoped<IStoreInventoryRepository, StoreInventoryRepository>();
 builder.Services.AddScoped<IInventoryTransactionRepository, InventoryTransactionRepository>();
@@ -71,35 +84,47 @@ builder.Services.AddScoped<IStockReservationRepository, StockReservationReposito
 builder.Services.AddScoped<IProcessedEventRepository, ProcessedEventRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
-// Register Services
+// ================= Services =================
+
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 
-// Event Bus Configuration (RabbitMQ)
-var rabbitMqHost = builder.Configuration.GetConnectionString("RabbitMQ") ?? "localhost";
+// ================= Event Bus (RabbitMQ) =================
+
+var rabbitMqHost = builder.Configuration.GetValue<string>("RabbitMQ:Host") ?? "rabbitmq";
 builder.Services.AddEventBus(rabbitMqHost);
 
-// CORE FLOW 1: Register Event Handlers
+// ================= Event Handlers =================
+
 builder.Services.AddScoped<IIntegrationEventHandler<OrderPlacedIntegrationEvent>, OrderPlacedEventHandler>();
 builder.Services.AddScoped<IIntegrationEventHandler<OrderPaidIntegrationEvent>, OrderPaidEventHandler>();
 builder.Services.AddScoped<IIntegrationEventHandler<OrderCancelledIntegrationEvent>, OrderCancelledEventHandler>();
 
-// CRITICAL: Background Job for Reservation Expiration
+// ================= Background Jobs =================
+
 builder.Services.AddHostedService<ReservationExpirationJob>();
 
 var app = builder.Build();
 
-// Apply pending migrations on startup Docker
+// ================= Auto Migration =================
+
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<InventoryDbContext>();
     db.Database.Migrate();
 }
 
-// CORE FLOW 1: Subscribe to Integration Events
-var eventBus = app.Services.GetRequiredService<IEventBus>();
-eventBus.Subscribe<OrderPlacedIntegrationEvent, OrderPlacedEventHandler>();
-eventBus.Subscribe<OrderPaidIntegrationEvent, OrderPaidEventHandler>();
-eventBus.Subscribe<OrderCancelledIntegrationEvent, OrderCancelledEventHandler>();
+// ================= Subscribe Events =================
+
+using (var scope = app.Services.CreateScope())
+{
+    var eventBus = scope.ServiceProvider.GetRequiredService<IEventBus>();
+
+    eventBus.Subscribe<OrderPlacedIntegrationEvent, OrderPlacedEventHandler>();
+    eventBus.Subscribe<OrderPaidIntegrationEvent, OrderPaidEventHandler>();
+    eventBus.Subscribe<OrderCancelledIntegrationEvent, OrderCancelledEventHandler>();
+}
+
+// ================= Development Tools =================
 
 if (app.Environment.IsDevelopment())
 {
@@ -112,7 +137,7 @@ if (app.Environment.IsDevelopment())
             .WithDefaultHttpClient(ScalarTarget.CSharp, ScalarClient.HttpClient);
     });
 
-    // Seed Data on Startup
+    // Seed Data
     using (var scope = app.Services.CreateScope())
     {
         var context = scope.ServiceProvider.GetRequiredService<InventoryDbContext>();

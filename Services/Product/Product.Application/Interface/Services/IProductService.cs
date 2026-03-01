@@ -11,7 +11,7 @@ namespace Product.Application.Interface.Services
         Task UpdateProductAsync(UpdateProductRequest updateProductRequest);
         Task DeleteProductAsync(Guid id);
         Task<ProductResponse?> GetProductByIdAsync(Guid id);
-        Task<IEnumerable<ProductResponse>> GetAllProductsAsync();
+        Task<PagedResult<ProductListItemResponse>> GetAllProductsAsync(int page = 1, int pageSize = 20);
         Task<IEnumerable<ProductResponse>> SearchProductsAsync(string searchTerm);
         Task<IEnumerable<ProductResponse>> GetProductsByCategoryAsync(Guid categoryId);
 

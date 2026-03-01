@@ -10,6 +10,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="Dtos\Integration\" />
     <Folder Include="Exceptions\" />
   </ItemGroup>
 

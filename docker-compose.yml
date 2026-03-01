@@ -193,6 +193,9 @@ services:
       dockerfile: Services/Inventory/Inventory.API/Dockerfile
     container_name: nike-inventory-api
     environment:
+      - JwtConfig__PublicKeyPath=/app/keys/public.pem
+      - JwtConfig__Issuer=${JWT_ISSUER}
+      - JwtConfig__Audience=${JWT_AUDIENCE}
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
       - ConnectionStrings__InventoryDatabase=${INVENTORY_DB_CONNECTION}
@@ -202,6 +205,8 @@ services:
       - RabbitMQ__Password=${RABBITMQ_PASSWORD}
     ports:
       - "5005:8080"
+    volumes:
+      - ./env/iam/public.pem:/app/keys/public.pem:ro
     depends_on:
       sqlserver:
         condition: service_healthy

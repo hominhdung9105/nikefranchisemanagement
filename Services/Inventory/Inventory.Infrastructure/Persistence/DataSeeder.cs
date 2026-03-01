@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 namespace Inventory.Infrastructure.Persistence
 {
     /// <summary>
-    /// DataSeeder with 5 stores and ~3500 inventory records (700 variants × 5 stores)
+    /// DataSeeder with 5 stores and ~500 inventory records (100 products × 5 stores)
     /// </summary>
     public class DataSeeder
     {
@@ -28,18 +28,26 @@ namespace Inventory.Infrastructure.Persistence
 
         public async Task SeedAsync()
         {
-            // Seed stores only if they don't already exist
-            if (!await _context.Stores.AnyAsync())
+            // Seed stores - only add if they don't exist by ID
+            var stores = GetPreconfiguredStores().ToList();
+            var existingStoreIds = await _context.Stores
+                .Select(s => s.Id)
+                .ToListAsync();
+
+            foreach (var store in stores)
             {
-                var stores = GetPreconfiguredStores();
-                await _context.Stores.AddRangeAsync(stores);
-                await _context.SaveChangesAsync();
+                if (!existingStoreIds.Contains(store.Id))
+                {
+                    await _context.Stores.AddAsync(store);
+                }
             }
+            await _context.SaveChangesAsync();
 
             // Seed inventory only if it doesn't already exist
-            if (!await _context.Inventories.AnyAsync())
+            var inventoryCount = await _context.Inventories.CountAsync();
+            if (inventoryCount == 0)
             {
-                var inventories = InventoryDataGenerator.GenerateInventories();
+                var inventories = GetPreconfiguredInventories();
                 await _context.Inventories.AddRangeAsync(inventories);
                 await _context.SaveChangesAsync();
             }
@@ -105,6 +113,109 @@ namespace Inventory.Infrastructure.Persistence
                     CreatedAt = DateTime.UtcNow
                 }
             };
+        }
+
+        private static IEnumerable<StoreInventory> GetPreconfiguredInventories()
+        {
+            var inventories = new List<StoreInventory>();
+            var random = new Random(42); // Fixed seed for reproducible data
+
+            // Generate inventory for 100 products
+            // Product IDs: 20000001 to 20000100
+            // Each product has multiple variants, but we'll create inventory for main variants only
+            int variantCounter = 1;
+
+            // For each of 100 products, create 1-2 main variants and assign inventory across stores
+            for (int productId = 1; productId <= 100; productId++)
+            {
+                // Each product gets 1-2 main color variants
+                int colorVariants = (productId % 3 == 0) ? 2 : 1;
+
+                for (int colorIdx = 0; colorIdx < colorVariants; colorIdx++)
+                {
+                    // Generate variant ID matching Product service format
+                    var variantId = Guid.Parse($"21{variantCounter:D6}-0000-0000-0000-000000000000");
+                    variantCounter++;
+
+                    // Create inventory for this variant in all 5 stores
+                    foreach (var storeId in new[] { Store1Id, Store2Id, Store3Id, Store4Id, Store5Id })
+                    {
+                        inventories.Add(new StoreInventory
+                        {
+                            Id = Guid.NewGuid(),
+                            StoreId = storeId,
+                            ProductVariantId = variantId,
+                            Quantity = GenerateRealisticQuantity(random, storeId, productId),
+                            ReservedQuantity = 0,
+                            LowStockThreshold = 10,
+                            UpdatedAt = DateTime.UtcNow
+                        });
+                    }
+                }
+            }
+
+            return inventories;
+        }
+
+        private static int GenerateRealisticQuantity(Random random, Guid storeId, int productId)
+        {
+            // Base quantity varies by product type (based on productId)
+            int baseMin, baseMax;
+
+            // Products 1-40: Men's Shoes (higher stock)
+            if (productId <= 40)
+            {
+                baseMin = 30;
+                baseMax = 100;
+            }
+            // Products 41-70: Women's Shoes (good stock)
+            else if (productId <= 70)
+            {
+                baseMin = 25;
+                baseMax = 80;
+            }
+            // Products 71-85: Kids Shoes (moderate stock)
+            else if (productId <= 85)
+            {
+                baseMin = 20;
+                baseMax = 60;
+            }
+            // Products 86-95: Clothing (lower stock)
+            else if (productId <= 95)
+            {
+                baseMin = 15;
+                baseMax = 50;
+            }
+            // Products 96-100: Accessories (lowest stock)
+            else
+            {
+                baseMin = 10;
+                baseMax = 40;
+            }
+
+            // Adjust by store location
+            double storeMultiplier;
+
+            // HCM District 1 (flagship store) - 100% of base
+            if (storeId == Store1Id)
+                storeMultiplier = 1.0;
+            // HCM Phu My Hung (mall store) - 90% of base
+            else if (storeId == Store4Id)
+                storeMultiplier = 0.9;
+            // Hanoi Hoan Kiem - 85% of base
+            else if (storeId == Store2Id)
+                storeMultiplier = 0.85;
+            // Da Nang - 70% of base
+            else if (storeId == Store3Id)
+                storeMultiplier = 0.7;
+            // Can Tho - 60% of base
+            else
+                storeMultiplier = 0.6;
+
+            int adjustedMin = (int)(baseMin * storeMultiplier);
+            int adjustedMax = (int)(baseMax * storeMultiplier);
+
+            return random.Next(adjustedMin, adjustedMax + 1);
         }
     }
 }

@@ -62,6 +62,7 @@
     </PackageReference>
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.2" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.2" />
+    <PackageReference Include="System.Composition.Hosting" Version="10.0.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -70,6 +71,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="Integration\" />
     <Folder Include="Migrations\" />
   </ItemGroup>
 
