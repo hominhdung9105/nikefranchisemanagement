@@ -7,6 +7,7 @@ using Order.Application.Services;
 using Order.Application.EventHandlers;
 using Order.Infrastructure.Repositories;
 using Order.Infrastructure.Services;
+using Order.Infrastructure.HttpClients;
 using Shared.EventBus.Abstractions;
 using Shared.EventBus.Events;
 using Shared.EventBus.Extensions;
@@ -45,6 +46,14 @@ builder.Services.AddScoped<IOrderService, OrderService>();
 
 // HttpClient for Product Service
 builder.Services.AddHttpClient<IProductVariantClient, ProductVariantClient>();
+
+// HttpClient for Payment Service (Internal API)
+var paymentServiceUrl = builder.Configuration.GetValue<string>("Services:PaymentApi") ?? "http://localhost:5006";
+builder.Services.AddHttpClient<IPaymentServiceClient, PaymentServiceClient>(client =>
+{
+    client.BaseAddress = new Uri(paymentServiceUrl);
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
 
 // Event Bus Configuration (RabbitMQ)
 var rabbitMqHost = builder.Configuration.GetValue<string>("RabbitMQ:Host") ?? "rabbitmq";

@@ -18,7 +18,11 @@ namespace Payment.API.Controllers
         [HttpPost("create")]
         public async Task<IActionResult> Create([FromBody] CreateVnPayPaymentRequest request)
         {
-            var clientIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1";
+            var ipAddress = HttpContext.Connection.RemoteIpAddress;
+
+            var clientIp = ipAddress == null
+                ? "127.0.0.1"
+                : ipAddress.MapToIPv4().ToString();
 
             try
             {

@@ -46,6 +46,58 @@ namespace Payment.Application.Services
             return payment is null ? null : ToDto(payment);
         }
 
+        /// <summary>
+        /// Internal API: Create payment record for an order (called by Order Service after checkout)
+        /// This replaces the event-driven approach for simpler development/testing
+        /// </summary>
+        public async Task<PaymentDto> CreatePaymentRecordAsync(CreatePaymentRecordRequest request)
+        {
+            _logger.LogInformation("📝 Creating payment record for order {OrderNumber} (ID: {OrderId})",
+                request.OrderNumber, request.OrderId);
+
+            // Idempotency: Check if payment already exists
+            var existing = await _uow.Payments.GetByOrderIdAsync(request.OrderId);
+            if (existing is not null)
+            {
+                _logger.LogWarning("⚠️ Payment already exists for order {OrderId}. Returning existing.", request.OrderId);
+                return ToDto(existing);
+            }
+
+            // Map PaymentMethod string to enum
+            PaymentMethod paymentMethod = request.PaymentMethod?.ToUpperInvariant() switch
+            {
+                "COD" or "CASHONDELIVERY" => PaymentMethod.COD,
+                "MOMO" => PaymentMethod.Momo,
+                _ => PaymentMethod.VNPay // Default to VNPay for "Online", "VNPay", etc.
+            };
+
+            var payment = new Payment.Domain.Entities.Payment
+            {
+                Id = Guid.NewGuid(),
+                OrderId = request.OrderId,
+                OrderNumber = request.OrderNumber,
+                Amount = request.Amount,
+                Method = paymentMethod,
+                Status = PaymentTransactionStatus.Pending,
+                CreatedAt = DateTime.UtcNow,
+                ExpiresAt = DateTime.UtcNow.AddMinutes(15)
+            };
+
+            // For COD, set transaction code immediately
+            if (paymentMethod == PaymentMethod.COD)
+            {
+                payment.TransactionCode = $"COD-{request.OrderNumber}";
+            }
+
+            await _uow.Payments.AddAsync(payment);
+            await _uow.SaveChangesAsync();
+
+            _logger.LogInformation("✅ Payment {PaymentId} created for order {OrderNumber}. Method: {Method}",
+                payment.Id, request.OrderNumber, paymentMethod);
+
+            return ToDto(payment);
+        }
+
         public async Task<PaymentDto> CreateOfflinePaymentAsync(CreateOfflinePaymentRequest request)
         {
             var method = (PaymentMethod)request.Method;
@@ -76,52 +128,70 @@ namespace Payment.Application.Services
 
         public async Task<CreateVnPayPaymentResponse> CreateVnPayPaymentAsync(CreateVnPayPaymentRequest request, string clientIp)
         {
+            // SECURITY: Check if payment record exists for this order
+            // Payment record is created by OrderPlacedEventHandler when order is placed
             var existing = await _uow.Payments.GetByOrderIdAsync(request.OrderId);
-            if (existing is not null)
+
+            if (existing is null)
             {
+                _logger.LogWarning("⚠️ Payment creation rejected: No payment record found for OrderId {OrderId}. " +
+                    "Payment record should be created by OrderPlacedEventHandler.", request.OrderId);
+                throw new InvalidOperationException($"Order {request.OrderId} not found or not ready for payment. " +
+                    "Please ensure the order was created successfully.");
+            }
+
+            // SECURITY: Verify amount matches the order amount (with small tolerance for floating point)
+            // VND has no decimal, so we round both values before comparing
+            var expectedAmount = Math.Round(existing.Amount, 0);
+            var requestAmount = Math.Round(request.Amount, 0);
+
+            if (expectedAmount != requestAmount)
+            {
+                _logger.LogWarning("⚠️ Payment creation rejected: Amount mismatch for OrderId {OrderId}. " +
+                    "Expected: {Expected}, Received: {Received}", 
+                    request.OrderId, existing.Amount, request.Amount);
+                throw new InvalidOperationException($"Amount mismatch. Expected {existing.Amount:N0} VND.");
+            }
+
+            // If payment already has transaction code (already initiated), return existing
+            if (!string.IsNullOrEmpty(existing.TransactionCode))
+            {
+                _logger.LogInformation("Payment already initiated for OrderId {OrderId}, returning existing URL", request.OrderId);
                 return new CreateVnPayPaymentResponse
                 {
                     PaymentId = existing.Id,
-                    TransactionCode = existing.TransactionCode ?? existing.Id.ToString("N"),
-                    PaymentUrl = existing.TransactionCode is null
-                        ? string.Empty
-                        : _vnPay.CreatePaymentUrl(
-                            existing.TransactionCode,
-                            existing.Amount,
-                            request.OrderInfo,
-                            request.ReturnUrl ?? _vnPayOptions.ReturnUrl,
-                            clientIp,
-                            existing.CreatedAt)
+                    TransactionCode = existing.TransactionCode,
+                    PaymentUrl = _vnPay.CreatePaymentUrl(
+                        existing.TransactionCode,
+                        existing.Amount,
+                        request.OrderInfo,
+                        request.ReturnUrl ?? _vnPayOptions.ReturnUrl,
+                        clientIp,
+                        existing.CreatedAt)
                 };
             }
 
+            // Generate new transaction code and update payment
             var transactionRef = Guid.NewGuid().ToString("N");
+            existing.TransactionCode = transactionRef;
 
-            var payment = new Payment.Domain.Entities.Payment
-            {
-                OrderId = request.OrderId,
-                Amount = request.Amount,
-                Method = PaymentMethod.VNPay,
-                TransactionCode = transactionRef,
-                Status = PaymentTransactionStatus.Pending,
-                GatewayResponse = null,
-                PaidAt = null
-            };
-
-            await _uow.Payments.AddAsync(payment);
+            await _uow.Payments.UpdateAsync(existing);
             await _uow.SaveChangesAsync();
 
             var url = _vnPay.CreatePaymentUrl(
                 transactionRef,
-                request.Amount,
+                existing.Amount, // Use amount from payment record, not from request
                 request.OrderInfo,
                 request.ReturnUrl ?? _vnPayOptions.ReturnUrl,
                 clientIp,
-                payment.CreatedAt);
+                existing.CreatedAt);
+
+            _logger.LogInformation("VNPay payment URL created for OrderId {OrderId}, TransactionCode: {TxnRef}", 
+                request.OrderId, transactionRef);
 
             return new CreateVnPayPaymentResponse
             {
-                PaymentId = payment.Id,
+                PaymentId = existing.Id,
                 TransactionCode = transactionRef,
                 PaymentUrl = url
             };
