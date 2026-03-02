@@ -1,4 +1,5 @@
 using Product.Domain.Enums;
+using System.Collections.Generic;
 
 namespace Product.Application.Dtos.Products.Requests
 {
@@ -48,5 +49,25 @@ namespace Product.Application.Dtos.Products.Requests
         /// Page size for pagination (default: 20, max: 100)
         /// </summary>
         public int PageSize { get; set; } = 20;
+
+        /// <summary>
+        /// Field to sort by (e.g., Price, Name, CreatedDate)
+        /// </summary>
+        public string? SortBy { get; set; }
+
+        /// <summary>
+        /// True for descending order, false for ascending
+        /// </summary>
+        public bool IsDescending { get; set; }
+
+        /// <summary>
+        /// Filter by specific sizes
+        /// </summary>
+        public List<string>? Sizes { get; set; }
+
+        /// <summary>
+        /// Filter by specific colors
+        /// </summary>
+        public List<string>? Colors { get; set; }
     }
 }
