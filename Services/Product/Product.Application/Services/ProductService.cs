@@ -119,79 +119,13 @@ namespace Product.Application.Services
             request.Page = Math.Max(1, request.Page);
             request.PageSize = Math.Clamp(request.PageSize, 1, 100);
 
-            // Get all products with details
-            var allProducts = await _unitOfWork.Products.GetAllWithDetailsAsync();
-
-            // Apply filters
-            var query = allProducts.AsEnumerable();
-
-            // Filter by search term (name, code, description)
-            if (!string.IsNullOrWhiteSpace(request.SearchTerm))
-            {
-                var searchLower = request.SearchTerm.ToLower();
-                query = query.Where(p =>
-                    p.Name.ToLower().Contains(searchLower) ||
-                    p.Code.ToLower().Contains(searchLower) ||
-                    (p.Description != null && p.Description.ToLower().Contains(searchLower)));
-            }
-
-            // Filter by category
-            if (request.CategoryId.HasValue)
-            {
-                query = query.Where(p =>
-                    p.CategoryMappings.Any(cm => cm.CategoryId == request.CategoryId.Value));
-            }
-
-            // Filter by gender
-            if (request.Gender.HasValue)
-            {
-                query = query.Where(p => p.Gender == request.Gender.Value);
-            }
-
-            // Filter by price range
-            if (request.MinPrice.HasValue)
-            {
-                query = query.Where(p => p.BasePrice >= request.MinPrice.Value);
-            }
-
-            if (request.MaxPrice.HasValue)
-            {
-                query = query.Where(p => p.BasePrice <= request.MaxPrice.Value);
-            }
-
-            // Filter by technology
-            if (!string.IsNullOrWhiteSpace(request.Technology))
-            {
-                var techLower = request.Technology.ToLower();
-                query = query.Where(p =>
-                    p.Technology != null && p.Technology.ToLower().Contains(techLower));
-            }
-
-            // Filter by status
-            if (request.Status.HasValue)
-            {
-                query = query.Where(p => p.Status == request.Status.Value);
-            }
-            else
-            {
-                // By default, only show Active products
-                query = query.Where(p => p.Status == Domain.Enums.ProductStatus.Active);
-            }
-
-            // Get total count before pagination
-            var totalCount = query.Count();
-
-            // Apply pagination
-            var items = query
-                .Skip((request.Page - 1) * request.PageSize)
-                .Take(request.PageSize)
-                .Select(MapToResponse)
-                .ToList();
+            // Delegate complex querying to Infrastructure layer to allow DB-level LINQ translation
+            var result = await _unitOfWork.Products.SearchAdvancedAsync(request);
 
             return new PagedResult<ProductResponse>
             {
-                Items = items,
-                TotalCount = totalCount,
+                Items = result.Items.Select(MapToResponse).ToList(),
+                TotalCount = result.TotalCount,
                 Page = request.Page,
                 PageSize = request.PageSize
             };

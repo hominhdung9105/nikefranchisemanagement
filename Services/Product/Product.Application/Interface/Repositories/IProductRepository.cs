@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Threading.Tasks;
+using Product.Application.Dtos.Products.Requests;
 
 namespace Product.Application.Interface.Repositories
 {
@@ -12,5 +14,6 @@ namespace Product.Application.Interface.Repositories
         Task<IEnumerable<Domain.Entities.Product>> SearchProductsAsync(string searchTerm);
         Task<Domain.Entities.Product?> GetByCodeAsync(string code);
         Task<bool> IsProductCodeUniqueAsync(string code);
+        Task<(IEnumerable<Domain.Entities.Product> Items, int TotalCount)> SearchAdvancedAsync(ProductSearchRequest request);
     }
 }
