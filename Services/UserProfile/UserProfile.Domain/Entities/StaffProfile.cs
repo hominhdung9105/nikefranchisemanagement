@@ -1,4 +1,4 @@
-using System;
+using UserProfile.Domain.Enums;
 
 namespace UserProfile.Domain.Entities
 {
@@ -6,10 +6,9 @@ namespace UserProfile.Domain.Entities
     {
         public Guid UserId { get; set; }
         public Guid StoreId { get; set; }
-        public string Position { get; set; }
+        public StaffPosition Position { get; set; }
         public DateTime AssignedAt { get; set; } = DateTime.UtcNow;
 
-        // Navigation
         public Profile UserProfile { get; set; } = null!;
     }
 }

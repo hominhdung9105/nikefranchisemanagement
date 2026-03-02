@@ -8,5 +8,7 @@ namespace IAM.Application.Interfaces.Services
     {
         Task<RoleResponseDto> CreateRoleAsync(CreateRoleRequestDto request);
         Task AssignPermissionsAsync(Guid roleId, AssignPermissionsRequestDto request);
+        Task<RoleWithPermissionsResponseDto> GetRoleWithPermissionsAsync(Guid roleId);
+        Task RemovePermissionFromRoleAsync(Guid roleId, Guid permissionId);
     }
 }

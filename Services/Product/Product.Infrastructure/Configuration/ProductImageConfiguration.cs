@@ -16,8 +16,16 @@ namespace Product.Infrastructure.Configuration
                 .IsRequired()
                 .HasMaxLength(500);
 
+            builder.Property(i => i.AltText)
+                .HasMaxLength(200);
+
             builder.Property(i => i.IsMain)
-                .IsRequired();
+                .IsRequired()
+                .HasDefaultValue(false);
+
+            builder.Property(i => i.SortOrder)
+                .IsRequired()
+                .HasDefaultValue(0);
 
             // Optional relationship with ProductVariant
             builder.HasOne(i => i.ProductVariant)

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Product.Domain.Enums;
 
 namespace Product.Infrastructure.Configuration
 {
@@ -15,13 +16,13 @@ namespace Product.Infrastructure.Configuration
                 .IsRequired()
                 .HasMaxLength(200);
 
-            builder.Property(p => p.Description) // Reduced from 1000 to be safer, or keep max
-                .HasMaxLength(1000);
+            builder.Property(p => p.Description)
+                .HasColumnType("nvarchar(max)");
 
             builder.Property(p => p.Code)
                 .IsRequired()
                 .HasMaxLength(50);
-            
+
             builder.HasIndex(p => p.Code)
                 .IsUnique();
 
@@ -29,10 +30,20 @@ namespace Product.Infrastructure.Configuration
                 .HasMaxLength(100);
 
             builder.Property(p => p.Gender)
-                .HasMaxLength(50);
+                .HasConversion<byte>()
+                .IsRequired();
 
             builder.Property(p => p.BasePrice)
                 .HasPrecision(18, 2);
+
+            builder.Property(p => p.Status)
+                .HasConversion<byte>()
+                .IsRequired()
+                .HasDefaultValue(ProductStatus.Active);
+
+            // Cross-service references — no physical FK
+            builder.Property(p => p.WarrantyPolicyId);
+            builder.Property(p => p.ReturnPolicyId);
 
             // Relationships
             builder.HasMany(p => p.Variants)
@@ -43,6 +54,11 @@ namespace Product.Infrastructure.Configuration
             builder.HasMany(p => p.Images)
                 .WithOne(i => i.Product)
                 .HasForeignKey(i => i.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.HasMany(p => p.CategoryMappings)
+                .WithOne(m => m.Product)
+                .HasForeignKey(m => m.ProductId)
                 .OnDelete(DeleteBehavior.Cascade);
         }
     }

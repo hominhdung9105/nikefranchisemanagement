@@ -1,8 +1,10 @@
+﻿using System.Security.Cryptography;
 using IAM.Application.AutoMapper;
 using IAM.Application.Interfaces.Repositories;
 using IAM.Application.Interfaces.Security;
 using IAM.Application.Interfaces.Services;
 using IAM.Application.Services;
+using IAM.Application.Options;
 using IAM.Infrastructure.Options;
 using IAM.Infrastructure.Persistence;
 using IAM.Infrastructure.Repositories;
@@ -11,43 +13,66 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
-using System;
-using System.Text;
+using Shared.EventBus.Extensions;
+
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+
+//CORS configuration
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
 
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
-//AutoMapper Configuration
-builder.Services.AddAutoMapper(cfg => { }, typeof(AutoMapperProfile).Assembly);
-//DbContext Configuration
+
+// DbContext
 builder.Services.AddDbContext<IAMDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("IAMDatabase")));
-//builder.Services.AddAuthentication(option )
-builder.Services.AddAuthentication(options =>
-           {
-               options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-               options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-               options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
-           })
-           .AddJwtBearer(options =>
-           {
-               options.RequireHttpsMetadata = true;
-               options.SaveToken = true;
-               options.TokenValidationParameters = new TokenValidationParameters
-               {
-                   ValidateIssuer = true,
-                   ValidIssuer = builder.Configuration.GetValue<string>("JwtConfig:Issuer"),
-                   ValidateAudience = true,
-                   ValidAudience = builder.Configuration.GetValue<string>("JwtConfig:Audience"),
-                   ValidateLifetime = true,
-                   ValidateIssuerSigningKey = true,
-                   IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration.GetValue<string>("JwtConfig:SecretKey")!))
-               };
-           });
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("IAMDatabase")));
+
+// AutoMapper
+builder.Services.AddAutoMapper(cfg => { }, typeof(AutoMapperProfile).Assembly);
+
+// Options binding
+builder.Services.Configure<JwtOptions>(
+    builder.Configuration.GetSection("JwtConfig"));
+
+builder.Services.Configure<EmailSettings>(
+    builder.Configuration.GetSection("EmailSettings"));
+
+// JWT
+var jwtSection = builder.Configuration.GetSection("JwtConfig");
+
+var rsa = RSA.Create();
+rsa.ImportFromPem(File.ReadAllText(jwtSection["PublicKeyPath"]!));
+var rsaKey = new RsaSecurityKey(rsa);
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtSection["Issuer"],
+            ValidateAudience = true,
+            ValidAudience = jwtSection["Audience"],
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = rsaKey
+        };
+    });
+
 builder.Services.AddAuthorization();
+
 // Configure JwtOptions
 builder.Services.Configure<JwtOptions>(
     builder.Configuration.GetSection("JwtConfig")
@@ -55,24 +80,49 @@ builder.Services.Configure<JwtOptions>(
 
 // Dependency Injection for Application Services
 builder.Services.AddScoped<ITokenService, JwtTokenService>();
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IRoleService, RoleService>();
-builder.Services.AddScoped<IAuthRepository, AuthRepository>();
-builder.Services.AddScoped<IAuthRepository, AuthRepository>();
-builder.Services.AddScoped<IRoleRepository, RoleRepository>();
+builder.Services.AddScoped<IPermissionService, PermissionService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
+
+// Event Bus (RabbitMQ)
+var rabbitMqHost = builder.Configuration.GetValue<string>("RabbitMQ:Host") ?? "rabbitmq";
+builder.Services.AddEventBus(rabbitMqHost);
+
+// Register Seeder
+builder.Services.AddScoped<DataSeeder>();
 
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// Apply pending migrations on startup Docker
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<IAMDbContext>();
+    db.Database.Migrate();
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.MapScalarApiReference();
+
+    // Seed Data on Startup
+    using (var scope = app.Services.CreateScope())
+    {
+        var seeder = scope.ServiceProvider.GetRequiredService<DataSeeder>();
+        await seeder.SeedAsync();
+    }
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
+
+app.UseCors("AllowAll");
 
 app.UseAuthentication();
 app.UseAuthorization();

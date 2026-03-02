@@ -1,0 +1,194 @@
+using Product.Application.Dtos.Categories.Responses;
+using Product.Application.Dtos.ProductImages.Responses;
+using Product.Application.Dtos.Products.Requests;
+using Product.Application.Dtos.Products.Responses;
+using Product.Application.Dtos.ProductVariants.Responses;
+using Product.Application.Dtos.Common;
+using Product.Application.Interface.Repositories;
+using Product.Application.Interface.Services;
+using Product.Domain.Entities;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Product.Application.Services
+{
+    public class ProductService : IProductService
+    {
+        private readonly IUnitOfWork _unitOfWork;
+
+        public ProductService(IUnitOfWork unitOfWork)
+        {
+            _unitOfWork = unitOfWork;
+        }
+
+        public async Task<ProductResponse> CreateProductAsync(CreateProductRequest request)
+        {
+            if (!await _unitOfWork.Products.IsProductCodeUniqueAsync(request.Code))
+            {
+                throw new InvalidOperationException($"Product with code {request.Code} already exists.");
+            }
+
+            var product = new Domain.Entities.Product
+            {
+                Name = request.Name,
+                Description = request.Description,
+                Code = request.Code,
+                Technology = request.Technology,
+                Gender = request.Gender,
+                BasePrice = request.BasePrice,
+                Status = request.Status,
+                WarrantyPolicyId = request.WarrantyPolicyId,
+                ReturnPolicyId = request.ReturnPolicyId,
+                CategoryMappings = request.CategoryIds
+                    .Select(cid => new ProductCategoryMapping { CategoryId = cid })
+                    .ToList()
+            };
+
+            await _unitOfWork.Products.AddAsync(product);
+            await _unitOfWork.SaveChangesAsync();
+
+            return MapToResponse(product);
+        }
+
+        public async Task DeleteProductAsync(Guid id)
+        {
+            var product = await _unitOfWork.Products.GetByIdAsync(id);
+            if (product != null)
+            {
+                await _unitOfWork.Products.DeleteAsync(product);
+                await _unitOfWork.SaveChangesAsync();
+            }
+        }
+
+        public async Task<IEnumerable<ProductResponse>> GetAllProductsAsync()
+        {
+            var products = await _unitOfWork.Products.GetAllWithDetailsAsync();
+            return products.Select(MapToResponse);
+        }
+
+        public async Task<IEnumerable<ProductResponse>> GetProductsByCategoryAsync(Guid categoryId)
+        {
+            var products = await _unitOfWork.Products.GetProductsByCategoryAsync(categoryId);
+            return products.Select(MapToResponse);
+        }
+
+        public async Task<ProductResponse?> GetProductByIdAsync(Guid id)
+        {
+            var product = await _unitOfWork.Products.GetProductWithDetailsAsync(id);
+            return product == null ? null : MapToResponse(product);
+        }
+
+        public async Task<IEnumerable<ProductResponse>> SearchProductsAsync(string searchTerm)
+        {
+            var products = await _unitOfWork.Products.SearchProductsAsync(searchTerm);
+            return products.Select(MapToResponse);
+        }
+
+        public async Task UpdateProductAsync(UpdateProductRequest request)
+        {
+            var product = await _unitOfWork.Products.GetProductWithDetailsAsync(request.Id);
+            if (product != null)
+            {
+                product.Name = request.Name;
+                product.Description = request.Description;
+                product.Code = request.Code;
+                product.Technology = request.Technology;
+                product.Gender = request.Gender;
+                product.BasePrice = request.BasePrice;
+                product.Status = request.Status;
+                product.WarrantyPolicyId = request.WarrantyPolicyId;
+                product.ReturnPolicyId = request.ReturnPolicyId;
+                product.LastModifiedDate = DateTime.UtcNow;
+
+                product.CategoryMappings.Clear();
+                foreach (var cid in request.CategoryIds)
+                {
+                    product.CategoryMappings.Add(new ProductCategoryMapping { ProductId = product.Id, CategoryId = cid });
+                }
+
+                await _unitOfWork.Products.UpdateAsync(product);
+                await _unitOfWork.SaveChangesAsync();
+            }
+        }
+
+        public async Task<PagedResult<ProductResponse>> SearchProductsAdvancedAsync(ProductSearchRequest request)
+        {
+            // Validate and adjust pagination parameters
+            request.Page = Math.Max(1, request.Page);
+            request.PageSize = Math.Clamp(request.PageSize, 1, 100);
+
+            // Delegate complex querying to Infrastructure layer to allow DB-level LINQ translation
+            var result = await _unitOfWork.Products.SearchAdvancedAsync(request);
+
+            return new PagedResult<ProductResponse>
+            {
+                Items = result.Items.Select(MapToResponse).ToList(),
+                TotalCount = result.TotalCount,
+                Page = request.Page,
+                PageSize = request.PageSize
+            };
+        }
+
+        public async Task UpdateProductStatusAsync(Guid id, UpdateProductStatusRequest request)
+        {
+            var product = await _unitOfWork.Products.GetByIdAsync(id);
+            if (product == null)
+            {
+                throw new InvalidOperationException($"Product with ID {id} not found.");
+            }
+
+            product.Status = request.Status;
+            product.LastModifiedDate = DateTime.UtcNow;
+
+            await _unitOfWork.Products.UpdateAsync(product);
+            await _unitOfWork.SaveChangesAsync();
+        }
+
+        private ProductResponse MapToResponse(Domain.Entities.Product product)
+        {
+            return new ProductResponse
+            {
+                Id = product.Id,
+                Name = product.Name,
+                Description = product.Description,
+                Code = product.Code,
+                Technology = product.Technology,
+                Gender = product.Gender,
+                BasePrice = product.BasePrice,
+                Status = product.Status,
+                WarrantyPolicyId = product.WarrantyPolicyId,
+                ReturnPolicyId = product.ReturnPolicyId,
+                Categories = product.CategoryMappings?.Select(m => new CategoryResponse
+                {
+                    Id = m.Category?.Id ?? m.CategoryId,
+                    Name = m.Category?.Name ?? string.Empty,
+                    ParentCategoryId = m.Category?.ParentCategoryId
+                }).ToList() ?? new List<CategoryResponse>(),
+                Variants = product.Variants?.Select(v => new ProductVariantResponse
+                {
+                    Id = v.Id,
+                    ProductId = v.ProductId,
+                    Color = v.Color,
+                    ColorCode = v.ColorCode,
+                    Size = v.Size,
+                    Sku = v.Sku,
+                    CurrentPrice = v.CurrentPrice,
+                    IsActive = v.IsActive,
+                    IsLimitedEdition = v.IsLimitedEdition
+                }).ToList() ?? new List<ProductVariantResponse>(),
+                Images = product.Images?.Select(i => new ProductImageResponse
+                {
+                    Id = i.Id,
+                    ProductId = i.ProductId,
+                    ProductVariantId = i.ProductVariantId,
+                    Url = i.Url,
+                    AltText = i.AltText,
+                    IsMain = i.IsMain,
+                    SortOrder = i.SortOrder
+                }).ToList() ?? new List<ProductImageResponse>()
+            };
+        }
+    }
+}

@@ -27,6 +27,7 @@ namespace IAM.Infrastructure.Repositories
         {
             return await _context.Roles
                 .Include(r => r.RolePermissions)
+                    .ThenInclude(rp => rp.Permission)
                 .FirstOrDefaultAsync(r => r.Id == id);
         }
 
@@ -37,16 +38,17 @@ namespace IAM.Infrastructure.Repositories
                 .ToListAsync();
         }
 
+        public async Task<Role?> GetRoleByNameAsync(string name)
+        {
+            return await _context.Roles
+                .FirstOrDefaultAsync(r => r.Name == name);
+        }
+
         public async Task<IReadOnlyList<Permission>> GetPermissionsByIdsAsync(IEnumerable<Guid> ids)
         {
             return await _context.Permissions
                 .Where(p => ids.Contains(p.Id))
                 .ToListAsync();
-        }
-
-        public async Task SaveChangesAsync()
-        {
-            await _context.SaveChangesAsync();
         }
     }
 }
