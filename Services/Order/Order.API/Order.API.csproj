@@ -79,4 +79,8 @@
     <ProjectReference Include="..\..\..\Shared\Shared.EventBus\Shared.EventBus.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Docs\" />
+  </ItemGroup>
+
 </Project>

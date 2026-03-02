@@ -13,5 +13,8 @@ namespace Product.Application.Dtos.ProductVariants.Responses
         public decimal CurrentPrice { get; set; }
         public bool IsActive { get; set; }
         public bool IsLimitedEdition { get; set; }
+
+        // Include product name for Order Service snapshot
+        public string? ProductName { get; set; }
     }
 }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Product.Application.Dtos.ProductVariants.Requests;
+using Product.Application.Dtos.ProductVariants.Responses;
 using Product.Application.Exceptions.ResponseError;
 using Product.Application.Interface.Services;
 using Product.Domain.Entities;
@@ -22,12 +23,28 @@ namespace Product.API.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(Guid id)
         {
-            var result = await _variantService.GetVariantByIdAsync(id);
-            if (result == null)
+            var variant = await _variantService.GetVariantByIdAsync(id);
+            if (variant == null)
             {
                 return NotFound(new ResponseError("Variant not found"));
             }
-            return Ok(result);
+
+            // Map to response DTO with Product name
+            var response = new ProductVariantResponse
+            {
+                Id = variant.Id,
+                ProductId = variant.ProductId,
+                Color = variant.Color,
+                ColorCode = variant.ColorCode,
+                Size = variant.Size,
+                Sku = variant.Sku,
+                CurrentPrice = variant.CurrentPrice,
+                IsActive = variant.IsActive,
+                IsLimitedEdition = variant.IsLimitedEdition,
+                ProductName = variant.Product?.Name
+            };
+
+            return Ok(response);
         }
 
         [HttpGet("sku/{sku}")]

@@ -17,7 +17,15 @@ namespace Order.API.Controllers
             _cartService = cartService;
         }
 
-        // Ideally, CustomerId comes from User context (Claims), but taking from route for simplicity if not set up
+        /// <summary>
+        /// Get customer's cart with total amount
+        /// </summary>
+        /// <remarks>
+        /// Returns cart with:
+        /// - List of items (with snapshot data: product name, price, size, color, etc.)
+        /// - TotalItems: Total number of items (sum of quantities)
+        /// - TotalAmount: Total price of all items in cart
+        /// </remarks>
         [HttpGet("{customerId}")]
         public async Task<IActionResult> GetCart(Guid customerId)
         {
@@ -25,6 +33,18 @@ namespace Order.API.Controllers
             return Ok(cart);
         }
 
+        /// <summary>
+        /// Add product variant to cart
+        /// </summary>
+        /// <remarks>
+        /// Adds product to cart with snapshot data from Product Service.
+        /// If item already exists, quantity will be added.
+        /// 
+        /// Response includes:
+        /// - Updated cart items with snapshot data
+        /// - TotalItems: Total number of items in cart
+        /// - TotalAmount: Total price of all items
+        /// </remarks>
         [HttpPost("{customerId}/items")]
         public async Task<IActionResult> AddToCart(Guid customerId, [FromBody] AddToCartRequest request)
         {

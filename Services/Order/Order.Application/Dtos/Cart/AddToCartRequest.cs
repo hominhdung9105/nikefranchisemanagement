@@ -10,5 +10,11 @@ namespace Order.Application.Dtos.Cart
 
         [Range(1, int.MaxValue)]
         public int Quantity { get; set; } = 1;
+
+        /// <summary>
+        /// Store ID for snapshot data (inventory tracking per store)
+        /// </summary>
+        [Required]
+        public Guid StoreId { get; set; }
     }
 }

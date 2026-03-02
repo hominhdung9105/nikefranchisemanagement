@@ -6,6 +6,7 @@ using Order.Application.Interface.Services;
 using Order.Application.Services;
 using Order.Application.EventHandlers;
 using Order.Infrastructure.Repositories;
+using Order.Infrastructure.Services;
 using Shared.EventBus.Abstractions;
 using Shared.EventBus.Events;
 using Shared.EventBus.Extensions;
@@ -41,6 +42,9 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 // Dependency Injection for Services
 builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+
+// HttpClient for Product Service
+builder.Services.AddHttpClient<IProductVariantClient, ProductVariantClient>();
 
 // Event Bus Configuration (RabbitMQ)
 var rabbitMqHost = builder.Configuration.GetValue<string>("RabbitMQ:Host") ?? "rabbitmq";
