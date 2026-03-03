@@ -268,6 +268,48 @@ namespace Payment.Application.Services
             return ToDto(payment);
         }
 
+        public async Task<VnPayReturnResponse> VerifyVnPayReturnAsync(IReadOnlyDictionary<string, string?> queryParams)
+        {
+            var response = new VnPayReturnResponse();
+
+            var isValid = _vnPay.ValidateSignature(queryParams);
+            response.IsValidSignature = isValid;
+
+            if (!isValid)
+            {
+                _logger.LogWarning("❌ Invalid VNPay return signature");
+                response.Message = "Invalid signature";
+                return response;
+            }
+
+            response.TransactionRef = _vnPay.GetTransactionRef(queryParams);
+            response.TransactionNo = _vnPay.GetTransactionNo(queryParams);
+            response.ResponseCode = _vnPay.GetResponseCode(queryParams);
+            response.IsSuccess = _vnPay.IsSuccess(queryParams);
+
+            if (queryParams.TryGetValue("vnp_OrderInfo", out var orderInfo))
+                response.OrderInfo = orderInfo;
+
+            if (queryParams.TryGetValue("vnp_Amount", out var amountStr) && long.TryParse(amountStr, out var vnpAmount))
+                response.Amount = vnpAmount / 100;
+
+            if (!string.IsNullOrWhiteSpace(response.TransactionRef))
+            {
+                var payment = await _uow.Payments.GetByTransactionCodeAsync(response.TransactionRef);
+                if (payment is not null)
+                    response.OrderId = payment.OrderId;
+            }
+
+            response.Message = response.IsSuccess
+                ? "Payment completed successfully"
+                : $"Payment failed. Response code: {response.ResponseCode}";
+
+            _logger.LogInformation("VNPay return verified: TxnRef={TxnRef}, Success={Success}, ResponseCode={Code}",
+                response.TransactionRef, response.IsSuccess, response.ResponseCode);
+
+            return response;
+        }
+
         private async Task PublishPaymentCompletedAsync(Payment.Domain.Entities.Payment payment)
         {
             if (payment.PaidAt is null)

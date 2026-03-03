@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Product.Application.Dtos.ProductVariants.Responses
 {
@@ -16,5 +17,7 @@ namespace Product.Application.Dtos.ProductVariants.Responses
 
         // Include product name for Order Service snapshot
         public string? ProductName { get; set; }
+
+        public List<VariantStoreInfo> Stores { get; set; } = new();
     }
 }

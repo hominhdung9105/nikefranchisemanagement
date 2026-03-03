@@ -427,8 +427,26 @@ public class InventoryService : IInventoryService
             return new OperationResult
             {
                 Success = false,
-                Message = $"Failed to export stock: {ex.Message}"
-            };
-        }
-    }
-}
+                            Message = $"Failed to export stock: {ex.Message}"
+                            };
+                        }
+                    }
+
+                    public async Task<IReadOnlyList<VariantStoresResponse>> GetStoresByVariantIdsAsync(IEnumerable<Guid> variantIds)
+                    {
+                        var inventories = await _unitOfWork.StoreInventories.GetByVariantIdsWithStoreAsync(variantIds);
+
+                        return inventories
+                            .GroupBy(i => i.ProductVariantId)
+                            .Select(g => new VariantStoresResponse
+                            {
+                                VariantId = g.Key,
+                                Stores = g.Select(i => new VariantStoreDto
+                                {
+                                    StoreId = i.StoreId,
+                                    StoreName = i.Store.Name
+                                }).ToList()
+                            })
+                            .ToList();
+                    }
+                }

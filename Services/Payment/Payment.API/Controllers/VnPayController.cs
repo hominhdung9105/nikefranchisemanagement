@@ -35,6 +35,14 @@ namespace Payment.API.Controllers
             }
         }
 
+        [HttpGet("verify")]
+        public async Task<IActionResult> Return()
+        {
+            var dict = Request.Query.ToDictionary(k => k.Key, v => (string?)v.Value);
+            var result = await _service.VerifyVnPayReturnAsync(dict);
+            return Ok(result);
+        }
+
         [HttpGet("ipn")]
         public async Task<IActionResult> Ipn()
         {

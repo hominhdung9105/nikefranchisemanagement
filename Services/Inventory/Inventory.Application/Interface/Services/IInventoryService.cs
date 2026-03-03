@@ -13,4 +13,5 @@ public interface IInventoryService
     Task<OperationResult> ReserveStockAsync(ReserveStockRequest request, Guid userId);
     Task<OperationResult> ReleaseStockAsync(ReleaseStockRequest request, Guid userId);
     Task<OperationResult> ConfirmExportAsync(ConfirmExportRequest request, Guid userId);
+    Task<IReadOnlyList<VariantStoresResponse>> GetStoresByVariantIdsAsync(IEnumerable<Guid> variantIds);
 }

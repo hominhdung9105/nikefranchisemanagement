@@ -15,5 +15,6 @@ namespace Inventory.Application.Interface.Repositories
         Task<StoreInventory?> GetByStoreAndProductVariantAsync(Guid storeId, Guid productVariantId);
         Task<StoreInventory?> GetByVariantAndStoreAsync(Guid variantId, Guid storeId);
         Task<IReadOnlyList<StoreInventory>> GetLowStockInventoriesAsync(Guid? storeId = null);
+        Task<IReadOnlyList<StoreInventory>> GetByVariantIdsWithStoreAsync(IEnumerable<Guid> variantIds);
     }
 }

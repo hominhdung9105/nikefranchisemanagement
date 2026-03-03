@@ -88,6 +88,17 @@ public class InventoryController : ControllerBase
     }
 
     /// <summary>
+    /// Get stores that have stock for given variant IDs (Public - for Product Service)
+    /// </summary>
+    [HttpPost("variants/stores")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetStoresByVariantIds([FromBody] List<Guid> variantIds)
+    {
+        var result = await _inventoryService.GetStoresByVariantIdsAsync(variantIds);
+        return Ok(result);
+    }
+
+    /// <summary>
     /// Reserve t?n kho khi t?o Order (Internal API - API Key ho?c Service Auth)
     /// </summary>
     [HttpPost("reserve")]

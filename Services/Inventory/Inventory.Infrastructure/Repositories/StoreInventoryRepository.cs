@@ -80,5 +80,13 @@ namespace Inventory.Infrastructure.Repositories
                 .OrderBy(i => i.Quantity - i.ReservedQuantity)
                 .ToListAsync();
         }
+
+        public async Task<IReadOnlyList<StoreInventory>> GetByVariantIdsWithStoreAsync(IEnumerable<Guid> variantIds)
+        {
+            return await _context.Inventories
+                .Include(i => i.Store)
+                .Where(i => variantIds.Contains(i.ProductVariantId) && i.Quantity - i.ReservedQuantity > 0)
+                .ToListAsync();
+        }
     }
 }

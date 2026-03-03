@@ -17,10 +17,12 @@ namespace Product.Application.Services
     public class ProductService : IProductService
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IInventoryApiClient _inventoryApiClient;
 
-        public ProductService(IUnitOfWork unitOfWork)
+        public ProductService(IUnitOfWork unitOfWork, IInventoryApiClient inventoryApiClient)
         {
             _unitOfWork = unitOfWork;
+            _inventoryApiClient = inventoryApiClient;
         }
 
         public async Task<ProductResponse> CreateProductAsync(CreateProductRequest request)
@@ -123,7 +125,22 @@ namespace Product.Application.Services
         public async Task<ProductResponse?> GetProductByIdAsync(Guid id)
         {
             var product = await _unitOfWork.Products.GetProductWithDetailsAsync(id);
-            return product == null ? null : MapToResponse(product);
+            if (product == null) return null;
+
+            var response = MapToResponse(product);
+
+            var variantIds = response.Variants.Select(v => v.Id).ToList();
+            if (variantIds.Count > 0)
+            {
+                var storeMap = await _inventoryApiClient.GetStoresByVariantIdsAsync(variantIds);
+                foreach (var variant in response.Variants)
+                {
+                    if (storeMap.TryGetValue(variant.Id, out var stores))
+                        variant.Stores = stores;
+                }
+            }
+
+            return response;
         }
 
         public async Task<IEnumerable<ProductResponse>> SearchProductsAsync(string searchTerm)

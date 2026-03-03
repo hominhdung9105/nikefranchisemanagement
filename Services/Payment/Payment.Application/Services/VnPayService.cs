@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Options;
@@ -113,9 +114,9 @@ namespace Payment.Application.Services
             {
                 if (sb.Length > 0)
                     sb.Append('&');
-                sb.Append(Uri.EscapeDataString(k));
+                sb.Append(WebUtility.UrlEncode(k));
                 sb.Append('=');
-                sb.Append(Uri.EscapeDataString(v));
+                sb.Append(WebUtility.UrlEncode(v));
             }
             return sb.ToString();
         }
