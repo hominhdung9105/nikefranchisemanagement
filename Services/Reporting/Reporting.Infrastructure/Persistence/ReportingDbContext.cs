@@ -9,6 +9,7 @@ namespace Reporting.Infrastructure.Persistence
             : base(options) { }
 
         public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+        public DbSet<MonthlyRoyaltyReport> MonthlyRoyaltyReports => Set<MonthlyRoyaltyReport>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

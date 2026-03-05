@@ -5,14 +5,9 @@ using Inventory.Infrastructure.Repositories;
 using Inventory.Application.Interface.Repositories;
 using Inventory.Application.Interface.Services;
 using Inventory.Application.Services;
-using Inventory.Application.EventHandlers;
-using Inventory.Application.BackgroundJobs;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Security.Cryptography;
-using Shared.EventBus.Abstractions;
-using Shared.EventBus.Events;
-using Shared.EventBus.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -80,28 +75,11 @@ builder.Services.AddDbContext<InventoryDbContext>(options =>
 builder.Services.AddScoped<IStoreRepository, StoreRepository>();
 builder.Services.AddScoped<IStoreInventoryRepository, StoreInventoryRepository>();
 builder.Services.AddScoped<IInventoryTransactionRepository, InventoryTransactionRepository>();
-builder.Services.AddScoped<IStockReservationRepository, StockReservationRepository>();
-builder.Services.AddScoped<IProcessedEventRepository, ProcessedEventRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 // ================= Services =================
 
 builder.Services.AddScoped<IInventoryService, InventoryService>();
-
-// ================= Event Bus (RabbitMQ) =================
-
-var rabbitMqHost = builder.Configuration.GetValue<string>("RabbitMQ:Host") ?? "rabbitmq";
-builder.Services.AddEventBus(rabbitMqHost);
-
-// ================= Event Handlers =================
-
-builder.Services.AddScoped<IIntegrationEventHandler<OrderPlacedIntegrationEvent>, OrderPlacedEventHandler>();
-builder.Services.AddScoped<IIntegrationEventHandler<OrderPaidIntegrationEvent>, OrderPaidEventHandler>();
-builder.Services.AddScoped<IIntegrationEventHandler<OrderCancelledIntegrationEvent>, OrderCancelledEventHandler>();
-
-// ================= Background Jobs =================
-
-builder.Services.AddHostedService<ReservationExpirationJob>();
 
 var app = builder.Build();
 
@@ -111,17 +89,6 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<InventoryDbContext>();
     db.Database.Migrate();
-}
-
-// ================= Subscribe Events =================
-
-using (var scope = app.Services.CreateScope())
-{
-    var eventBus = scope.ServiceProvider.GetRequiredService<IEventBus>();
-
-    eventBus.Subscribe<OrderPlacedIntegrationEvent, OrderPlacedEventHandler>();
-    eventBus.Subscribe<OrderPaidIntegrationEvent, OrderPaidEventHandler>();
-    eventBus.Subscribe<OrderCancelledIntegrationEvent, OrderCancelledEventHandler>();
 }
 
 // ================= Development Tools =================

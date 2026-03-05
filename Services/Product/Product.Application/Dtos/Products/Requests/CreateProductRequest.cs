@@ -13,8 +13,7 @@ namespace Product.Application.Dtos.Products.Requests
         public ProductGender Gender { get; set; }
         public decimal BasePrice { get; set; }
         public ProductStatus Status { get; set; } = ProductStatus.Active;
-        public Guid? WarrantyPolicyId { get; set; }
-        public Guid? ReturnPolicyId { get; set; }
+
         public List<Guid> CategoryIds { get; set; } = new List<Guid>();
     }
 }

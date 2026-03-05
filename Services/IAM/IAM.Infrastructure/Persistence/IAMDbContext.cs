@@ -12,7 +12,8 @@ namespace IAM.Infrastructure.Persistence
         public DbSet<Role> Roles => Set<Role>();
         public DbSet<UserRole> UserRoles => Set<UserRole>();
         public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
-        public DbSet<SecurityPolicy> SecurityPolicies => Set<SecurityPolicy>();
+        public DbSet<FranchiseeProfile> FranchiseeProfiles => Set<FranchiseeProfile>();
+        public DbSet<StaffProfile> StaffProfiles => Set<StaffProfile>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

@@ -29,12 +29,6 @@ namespace IAM.API.Controllers
             return Ok(response);
         }
 
-        [HttpPost("verify-email-otp")]
-        public async Task<IActionResult> VerifyEmailOtp([FromBody] VerifyEmailOtpRequestDto request)
-        {
-            var response = await _authService.VerifyEmailOtpAsync(request);
-            return Ok(response);
-        }
         [HttpPost("refresh-token")]
         public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequestDto request)
         {

@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Order.Domain.Enums;
 
 namespace Order.Infrastructure.Configuration
 {
@@ -19,12 +18,9 @@ namespace Order.Infrastructure.Configuration
             builder.HasIndex(o => o.Code)
                 .IsUnique();
 
-            // Cross-service references - no physical FK
-            builder.Property(o => o.CustomerId)
-                .IsRequired();
-
-            builder.Property(o => o.StoreId)
-                .IsRequired();
+            builder.Property(o => o.StoreId).IsRequired();
+            builder.Property(o => o.FranchiseeId).IsRequired();
+            builder.Property(o => o.CreatedBy).IsRequired();
 
             builder.Property(o => o.OrderType)
                 .HasConversion<byte>()
@@ -42,9 +38,6 @@ namespace Order.Infrastructure.Configuration
                 .HasConversion<byte>()
                 .IsRequired();
 
-            builder.Property(o => o.PaymentTransactionId)
-                .HasMaxLength(255);
-
             builder.Property(o => o.SubTotal)
                 .HasPrecision(18, 2)
                 .IsRequired();
@@ -58,21 +51,17 @@ namespace Order.Infrastructure.Configuration
                 .HasPrecision(18, 2)
                 .IsRequired();
 
-            // Snapshot shipping address
-            builder.Property(o => o.ShipAddressLine)
-                .HasMaxLength(255);
+            builder.Property(o => o.RoyaltyRate)
+                .HasColumnType("decimal(5,2)")
+                .IsRequired();
 
-            builder.Property(o => o.ShipCity)
-                .HasMaxLength(100);
+            builder.Property(o => o.RoyaltyFee)
+                .HasPrecision(18, 2)
+                .IsRequired();
 
-            builder.Property(o => o.ShipPostalCode)
-                .HasMaxLength(20);
-
-            builder.Property(o => o.RecipientName)
-                .HasMaxLength(100);
-
-            builder.Property(o => o.RecipientPhone)
-                .HasMaxLength(20);
+            builder.Property(o => o.NetRevenue)
+                .HasPrecision(18, 2)
+                .IsRequired();
 
             builder.Property(o => o.Note)
                 .HasMaxLength(500);
@@ -80,30 +69,16 @@ namespace Order.Infrastructure.Configuration
             builder.Property(o => o.CreatedAt)
                 .IsRequired();
 
-            builder.Property(o => o.UpdatedAt);
-
             // Relationships
             builder.HasMany(o => o.OrderItems)
                 .WithOne(i => i.Order)
                 .HasForeignKey(i => i.OrderId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            builder.HasMany(o => o.ReturnRequests)
-                .WithOne(r => r.Order)
-                .HasForeignKey(r => r.OrderId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            builder.HasMany(o => o.StatusHistories)
-                .WithOne(h => h.Order)
-                .HasForeignKey(h => h.OrderId)
-                .OnDelete(DeleteBehavior.Cascade);
-
             // Indexes
-            builder.HasIndex(o => o.CustomerId);
             builder.HasIndex(o => o.StoreId);
-            builder.HasIndex(o => o.Status);
+            builder.HasIndex(o => o.FranchiseeId);
             builder.HasIndex(o => o.CreatedAt);
-            builder.HasIndex(o => new { o.CustomerId, o.Status });
         }
     }
 }

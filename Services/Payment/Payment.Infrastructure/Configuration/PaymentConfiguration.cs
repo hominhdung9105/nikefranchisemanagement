@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Payment.Domain.Enums;
+using Payment.Domain.Entities;
 
 namespace Payment.Infrastructure.Configuration
 {
@@ -9,55 +9,32 @@ namespace Payment.Infrastructure.Configuration
         public void Configure(EntityTypeBuilder<Payment.Domain.Entities.Payment> builder)
         {
             builder.ToTable("Payments");
+            builder.HasKey(x => x.Id);
 
-            builder.HasKey(p => p.Id);
+            builder.Property(x => x.OrderId).IsRequired();
+            builder.Property(x => x.OrderCode).IsRequired().HasMaxLength(50);
+            builder.Property(x => x.StoreId).IsRequired();
+            builder.Property(x => x.CreatedBy).IsRequired();
 
-            // Cross-service reference to Order.Orders - no physical FK
-            builder.Property(p => p.OrderId)
-                .IsRequired();
-
-            builder.Property(p => p.OrderNumber)
+            builder.Property(x => x.Method)
                 .IsRequired()
-                .HasMaxLength(50);
+                .HasConversion<int>();
 
-            builder.Property(p => p.Method)
-                .HasConversion<byte>()
-                .IsRequired();
+            builder.Property(x => x.Amount)
+                .IsRequired()
+                .HasColumnType("decimal(18,2)");
 
-            builder.Property(p => p.Amount)
-                .HasPrecision(18, 2)
-                .IsRequired();
+            builder.Property(x => x.Status)
+                .IsRequired()
+                .HasConversion<int>();
 
-            builder.Property(p => p.TransactionCode)
-                .HasMaxLength(200);
+            builder.Property(x => x.TransactionCode)
+                .HasMaxLength(255);
 
-            builder.Property(p => p.Status)
-                .HasConversion<byte>()
-                .IsRequired();
+            builder.Property(x => x.PaidAt).IsRequired();
 
-            builder.Property(p => p.GatewayResponse)
-                .HasColumnType("nvarchar(max)");
-
-            builder.Property(p => p.PaidAt);
-
-            builder.Property(p => p.CreatedAt)
-                .IsRequired();
-
-            builder.Property(p => p.ExpiresAt);
-
-            // Relationships
-            builder.HasMany(p => p.Refunds)
-                .WithOne(r => r.Payment)
-                .HasForeignKey(r => r.PaymentId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            // Indexes
-            builder.HasIndex(p => p.OrderId);
-            builder.HasIndex(p => p.TransactionCode);
-            builder.HasIndex(p => p.Status);
-            builder.HasIndex(p => p.Method);
-            builder.HasIndex(p => p.CreatedAt);
-            builder.HasIndex(p => p.ExpiresAt);
+            builder.HasIndex(x => x.OrderId);
+            builder.HasIndex(x => x.StoreId);
         }
     }
 }

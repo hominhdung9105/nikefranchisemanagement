@@ -41,8 +41,7 @@ namespace Product.Application.Services
                 Gender = request.Gender,
                 BasePrice = request.BasePrice,
                 Status = request.Status,
-                WarrantyPolicyId = request.WarrantyPolicyId,
-                ReturnPolicyId = request.ReturnPolicyId,
+
                 CategoryMappings = request.CategoryIds
                     .Select(cid => new ProductCategoryMapping { CategoryId = cid })
                     .ToList()
@@ -161,8 +160,7 @@ namespace Product.Application.Services
                 product.Gender = request.Gender;
                 product.BasePrice = request.BasePrice;
                 product.Status = request.Status;
-                product.WarrantyPolicyId = request.WarrantyPolicyId;
-                product.ReturnPolicyId = request.ReturnPolicyId;
+
                 product.LastModifiedDate = DateTime.UtcNow;
 
                 product.CategoryMappings.Clear();
@@ -221,8 +219,7 @@ namespace Product.Application.Services
                 Gender = product.Gender,
                 BasePrice = product.BasePrice,
                 Status = product.Status,
-                WarrantyPolicyId = product.WarrantyPolicyId,
-                ReturnPolicyId = product.ReturnPolicyId,
+
                 Categories = product.CategoryMappings?.Select(m => new CategoryResponse
                 {
                     Id = m.Category?.Id ?? m.CategoryId,

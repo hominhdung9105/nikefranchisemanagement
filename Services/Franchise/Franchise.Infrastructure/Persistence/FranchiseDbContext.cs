@@ -1,0 +1,22 @@
+using Franchise.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace Franchise.Infrastructure.Persistence
+{
+    public class FranchiseDbContext : DbContext
+    {
+        public FranchiseDbContext(DbContextOptions<FranchiseDbContext> options)
+            : base(options) { }
+
+        public DbSet<FranchiseApplication> FranchiseApplications => Set<FranchiseApplication>();
+        public DbSet<Franchisee> Franchisees => Set<Franchisee>();
+        public DbSet<FranchiseContract> FranchiseContracts => Set<FranchiseContract>();
+        public DbSet<RoyaltyTransaction> RoyaltyTransactions => Set<RoyaltyTransaction>();
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.ApplyConfigurationsFromAssembly(typeof(FranchiseDbContext).Assembly);
+            base.OnModelCreating(modelBuilder);
+        }
+    }
+}

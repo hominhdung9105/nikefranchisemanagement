@@ -14,7 +14,6 @@ namespace Order.Application.Interface.Repositories
         Task DeleteAsync(Order.Domain.Entities.Order entity);
         Task<Order.Domain.Entities.Order?> GetByCodeAsync(string code);
         Task<Order.Domain.Entities.Order?> GetOrderWithDetailsAsync(Guid id);
-        Task<IReadOnlyList<Order.Domain.Entities.Order>> GetOrdersByCustomerIdAsync(Guid customerId);
         Task<IReadOnlyList<Order.Domain.Entities.Order>> GetOrdersByStoreIdAsync(Guid storeId);
         Task<IReadOnlyList<Order.Domain.Entities.Order>> GetOrdersByStatusAsync(OrderStatus status);
         Task<bool> ExistsByCodeAsync(string code);

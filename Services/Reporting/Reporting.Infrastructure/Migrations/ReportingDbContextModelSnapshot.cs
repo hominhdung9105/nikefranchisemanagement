@@ -82,6 +82,43 @@ namespace Reporting.Infrastructure.Migrations
 
                     b.ToTable("AuditLogs", (string)null);
                 });
+
+            modelBuilder.Entity("Reporting.Domain.Entities.MonthlyRoyaltyReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("FranchiseeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("GeneratedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("GrossRevenue")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("NetRevenue")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Period")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int>("TotalOrders")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TotalRoyaltyFee")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FranchiseeId", "Period")
+                        .IsUnique();
+
+                    b.ToTable("MonthlyRoyaltyReports", (string)null);
+                });
 #pragma warning restore 612, 618
         }
     }

@@ -68,7 +68,7 @@ namespace Inventory.Infrastructure.Repositories
         public async Task<IReadOnlyList<StoreInventory>> GetLowStockInventoriesAsync(Guid? storeId = null)
         {
             var query = _context.Inventories
-                .Where(i => i.Quantity - i.ReservedQuantity <= i.LowStockThreshold);
+                .Where(i => i.Quantity - i.Quantity /* ReservedQuantity removed */ <= i.LowStockThreshold);
 
             if (storeId.HasValue)
             {
@@ -77,7 +77,7 @@ namespace Inventory.Infrastructure.Repositories
 
             return await query
                 .Include(i => i.Store)
-                .OrderBy(i => i.Quantity - i.ReservedQuantity)
+                .OrderBy(i => i.Quantity - i.Quantity /* ReservedQuantity removed */)
                 .ToListAsync();
         }
 
@@ -85,7 +85,7 @@ namespace Inventory.Infrastructure.Repositories
         {
             return await _context.Inventories
                 .Include(i => i.Store)
-                .Where(i => variantIds.Contains(i.ProductVariantId) && i.Quantity - i.ReservedQuantity > 0)
+                .Where(i => variantIds.Contains(i.ProductVariantId) && i.Quantity - i.Quantity /* ReservedQuantity removed */ > 0)
                 .ToListAsync();
         }
     }

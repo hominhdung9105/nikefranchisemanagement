@@ -57,17 +57,10 @@ namespace Payment.Infrastructure.Repositories
                 .FirstOrDefaultAsync(p => p.TransactionCode == transactionCode);
         }
 
-        public async Task<Payment.Domain.Entities.Payment?> GetPaymentWithRefundsAsync(Guid id)
+        public async Task<IReadOnlyList<Payment.Domain.Entities.Payment>> GetPaymentsByStoreIdAsync(Guid storeId)
         {
             return await _context.Payments
-                .Include(p => p.Refunds)
-                .FirstOrDefaultAsync(p => p.Id == id);
-        }
-
-        public async Task<IReadOnlyList<Payment.Domain.Entities.Payment>> GetPaymentsByStatusAsync(PaymentTransactionStatus status)
-        {
-            return await _context.Payments
-                .Where(p => p.Status == status)
+                .Where(p => p.StoreId == storeId)
                 .OrderByDescending(p => p.CreatedAt)
                 .ToListAsync();
         }

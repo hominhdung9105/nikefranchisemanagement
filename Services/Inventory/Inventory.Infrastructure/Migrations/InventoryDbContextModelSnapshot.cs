@@ -72,104 +72,6 @@ namespace Inventory.Infrastructure.Migrations
                     b.ToTable("InventoryTransactions", (string)null);
                 });
 
-            modelBuilder.Entity("Inventory.Domain.Entities.ProcessedEvent", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("EventId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("EventType")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<string>("Metadata")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-
-                    b.Property<DateTime>("ProcessedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("EventId")
-                        .IsUnique()
-                        .HasDatabaseName("IX_ProcessedEvents_EventId_Unique");
-
-                    b.HasIndex("EventType")
-                        .HasDatabaseName("IX_ProcessedEvents_EventType");
-
-                    b.HasIndex("ProcessedAt")
-                        .HasDatabaseName("IX_ProcessedEvents_ProcessedAt");
-
-                    b.ToTable("ProcessedEvents", (string)null);
-                });
-
-            modelBuilder.Entity("Inventory.Domain.Entities.StockReservation", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("CompletedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("ExpiresAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("OrderId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("OrderNumber")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<Guid>("ProductVariantId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("Quantity")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("ReservedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("SKU")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<byte>("Status")
-                        .HasColumnType("tinyint");
-
-                    b.Property<Guid>("StoreId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ExpiresAt")
-                        .HasDatabaseName("IX_StockReservations_ExpiresAt");
-
-                    b.HasIndex("OrderId")
-                        .HasDatabaseName("IX_StockReservations_OrderId");
-
-                    b.HasIndex("Status")
-                        .HasDatabaseName("IX_StockReservations_Status");
-
-                    b.HasIndex("StoreId");
-
-                    b.HasIndex("OrderId", "ProductVariantId")
-                        .HasDatabaseName("IX_StockReservations_OrderId_VariantId");
-
-                    b.HasIndex("Status", "ExpiresAt")
-                        .HasDatabaseName("IX_StockReservations_Status_ExpiresAt");
-
-                    b.ToTable("StockReservations", (string)null);
-                });
-
             modelBuilder.Entity("Inventory.Domain.Entities.Store", b =>
                 {
                     b.Property<Guid>("Id")
@@ -193,6 +95,9 @@ namespace Inventory.Infrastructure.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<Guid>("FranchiseeId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -209,6 +114,9 @@ namespace Inventory.Infrastructure.Migrations
                     b.Property<string>("Phone")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Region")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -243,11 +151,6 @@ namespace Inventory.Infrastructure.Migrations
                         .HasColumnType("int")
                         .HasDefaultValue(0);
 
-                    b.Property<int>("ReservedQuantity")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValue(0);
-
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -277,17 +180,6 @@ namespace Inventory.Infrastructure.Migrations
                         .WithMany("Transactions")
                         .HasForeignKey("StoreId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Store");
-                });
-
-            modelBuilder.Entity("Inventory.Domain.Entities.StockReservation", b =>
-                {
-                    b.HasOne("Inventory.Domain.Entities.Store", "Store")
-                        .WithMany()
-                        .HasForeignKey("StoreId")
-                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Store");

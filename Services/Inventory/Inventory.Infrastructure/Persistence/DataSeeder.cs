@@ -146,8 +146,7 @@ namespace Inventory.Infrastructure.Persistence
                             StoreId = storeId,
                             ProductVariantId = variantId,
                             Quantity = GenerateRealisticQuantity(random, storeId, productId),
-                            ReservedQuantity = 0,
-                            LowStockThreshold = 10,
+                                                        LowStockThreshold = 10,
                             UpdatedAt = DateTime.UtcNow
                         });
                     }

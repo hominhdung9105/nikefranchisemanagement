@@ -6,9 +6,14 @@ namespace Inventory.Domain.Entities
     public class Store
     {
         public Guid Id { get; set; } = Guid.NewGuid();
+
+        // Cross-service reference to Franchise.Franchisees (no physical FK)
+        public Guid FranchiseeId { get; set; }
+
         public string Name { get; set; } = string.Empty;
         public string AddressLine { get; set; } = string.Empty;
         public string City { get; set; } = string.Empty;
+        public string? Region { get; set; }
         public string? Phone { get; set; }
         public string? Email { get; set; }
         

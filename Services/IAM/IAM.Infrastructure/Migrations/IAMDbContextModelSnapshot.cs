@@ -22,6 +22,35 @@ namespace IAM.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("IAM.Domain.Entities.FranchiseeProfile", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("FranchiseeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("NationalId")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("FranchiseeProfiles", (string)null);
+                });
+
             modelBuilder.Entity("IAM.Domain.Entities.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -79,24 +108,26 @@ namespace IAM.Infrastructure.Migrations
                     b.ToTable("Roles", (string)null);
                 });
 
-            modelBuilder.Entity("IAM.Domain.Entities.SecurityPolicy", b =>
+            modelBuilder.Entity("IAM.Domain.Entities.StaffProfile", b =>
                 {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
+                    b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("LockoutMinutes")
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("AssignedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Position")
                         .HasColumnType("int");
 
-                    b.Property<int>("MaxFailedLoginAttempts")
-                        .HasColumnType("int");
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("PasswordMinLength")
-                        .HasColumnType("int");
+                    b.HasKey("UserId");
 
-                    b.HasKey("Id");
-
-                    b.ToTable("SecurityPolicies", (string)null);
+                    b.ToTable("StaffProfiles", (string)null);
                 });
 
             modelBuilder.Entity("IAM.Domain.Entities.User", b =>
@@ -112,15 +143,6 @@ namespace IAM.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
-
-                    b.Property<string>("EmailOtpCode")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime?>("EmailOtpExpiresAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<bool>("EmailOtpVerified")
-                        .HasColumnType("bit");
 
                     b.Property<int>("FailedLoginAttempts")
                         .HasColumnType("int");
@@ -163,6 +185,12 @@ namespace IAM.Infrastructure.Migrations
                     b.Property<Guid>("RoleId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("AssignedBy")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("UserId", "RoleId");
 
                     b.HasIndex("RoleId");
@@ -170,11 +198,33 @@ namespace IAM.Infrastructure.Migrations
                     b.ToTable("UserRoles", (string)null);
                 });
 
+            modelBuilder.Entity("IAM.Domain.Entities.FranchiseeProfile", b =>
+                {
+                    b.HasOne("IAM.Domain.Entities.User", "User")
+                        .WithOne("FranchiseeProfile")
+                        .HasForeignKey("IAM.Domain.Entities.FranchiseeProfile", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("IAM.Domain.Entities.RefreshToken", b =>
                 {
                     b.HasOne("IAM.Domain.Entities.User", "User")
                         .WithMany("RefreshTokens")
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("IAM.Domain.Entities.StaffProfile", b =>
+                {
+                    b.HasOne("IAM.Domain.Entities.User", "User")
+                        .WithOne("StaffProfile")
+                        .HasForeignKey("IAM.Domain.Entities.StaffProfile", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -207,7 +257,11 @@ namespace IAM.Infrastructure.Migrations
 
             modelBuilder.Entity("IAM.Domain.Entities.User", b =>
                 {
+                    b.Navigation("FranchiseeProfile");
+
                     b.Navigation("RefreshTokens");
+
+                    b.Navigation("StaffProfile");
 
                     b.Navigation("UserRoles");
                 });

@@ -55,18 +55,7 @@ namespace Order.Infrastructure.Repositories
         {
             return await _context.Orders
                 .Include(o => o.OrderItems)
-                .Include(o => o.ReturnRequests)
-                    .ThenInclude(r => r.ReturnRequestItems)
-                .Include(o => o.StatusHistories)
                 .FirstOrDefaultAsync(o => o.Id == id);
-        }
-
-        public async Task<IReadOnlyList<Order.Domain.Entities.Order>> GetOrdersByCustomerIdAsync(Guid customerId)
-        {
-            return await _context.Orders
-                .Where(o => o.CustomerId == customerId)
-                .OrderByDescending(o => o.CreatedAt)
-                .ToListAsync();
         }
 
         public async Task<IReadOnlyList<Order.Domain.Entities.Order>> GetOrdersByStoreIdAsync(Guid storeId)

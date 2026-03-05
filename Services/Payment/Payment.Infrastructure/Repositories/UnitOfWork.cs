@@ -9,8 +9,6 @@ namespace Payment.Infrastructure.Repositories
     {
         private readonly PaymentDbContext _context;
         private IPaymentRepository? _payments;
-        private IRefundRepository? _refunds;
-        private IProcessedEventRepository? _processedEvents;
         private IDbContextTransaction? _transaction;
 
         public UnitOfWork(PaymentDbContext context)
@@ -19,8 +17,6 @@ namespace Payment.Infrastructure.Repositories
         }
 
         public IPaymentRepository Payments => _payments ??= new PaymentRepository(_context);
-        public IRefundRepository Refunds => _refunds ??= new RefundRepository(_context);
-        public IProcessedEventRepository ProcessedEvents => _processedEvents ??= new ProcessedEventRepository(_context);
 
         public async Task<int> SaveChangesAsync()
         {

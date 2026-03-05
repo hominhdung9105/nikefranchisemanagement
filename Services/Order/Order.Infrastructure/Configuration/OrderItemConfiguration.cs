@@ -12,16 +12,8 @@ namespace Order.Infrastructure.Configuration
 
             builder.HasKey(i => i.Id);
 
-            builder.Property(i => i.OrderId)
-                .IsRequired();
-
-            // Cross-service reference to Product.ProductVariants - no physical FK
-            builder.Property(i => i.ProductVariantId)
-                .IsRequired();
-
-            // Snapshot product information
-            builder.Property(i => i.ProductId)
-                .IsRequired();
+            builder.Property(i => i.OrderId).IsRequired();
+            builder.Property(i => i.ProductVariantId).IsRequired();
 
             builder.Property(i => i.ProductName)
                 .IsRequired()
@@ -30,9 +22,6 @@ namespace Order.Infrastructure.Configuration
             builder.Property(i => i.SKU)
                 .IsRequired()
                 .HasMaxLength(100);
-
-            builder.Property(i => i.ImageUrl)
-                .HasMaxLength(500);
 
             builder.Property(i => i.Color)
                 .IsRequired()
@@ -46,23 +35,11 @@ namespace Order.Infrastructure.Configuration
                 .HasPrecision(18, 2)
                 .IsRequired();
 
-            builder.Property(i => i.Quantity)
-                .IsRequired();
-
-            builder.Property(i => i.DiscountAmount)
-                .HasPrecision(18, 2)
-                .IsRequired()
-                .HasDefaultValue(0);
+            builder.Property(i => i.Quantity).IsRequired();
 
             builder.Property(i => i.SubTotal)
                 .HasPrecision(18, 2)
                 .IsRequired();
-
-            // Relationships
-            builder.HasMany(i => i.ReturnRequestItems)
-                .WithOne(r => r.OrderItem)
-                .HasForeignKey(r => r.OrderItemId)
-                .OnDelete(DeleteBehavior.Restrict);
 
             // Indexes
             builder.HasIndex(i => i.OrderId);

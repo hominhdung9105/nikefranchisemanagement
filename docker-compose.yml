@@ -20,7 +20,6 @@ services:
     networks:
       - nike-network
     healthcheck:
-      # Sửa đường dẫn thành mssql-tools18 và thêm tham số -C ở cuối
       test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "${DB_SA_PASSWORD}" -Q "SELECT 1" -C || exit 1
       interval: 30s
       timeout: 10s
@@ -131,35 +130,7 @@ services:
       - nike-network
     restart: on-failure
 
-  # UserProfile Service
-  userprofile-api:
-    build:
-      context: .
-      dockerfile: Services/UserProfile/UserProfile.API/Dockerfile
-    container_name: nike-userprofile-api
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__UserProfileDatabase=${USERPROFILE_DB_CONNECTION}
-      - RabbitMQ__Host=rabbitmq
-      - RabbitMQ__Port=5672
-      - RabbitMQ__Username=${RABBITMQ_USERNAME}
-      - RabbitMQ__Password=${RABBITMQ_PASSWORD}
-      - Cloudinary__CloudName=${CLOUDINARY_CLOUD_NAME}
-      - Cloudinary__ApiKey=${CLOUDINARY_API_KEY}
-      - Cloudinary__ApiSecret=${CLOUDINARY_API_SECRET}
-    ports:
-      - "5003:8080"
-    depends_on:
-      sqlserver:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-    networks:
-      - nike-network
-    restart: on-failure
-
-  # Order Service
+  # Order Service (POS Only)
   order-api:
     build:
       context: .
@@ -173,8 +144,6 @@ services:
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
       - RabbitMQ__Password=${RABBITMQ_PASSWORD}
-      - Services__InventoryServiceUrl=http://inventory-api:8080
-      - Services__PaymentServiceUrl=http://payment-api:8080
     ports:
       - "5004:8080"
     depends_on:
@@ -216,7 +185,7 @@ services:
       - nike-network
     restart: on-failure
 
-  # Payment Service
+  # Payment Service (POS Only)
   payment-api:
     build:
       context: .
@@ -230,7 +199,6 @@ services:
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
       - RabbitMQ__Password=${RABBITMQ_PASSWORD}
-      - PaymentGateway__MockEnabled=true
     ports:
       - "5006:8080"
     depends_on:
@@ -242,16 +210,16 @@ services:
       - nike-network
     restart: on-failure
 
-  # Loyalty Service
-  loyalty-api:
+  # Franchise Service (NEW)
+  franchise-api:
     build:
       context: .
-      dockerfile: Services/Loyalty/Loyalty.API/Dockerfile
-    container_name: nike-loyalty-api
+      dockerfile: Services/Franchise/Franchise.API/Dockerfile
+    container_name: nike-franchise-api
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__LoyaltyDatabase=${LOYALTY_DB_CONNECTION}
+      - ConnectionStrings__FranchiseDatabase=${FRANCHISE_DB_CONNECTION}
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
@@ -267,16 +235,16 @@ services:
       - nike-network
     restart: on-failure
 
-  # SupplyRequest Service
-  supplyrequest-api:
+  # PurchaseOrder Service (replaces SupplyRequest)
+  purchaseorder-api:
     build:
       context: .
-      dockerfile: Services/SupplyRequest/SupplyRequest.API/Dockerfile
-    container_name: nike-supplyrequest-api
+      dockerfile: Services/PurchaseOrder/PurchaseOrder.API/Dockerfile
+    container_name: nike-purchaseorder-api
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__SupplyRequestDatabase=${SUPPLYREQUEST_DB_CONNECTION}
+      - ConnectionStrings__PurchaseOrderDatabase=${PURCHASEORDER_DB_CONNECTION}
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
@@ -317,31 +285,6 @@ services:
       - nike-network
     restart: on-failure
 
-  # Policy Service
-  policy-api:
-    build:
-      context: .
-      dockerfile: Services/Policy/Policy.API/Dockerfile
-    container_name: nike-policy-api
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__PolicyDatabase=${POLICY_DB_CONNECTION}
-      - RabbitMQ__Host=rabbitmq
-      - RabbitMQ__Port=5672
-      - RabbitMQ__Username=${RABBITMQ_USERNAME}
-      - RabbitMQ__Password=${RABBITMQ_PASSWORD}
-    ports:
-      - "5010:8080"
-    depends_on:
-      sqlserver:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-    networks:
-      - nike-network
-    restart: on-failure
-
   # ========================================
   # API Gateway
   # ========================================
@@ -359,14 +302,12 @@ services:
       - JwtConfig__PublicKeyPath=/app/keys/public.pem
       - ReverseProxy__Clusters__iam-cluster__Destinations__destination1__Address=http://iam-api:8080
       - ReverseProxy__Clusters__product-cluster__Destinations__destination1__Address=http://product-api:8080
-      - ReverseProxy__Clusters__userprofile-cluster__Destinations__destination1__Address=http://userprofile-api:8080
       - ReverseProxy__Clusters__order-cluster__Destinations__destination1__Address=http://order-api:8080
       - ReverseProxy__Clusters__inventory-cluster__Destinations__destination1__Address=http://inventory-api:8080
       - ReverseProxy__Clusters__payment-cluster__Destinations__destination1__Address=http://payment-api:8080
-      - ReverseProxy__Clusters__loyalty-cluster__Destinations__destination1__Address=http://loyalty-api:8080
-      - ReverseProxy__Clusters__supplyrequest-cluster__Destinations__destination1__Address=http://supplyrequest-api:8080
+      - ReverseProxy__Clusters__franchise-cluster__Destinations__destination1__Address=http://franchise-api:8080
+      - ReverseProxy__Clusters__purchaseorder-cluster__Destinations__destination1__Address=http://purchaseorder-api:8080
       - ReverseProxy__Clusters__reporting-cluster__Destinations__destination1__Address=http://reporting-api:8080
-      - ReverseProxy__Clusters__policy-cluster__Destinations__destination1__Address=http://policy-api:8080
     ports:
       - "5000:8080"
     volumes:
@@ -374,14 +315,12 @@ services:
     depends_on:
       - iam-api
       - product-api
-      - userprofile-api
       - order-api
       - inventory-api
       - payment-api
-      - loyalty-api
-      - supplyrequest-api
+      - franchise-api
+      - purchaseorder-api
       - reporting-api
-      - policy-api
     networks:
       - nike-network
     restart: on-failure

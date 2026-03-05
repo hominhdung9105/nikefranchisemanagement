@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using Payment.Application.Dtos.Payments.Requests;
+using Payment.Application.Dtos.Payments.Responses;
 using Payment.Application.Interfaces.Services;
 
 namespace Payment.API.Controllers
@@ -27,20 +27,6 @@ namespace Payment.API.Controllers
         {
             var result = await _service.GetByOrderIdAsync(orderId);
             return result is null ? NotFound() : Ok(result);
-        }
-
-        [HttpPost("offline")]
-        public async Task<IActionResult> CreateOffline([FromBody] CreateOfflinePaymentRequest request)
-        {
-            try
-            {
-                var result = await _service.CreateOfflinePaymentAsync(request);
-                return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
         }
     }
 }

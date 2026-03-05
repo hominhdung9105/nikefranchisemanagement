@@ -81,20 +81,12 @@ namespace Product.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<Guid?>("ReturnPolicyId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<byte>("Status")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("tinyint")
-                        .HasDefaultValue((byte)1);
+                        .HasColumnType("tinyint");
 
                     b.Property<string>("Technology")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
-
-                    b.Property<Guid?>("WarrantyPolicyId")
-                        .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 

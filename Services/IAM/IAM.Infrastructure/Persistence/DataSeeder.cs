@@ -1,4 +1,4 @@
-using IAM.Domain.Entities;
+﻿using IAM.Domain.Entities;
 using IAM.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -107,8 +107,7 @@ namespace IAM.Infrastructure.Persistence
                     Username = account.Username,
                     Email = account.Email,
                     Status = UserStatus.Active,
-                    EmailOtpVerified = true,
-                    CreatedAt = DateTime.UtcNow,
+                                        CreatedAt = DateTime.UtcNow,
                     FailedLoginAttempts = 0
                 };
 

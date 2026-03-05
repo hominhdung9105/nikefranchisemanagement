@@ -17,8 +17,7 @@ namespace Product.Application.Dtos.Products.Responses
         public ProductGender Gender { get; set; }
         public decimal BasePrice { get; set; }
         public ProductStatus Status { get; set; }
-        public Guid? WarrantyPolicyId { get; set; }
-        public Guid? ReturnPolicyId { get; set; }
+
         public List<CategoryResponse> Categories { get; set; } = new List<CategoryResponse>();
         public List<ProductVariantResponse> Variants { get; set; } = new List<ProductVariantResponse>();
         public List<ProductImageResponse> Images { get; set; } = new List<ProductImageResponse>();

@@ -1,4 +1,4 @@
-using AutoMapper;
+ï»¿using AutoMapper;
 using IAM.Application.Dtos.AuthDtos;
 using IAM.Application.Exceptions;
 using IAM.Application.Interfaces.Repositories;
@@ -8,9 +8,6 @@ using IAM.Domain.Entities;
 using IAM.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 using System.Security.Cryptography;
-using System.Linq;
-using Shared.EventBus.Abstractions;
-using Shared.EventBus.Events;
 
 namespace IAM.Application.Services
 {
@@ -18,26 +15,20 @@ namespace IAM.Application.Services
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly ITokenService _tokenService;
-        private readonly IEmailService _emailService;
         private readonly IMapper _mapper;
-        private readonly IEventBus _eventBus;
 
         public AuthService(
             IUnitOfWork unitOfWork,
             ITokenService tokenService,
-            IEmailService emailService,
-            IMapper mapper,
-            IEventBus eventBus)
+            IMapper mapper)
         {
             _unitOfWork = unitOfWork;
             _tokenService = tokenService;
-            _emailService = emailService;
             _mapper = mapper;
-            _eventBus = eventBus;
         }
 
         public async Task<TokenResponseDto> LoginAsync(LoginRequestDto request)
-        { 
+        {
             var user = await _unitOfWork.Auth.GetUserByUsernameOrEmail(request.Username)
                 ?? throw new ApiException(ResponseError.InvalidAccount);
 
@@ -67,12 +58,10 @@ namespace IAM.Application.Services
             return tokenResponse;
         }
 
-
         public async Task<TokenResponseDto> RegisterAsync(RegisterRequestDto request)
         {
-            // Check existing user by username or email
             var existsByUsernameOrEmail = await _unitOfWork.Auth.IsHaveUserByUsername(request.Username);
-                                         
+
             if (existsByUsernameOrEmail)
             {
                 throw new ApiException(ResponseError.UserAlreadyExists);
@@ -83,7 +72,7 @@ namespace IAM.Application.Services
                 Id = Guid.NewGuid(),
                 Username = request.Username,
                 Email = request.Email,
-                Status = UserStatus.Inactive,
+                Status = UserStatus.Active,
                 FailedLoginAttempts = 0,
                 CreatedAt = DateTime.UtcNow
             };
@@ -93,9 +82,9 @@ namespace IAM.Application.Services
 
             await _unitOfWork.Auth.AddUser(user);
 
-            // Determine role: default to Customer if not provided
+            // Determine role: default to Staff if not provided
             var roleName = string.IsNullOrWhiteSpace(request.Role)
-                ? "Customer"
+                ? "Staff"
                 : request.Role.Trim();
 
             var role = await _unitOfWork.Roles.GetRoleByNameAsync(roleName)
@@ -107,67 +96,9 @@ namespace IAM.Application.Services
                 RoleId = role.Id
             });
 
-            // Generate OTP for email verification
-            var otpCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
-            user.EmailOtpCode = otpCode;
-            user.EmailOtpExpiresAt = DateTime.UtcNow.AddMinutes(10);
-            user.EmailOtpVerified = false;
-
             await _unitOfWork.SaveChangesAsync();
 
-            // Send OTP email
-            await _emailService.SendAsync(
-                user.Email,
-                "Xác th?c tài kho?n - Nike Franchise Management",
-                GetHtmlEmailTemplate(user.Username, otpCode));
-
-            // Return empty tokens for now; user must verify OTP to get real tokens
-            return new TokenResponseDto
-            {
-                AccessToken = string.Empty,
-                RefreshToken = string.Empty,
-                Id = user.Id.ToString()
-            };
-        }
-
-        public async Task<TokenResponseDto> VerifyEmailOtpAsync(VerifyEmailOtpRequestDto request)
-        {
-            var user = await _unitOfWork.Auth.GetUserByEmail(request.Email)
-                ?? throw new ApiException(ResponseError.NotFoundUser);
-
-            if (user.EmailOtpVerified)
-            {
-                // Already verified, just issue token
-                var alreadyVerifiedToken = IssueToken(user);
-                var existingRefresh = new RefreshToken
-                {
-                    Id = Guid.NewGuid(),
-                    Token = alreadyVerifiedToken.RefreshToken,
-                    ExpiresAt = DateTime.UtcNow.AddDays(7),
-                    IsRevoked = false,
-                    CreatedAt = DateTime.UtcNow,
-                    UserId = user.Id
-                };
-
-                await _unitOfWork.Auth.AddToken(existingRefresh);
-                await _unitOfWork.SaveChangesAsync();
-
-                return alreadyVerifiedToken;
-            }
-
-            if (string.IsNullOrWhiteSpace(user.EmailOtpCode) ||
-                user.EmailOtpExpiresAt is null ||
-                user.EmailOtpExpiresAt <= DateTime.UtcNow ||
-                !string.Equals(user.EmailOtpCode, request.OtpCode, StringComparison.Ordinal))
-            {
-                throw new ApiException(ResponseError.InvalidOtp);
-            }
-
-            user.EmailOtpVerified = true;
-            user.Status = UserStatus.Active;
-            user.EmailOtpCode = null;
-            user.EmailOtpExpiresAt = null;
-
+            // In POS model, user is immediately active â€” issue token
             var tokenResponse = IssueToken(user);
             var refreshToken = new RefreshToken
             {
@@ -181,22 +112,6 @@ namespace IAM.Application.Services
 
             await _unitOfWork.Auth.AddToken(refreshToken);
             await _unitOfWork.SaveChangesAsync();
-
-            // Publish UserRegisteredIntegrationEvent
-            var userRole = user.UserRoles.FirstOrDefault();
-            var roleName = userRole != null 
-                ? (await _unitOfWork.Roles.GetRoleByIdAsync(userRole.RoleId))?.Name ?? "Customer"
-                : "Customer";
-
-            var userRegisteredEvent = new UserRegisteredIntegrationEvent
-            {
-                UserId = user.Id,
-                Username = user.Username,
-                Email = user.Email,
-                Role = roleName
-            };
-
-            await _eventBus.PublishAsync(userRegisteredEvent);
 
             return tokenResponse;
         }
@@ -240,24 +155,10 @@ namespace IAM.Application.Services
 
             return new TokenResponseDto
             {
-            
                 AccessToken = accessToken,
                 RefreshToken = refreshToken,
                 Id = user.Id.ToString()
             };
-        }
-
-        private static string GetHtmlEmailTemplate(string username, string otpCode)
-        {
-            return $"""
-<div style="font-family: Arial, sans-serif; line-height: 1.5;">
-    <h2>Xác th?c tài kho?n</h2>
-    <p>Xin chào {username},</p>
-    <p>Mã OTP c?a b?n là:</p>
-    <div style="font-size: 24px; font-weight: bold;">{otpCode}</div>
-    <p>Mã s? h?t h?n sau 10 phút.</p>
-</div>
-""";
         }
     }
 }

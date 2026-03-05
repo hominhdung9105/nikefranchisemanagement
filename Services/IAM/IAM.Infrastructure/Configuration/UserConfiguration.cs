@@ -1,5 +1,4 @@
 using IAM.Domain.Entities;
-using IAM.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -25,7 +24,7 @@ namespace IAM.Infrastructure.Configuration
 
             builder.Property(x => x.PasswordHash)
                 .IsRequired()
-                .HasMaxLength (255);
+                .HasMaxLength(255);
 
             builder.Property(x => x.Status)
                 .IsRequired()
@@ -41,6 +40,14 @@ namespace IAM.Infrastructure.Configuration
             builder.HasMany(x => x.RefreshTokens)
                 .WithOne(x => x.User)
                 .HasForeignKey(x => x.UserId);
+
+            builder.HasOne(x => x.FranchiseeProfile)
+                .WithOne(x => x.User)
+                .HasForeignKey<FranchiseeProfile>(x => x.UserId);
+
+            builder.HasOne(x => x.StaffProfile)
+                .WithOne(x => x.User)
+                .HasForeignKey<StaffProfile>(x => x.UserId);
         }
     }
 }

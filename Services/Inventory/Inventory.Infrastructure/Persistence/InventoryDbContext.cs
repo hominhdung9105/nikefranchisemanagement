@@ -12,10 +12,6 @@ namespace Inventory.Infrastructure.Persistence
         public DbSet<StoreInventory> Inventories => Set<StoreInventory>();
         public DbSet<InventoryTransaction> InventoryTransactions => Set<InventoryTransaction>();
 
-        // CORE FLOW 1: New tables for stock reservation and idempotency
-        public DbSet<StockReservation> StockReservations => Set<StockReservation>();
-        public DbSet<ProcessedEvent> ProcessedEvents => Set<ProcessedEvent>();
-
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(InventoryDbContext).Assembly);

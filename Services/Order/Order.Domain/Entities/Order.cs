@@ -9,36 +9,33 @@ namespace Order.Domain.Entities
         public Guid Id { get; set; } = Guid.NewGuid();
         public string Code { get; set; } = string.Empty;
         
-        // Cross-service reference to UserProfile.CustomerProfiles (no physical FK)
-        public Guid CustomerId { get; set; }
-        
         // Cross-service reference to Inventory.Stores (no physical FK)
         public Guid StoreId { get; set; }
         
-        public OrderType OrderType { get; set; }
-        public OrderStatus Status { get; set; }
+        // Cross-service reference to Franchise.Franchisees (no physical FK)
+        public Guid FranchiseeId { get; set; }
+        
+        public OrderType OrderType { get; set; } = OrderType.InStore;
+        public OrderStatus Status { get; set; } = OrderStatus.Delivered;
         public PaymentMethod PaymentMethod { get; set; }
-        public PaymentStatus PaymentStatus { get; set; }
-        public string? PaymentTransactionId { get; set; }
+        public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Paid;
         
         public decimal SubTotal { get; set; }
         public decimal DiscountAmount { get; set; } = 0;
         public decimal TotalAmount { get; set; }
         
-        // Snapshot địa chỉ giao hàng (không FK sang UserProfile.Addresses)
-        public string? ShipAddressLine { get; set; }
-        public string? ShipCity { get; set; }
-        public string? ShipPostalCode { get; set; }
-        public string? RecipientName { get; set; }
-        public string? RecipientPhone { get; set; }
+        // Royalty calculation (snapshot from active FranchiseContract)
+        public decimal RoyaltyRate { get; set; }
+        public decimal RoyaltyFee { get; set; }
+        public decimal NetRevenue { get; set; }
+        
+        // Cross-service reference to IAM.Users - Staff (no physical FK)
+        public Guid CreatedBy { get; set; }
         
         public string? Note { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-        public DateTime? UpdatedAt { get; set; }
 
         // Navigation properties
         public ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
-        public ICollection<ReturnRequest> ReturnRequests { get; set; } = new List<ReturnRequest>();
-        public ICollection<OrderStatusHistory> StatusHistories { get; set; } = new List<OrderStatusHistory>();
     }
 }

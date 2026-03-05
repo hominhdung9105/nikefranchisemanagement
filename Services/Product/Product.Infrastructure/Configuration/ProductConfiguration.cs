@@ -38,12 +38,7 @@ namespace Product.Infrastructure.Configuration
 
             builder.Property(p => p.Status)
                 .HasConversion<byte>()
-                .IsRequired()
-                .HasDefaultValue(ProductStatus.Active);
-
-            // Cross-service references — no physical FK
-            builder.Property(p => p.WarrantyPolicyId);
-            builder.Property(p => p.ReturnPolicyId);
+                .IsRequired();
 
             // Relationships
             builder.HasMany(p => p.Variants)

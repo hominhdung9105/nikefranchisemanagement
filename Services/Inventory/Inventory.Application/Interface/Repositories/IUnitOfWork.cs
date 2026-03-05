@@ -7,8 +7,6 @@ namespace Inventory.Application.Interface.Repositories
         IStoreRepository Stores { get; }
         IStoreInventoryRepository StoreInventories { get; }
         IInventoryTransactionRepository InventoryTransactions { get; }
-        IStockReservationRepository StockReservations { get; }
-        IProcessedEventRepository ProcessedEvents { get; }
         Task<int> SaveChangesAsync();
         Task BeginTransactionAsync();
         Task CommitTransactionAsync();
