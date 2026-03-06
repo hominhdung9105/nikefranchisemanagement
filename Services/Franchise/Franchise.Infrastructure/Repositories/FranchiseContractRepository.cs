@@ -24,7 +24,7 @@ namespace Franchise.Infrastructure.Repositories
         public async Task<bool> HasActiveContractAsync(Guid franchiseeId)
         {
             return await _context.FranchiseContracts
-                .AnyAsync(x => x.FranchiseeId == franchiseeId && x.Status == ContractStatus.Active);
+                .AnyAsync(x => x.FranchiseeId == franchiseeId && x.Status == ContractStatus.FullySigned);
         }
 
         public async Task<int> GetNextSequenceAsync(int year)

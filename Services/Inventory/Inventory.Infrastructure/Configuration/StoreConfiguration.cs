@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Inventory.Domain.Entities;
+using Inventory.Domain.Enums;
 
 namespace Inventory.Infrastructure.Configuration
 {
@@ -24,22 +25,30 @@ namespace Inventory.Infrastructure.Configuration
                 .IsRequired()
                 .HasMaxLength(100);
 
+            builder.Property(s => s.Region)
+                .HasMaxLength(200);
+
+            builder.Property(s => s.Area)
+                .IsRequired()
+                .HasColumnType("decimal(10,2)");
+
             builder.Property(s => s.Phone)
                 .HasMaxLength(20);
 
             builder.Property(s => s.Email)
                 .HasMaxLength(255);
 
-            // Cross-service reference - no physical FK
+            // Cross-service references - no physical FK
+            builder.Property(s => s.FranchiseeId).IsRequired();
+            builder.Property(s => s.ContractId).IsRequired();
             builder.Property(s => s.ManagerUserId);
 
-            builder.Property(s => s.IsActive)
+            builder.Property(s => s.Status)
                 .IsRequired()
-                .HasDefaultValue(true);
+                .HasDefaultValue(StoreStatus.Construction)
+                .HasConversion<byte>();
 
-            builder.Property(s => s.CreatedAt)
-                .IsRequired();
-
+            builder.Property(s => s.CreatedAt).IsRequired();
             builder.Property(s => s.UpdatedAt);
 
             // Relationships
@@ -53,10 +62,17 @@ namespace Inventory.Infrastructure.Configuration
                 .HasForeignKey(t => t.StoreId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            builder.HasMany(s => s.StatusHistories)
+                .WithOne(h => h.Store)
+                .HasForeignKey(h => h.StoreId)
+                .OnDelete(DeleteBehavior.Cascade);
+
             // Indexes
             builder.HasIndex(s => s.Name);
-            builder.HasIndex(s => s.IsActive);
+            builder.HasIndex(s => s.Status);
             builder.HasIndex(s => s.City);
+            builder.HasIndex(s => s.FranchiseeId);
+            builder.HasIndex(s => s.ContractId).IsUnique(); // one store per contract
         }
     }
 }

@@ -98,11 +98,11 @@ namespace Franchise.Application.Services
             if (application == null)
                 return ApiResponse<string>.Fail("Application not found");
 
-            if (application.Status != ApplicationStatus.Pending)
-                return ApiResponse<string>.Fail("Application is not in Pending status. Cannot approve.");
+            if (application.Status != ApplicationStatus.Submitted)
+                return ApiResponse<string>.Fail("Application is not in Submitted status. Cannot approve.");
 
             // Update application status → Approved
-            await _applicationRepo.UpdateApplicationStatusAsync(id, ApplicationStatus.Approved, reviewedBy);
+            await _applicationRepo.UpdateApplicationStatusAsync(id, ApplicationStatus.Contracted, reviewedBy);
 
             // Create new Franchisee from application data
             var franchisee = new Franchisee
@@ -137,10 +137,10 @@ namespace Franchise.Application.Services
             if (application == null)
                 return ApiResponse<string>.Fail("Application not found");
 
-            if (application.Status != ApplicationStatus.Pending)
-                return ApiResponse<string>.Fail("Application is not in Pending status. Cannot reject.");
+            if (application.Status != ApplicationStatus.Submitted)
+                return ApiResponse<string>.Fail("Application is not in Submitted status. Cannot reject.");
 
-            await _applicationRepo.UpdateApplicationStatusAsync(id, ApplicationStatus.Rejected, reviewedBy, request.RejectReason);
+            await _applicationRepo.UpdateApplicationStatusAsync(id, ApplicationStatus.Withdrawn, reviewedBy, request.RejectReason);
 
             // TODO: Send email notification to applicant about rejection with reason
 
@@ -183,8 +183,10 @@ namespace Franchise.Application.Services
                 StartDate = request.StartDate,
                 EndDate = request.EndDate,
                 Region = request.Region,
-                Status = ContractStatus.Sent,
+                Status = ContractStatus.Drafted,
                 CreatedBy = createdBy,
+                DurationMonths = 36, // Default; will be overridden when PackageSelection is linked
+                PackageSelectionId = Guid.Empty, // Placeholder; should come from PackageSelectionId in request
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -223,7 +225,7 @@ namespace Franchise.Application.Services
                 Email = f.Email,
                 Status = f.Status.ToString(),
                 RoyaltyRate = f.Contracts?
-                    .FirstOrDefault(c => c.Status == ContractStatus.Active)?.RoyaltyRate,
+                    .FirstOrDefault(c => c.Status == ContractStatus.FullySigned)?.RoyaltyRate,
                 TotalStores = 0 // Cross-service: would need Inventory Service call
             });
 
@@ -244,7 +246,7 @@ namespace Franchise.Application.Services
         public async Task<ApiResponse<DashboardResponse>> GetDashboardAsync()
         {
             var activeFranchisees = await _franchiseeRepo.CountByStatusAsync(FranchiseeStatus.Active);
-            var pendingApplications = await _applicationRepo.CountByStatusAsync(ApplicationStatus.Pending);
+            var pendingApplications = await _applicationRepo.CountByStatusAsync(ApplicationStatus.Submitted);
 
             var currentPeriod = DateTime.UtcNow.ToString("yyyy-MM");
             var totalRoyalty = await _royaltyRepo.GetTotalRoyaltyByPeriodAsync(currentPeriod);

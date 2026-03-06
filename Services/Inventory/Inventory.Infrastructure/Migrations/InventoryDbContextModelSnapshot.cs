@@ -98,11 +98,6 @@ namespace Inventory.Infrastructure.Migrations
                     b.Property<Guid>("FranchiseeId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<bool>("IsActive")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(true);
-
                     b.Property<Guid?>("ManagerUserId")
                         .HasColumnType("uniqueidentifier");
 
@@ -118,6 +113,11 @@ namespace Inventory.Infrastructure.Migrations
                     b.Property<string>("Region")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<byte>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint")
+                        .HasDefaultValue((byte)1);
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -125,9 +125,9 @@ namespace Inventory.Infrastructure.Migrations
 
                     b.HasIndex("City");
 
-                    b.HasIndex("IsActive");
-
                     b.HasIndex("Name");
+
+                    b.HasIndex("Status");
 
                     b.ToTable("Stores", (string)null);
                 });

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Inventory.Application.Interface.Repositories;
 using Inventory.Domain.Entities;
+using Inventory.Domain.Enums;
 using Inventory.Infrastructure.Persistence;
 using System;
 using System.Collections.Generic;
@@ -48,7 +49,7 @@ namespace Inventory.Infrastructure.Repositories
         public async Task<IReadOnlyList<Store>> GetActiveStoresAsync()
         {
             return await _context.Stores
-                .Where(s => s.IsActive)
+                .Where(s => s.Status == StoreStatus.Operational)
                 .OrderBy(s => s.Name)
                 .ToListAsync();
         }

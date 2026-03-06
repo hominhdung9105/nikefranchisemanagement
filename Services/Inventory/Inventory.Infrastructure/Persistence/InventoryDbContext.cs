@@ -11,6 +11,7 @@ namespace Inventory.Infrastructure.Persistence
         public DbSet<Store> Stores => Set<Store>();
         public DbSet<StoreInventory> Inventories => Set<StoreInventory>();
         public DbSet<InventoryTransaction> InventoryTransactions => Set<InventoryTransaction>();
+        public DbSet<StoreStatusHistory> StoreStatusHistories => Set<StoreStatusHistory>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

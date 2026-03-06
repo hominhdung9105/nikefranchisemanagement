@@ -12,6 +12,10 @@ namespace Franchise.Infrastructure.Persistence
         public DbSet<Franchisee> Franchisees => Set<Franchisee>();
         public DbSet<FranchiseContract> FranchiseContracts => Set<FranchiseContract>();
         public DbSet<RoyaltyTransaction> RoyaltyTransactions => Set<RoyaltyTransaction>();
+        public DbSet<FranchisePackage> FranchisePackages => Set<FranchisePackage>();
+        public DbSet<PackageSelection> PackageSelections => Set<PackageSelection>();
+        public DbSet<SiteInspection> SiteInspections => Set<SiteInspection>();
+        public DbSet<ConsultationLog> ConsultationLogs => Set<ConsultationLog>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

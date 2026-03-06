@@ -2,10 +2,12 @@ namespace Franchise.Domain.Enums
 {
     public enum ContractStatus : byte
     {
-        Sent = 1,
-        Signed = 2,
-        Active = 3,
-        Expired = 4,
-        Terminated = 5
+        Drafted = 1,
+        Sent = 2,
+        FranchiseeSigned = 3,
+        FullySigned = 4,
+        Rejected = 5,
+        Expired = 6,
+        Terminated = 7
     }
 }

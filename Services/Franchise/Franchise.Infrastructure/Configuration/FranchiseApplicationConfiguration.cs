@@ -22,10 +22,12 @@ namespace Franchise.Infrastructure.Configuration
             builder.Property(x => x.PreferredRegion).IsRequired().HasMaxLength(200);
             builder.Property(x => x.Status).IsRequired().HasConversion<int>();
             builder.Property(x => x.RejectReason).HasMaxLength(1000);
-
             builder.HasIndex(x => x.Code).IsUnique();
             builder.HasIndex(x => x.Email);
+            builder.HasIndex(x => x.AssignedConsultantId);
+            builder.HasIndex(x => x.Status);
 
+            // One-to-one with Franchisee
             builder.HasOne(x => x.Franchisee)
                 .WithOne(x => x.Application)
                 .HasForeignKey<Franchisee>(x => x.ApplicationId);

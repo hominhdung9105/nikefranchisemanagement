@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Inventory.Domain.Entities;
+using Inventory.Domain.Enums;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -59,72 +60,98 @@ namespace Inventory.Infrastructure.Persistence
 
         private static IEnumerable<Store> GetPreconfiguredStores()
         {
+            // Cross-service references to Franchise.FranchiseContracts
+            var Contract1Id = Guid.Parse("60000000-0000-0000-0000-000000000001");
+            var Contract2Id = Guid.Parse("60000000-0000-0000-0000-000000000002");
+            // Admin who created the stores
+            var TestAdminUserId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+
             return new List<Store>
             {
                 new Store
                 {
                     Id = Store1Id,
                     FranchiseeId = TestFranchiseeId,
+                    ContractId = Contract1Id,
                     Name = "Nike Store Ho Chi Minh - District 1",
                     AddressLine = "123 Nguyen Hue, Ben Nghe Ward",
                     City = "Ho Chi Minh City",
                     Region = "South",
+                    Area = 150m,
                     Phone = "+84-28-1234-5678",
                     Email = "hcm.d1@nike.vn",
-                    IsActive = true,
-                    CreatedAt = DateTime.UtcNow
+                    Status = StoreStatus.Operational,
+                    StatusUpdatedBy = TestAdminUserId,
+                    StatusUpdatedAt = DateTime.UtcNow.AddDays(-25),
+                    CreatedAt = DateTime.UtcNow.AddDays(-28)
                 },
                 new Store
                 {
                     Id = Store2Id,
                     FranchiseeId = TestFranchiseeId,
+                    ContractId = Contract1Id,  // same franchisee, different store (note: in real data would be different contracts)
                     Name = "Nike Store Hanoi - Hoan Kiem",
                     AddressLine = "456 Ba Trieu, Hoan Kiem District",
                     City = "Hanoi",
                     Region = "North",
+                    Area = 120m,
                     Phone = "+84-24-9876-5432",
                     Email = "hanoi.hk@nike.vn",
-                    IsActive = true,
-                    CreatedAt = DateTime.UtcNow
+                    Status = StoreStatus.Operational,
+                    StatusUpdatedBy = TestAdminUserId,
+                    StatusUpdatedAt = DateTime.UtcNow.AddDays(-20),
+                    CreatedAt = DateTime.UtcNow.AddDays(-25)
                 },
                 new Store
                 {
                     Id = Store3Id,
                     FranchiseeId = TestFranchisee2Id,
+                    ContractId = Contract2Id,
                     Name = "Nike Store Da Nang - Hai Chau",
                     AddressLine = "789 Tran Phu, Hai Chau District",
                     City = "Da Nang",
                     Region = "Central",
+                    Area = 100m,
                     Phone = "+84-236-3456-789",
                     Email = "danang.hc@nike.vn",
-                    IsActive = true,
-                    CreatedAt = DateTime.UtcNow
+                    Status = StoreStatus.Operational,
+                    StatusUpdatedBy = TestAdminUserId,
+                    StatusUpdatedAt = DateTime.UtcNow.AddDays(-15),
+                    CreatedAt = DateTime.UtcNow.AddDays(-18)
                 },
                 new Store
                 {
                     Id = Store4Id,
                     FranchiseeId = TestFranchiseeId,
+                    ContractId = Contract1Id,
                     Name = "Nike Store Ho Chi Minh - Phu My Hung",
                     AddressLine = "Crescent Mall, Nguyen Van Linh Parkway",
                     City = "Ho Chi Minh City",
                     Region = "South",
+                    Area = 200m,
                     Phone = "+84-28-5555-6666",
                     Email = "hcm.pmh@nike.vn",
-                    IsActive = true,
-                    CreatedAt = DateTime.UtcNow
+                    Status = StoreStatus.Operational,
+                    StatusUpdatedBy = TestAdminUserId,
+                    StatusUpdatedAt = DateTime.UtcNow.AddDays(-12),
+                    CreatedAt = DateTime.UtcNow.AddDays(-15)
                 },
                 new Store
                 {
                     Id = Store5Id,
                     FranchiseeId = TestFranchisee2Id,
+                    ContractId = Contract2Id,
                     Name = "Nike Store Can Tho - Ninh Kieu",
                     AddressLine = "111 Tran Hung Dao, Ninh Kieu District",
                     City = "Can Tho",
                     Region = "South",
+                    Area = 80m,
                     Phone = "+84-292-7777-8888",
                     Email = "cantho.nk@nike.vn",
-                    IsActive = true,
-                    CreatedAt = DateTime.UtcNow
+                    Status = StoreStatus.Operational,
+                    StatusUpdatedBy = TestAdminUserId,
+                    StatusUpdatedAt = DateTime.UtcNow.AddDays(-10),
+                    CreatedAt = DateTime.UtcNow.AddDays(-12)
                 }
             };
         }
