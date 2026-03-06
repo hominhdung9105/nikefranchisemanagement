@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Franchise.Domain\Franchise.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Shared.Common\Shared.Common.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

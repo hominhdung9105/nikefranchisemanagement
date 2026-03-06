@@ -23,6 +23,10 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ReportingDbContext>();
     db.Database.Migrate();
+
+    // Seed test data
+    var seeder = new Reporting.Infrastructure.Persistence.DataSeeder(db);
+    await seeder.SeedAsync();
 }
 
 if (app.Environment.IsDevelopment())

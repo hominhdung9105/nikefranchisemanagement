@@ -153,11 +153,19 @@ namespace IAM.Application.Services
             var accessToken = _tokenService.GenerateAccessToken(user);
             var refreshToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
 
+            var roleName = user.UserRoles?.FirstOrDefault()?.Role?.Name ?? "Unknown";
+
             return new TokenResponseDto
             {
                 AccessToken = accessToken,
                 RefreshToken = refreshToken,
-                Id = user.Id.ToString()
+                User = new UserInfoDto
+                {
+                    Id = user.Id.ToString(),
+                    Email = user.Email,
+                    Username = user.Username,
+                    Role = roleName
+                }
             };
         }
     }

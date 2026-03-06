@@ -39,6 +39,10 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<OrderDbContext>();
     db.Database.Migrate();
+
+    // Seed test data
+    var seeder = new Order.Infrastructure.Persistence.DataSeeder(db);
+    await seeder.SeedAsync();
 }
 
 if (app.Environment.IsDevelopment())

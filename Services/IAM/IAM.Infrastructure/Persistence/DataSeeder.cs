@@ -13,22 +13,24 @@ namespace IAM.Infrastructure.Persistence
     {
         private readonly IAMDbContext _context;
 
-        // ? SYSTEM ROLES - Fixed roles for the system (PERMANENT)
+        // 🔒 SYSTEM ROLES - Fixed roles for the system (PERMANENT)
         private readonly (string Name, string Description)[] _systemRoles = new[]
         {
             ("Admin", "System administrator with full access"),
+            ("Franchisee", "Franchise owner with franchise management access"),
             ("Manager", "Store manager with management privileges"),
             ("Staff", "Store staff with limited access"),
             ("Customer", "Regular customer user")
         };
 
-        // ? TEST ACCOUNTS - Sample data for development (RESET on each run)
+        // 🧪 TEST ACCOUNTS - Sample data for development (RESET on each run)
         private readonly (Guid Id, string Role, string Username, string Email, string Password)[] _testAccounts = new[]
         {
             (Guid.Parse("00000000-0000-0000-0000-000000000001"), "Admin", "test_admin", "admin@test.local", "123456"),
-            (Guid.Parse("00000000-0000-0000-0000-000000000002"), "Manager", "test_manager", "manager@test.local", "123456"),
-            (Guid.Parse("00000000-0000-0000-0000-000000000003"), "Staff", "test_staff", "staff@test.local", "123456"),
-            (Guid.Parse("00000000-0000-0000-0000-000000000004"), "Customer", "test_customer", "customer@test.local", "123456")
+            (Guid.Parse("00000000-0000-0000-0000-000000000002"), "Franchisee", "test_franchisee", "franchisee@test.local", "123456"),
+            (Guid.Parse("00000000-0000-0000-0000-000000000003"), "Manager", "test_manager", "manager@test.local", "123456"),
+            (Guid.Parse("00000000-0000-0000-0000-000000000004"), "Staff", "test_staff", "staff@test.local", "123456"),
+            (Guid.Parse("00000000-0000-0000-0000-000000000005"), "Customer", "test_customer", "customer@test.local", "123456")
         };
 
         public DataSeeder(IAMDbContext context)

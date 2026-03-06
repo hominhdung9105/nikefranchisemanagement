@@ -1,0 +1,15 @@
+using Franchise.Domain.Entities;
+using Franchise.Domain.Enums;
+using Franchise.Application.Dtos;
+using Shared.Common.Dtos;
+
+namespace Franchise.Application.Interface.Repositories
+{
+    public interface IFranchiseeRepository
+    {
+        Task CreateFranchiseeAsync(Franchisee franchisee);
+        Task<Franchisee?> GetFranchiseeByIdAsync(Guid id);
+        Task<PagedResult<Franchisee>> GetFranchiseesAsync(FranchiseeFilterDto filter);
+        Task<int> CountByStatusAsync(FranchiseeStatus status);
+    }
+}
