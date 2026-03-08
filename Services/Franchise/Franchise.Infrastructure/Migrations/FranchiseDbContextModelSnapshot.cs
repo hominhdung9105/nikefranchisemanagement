@@ -22,6 +22,51 @@ namespace Franchise.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Franchise.Domain.Entities.ConsultationLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("AppointmentDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AppointmentLocation")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("ConsultantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContactMethod")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NextAction")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId");
+
+                    b.HasIndex("ConsultantId");
+
+                    b.ToTable("ConsultationLogs", (string)null);
+                });
+
             modelBuilder.Entity("Franchise.Domain.Entities.FranchiseApplication", b =>
                 {
                     b.Property<Guid>("Id")
@@ -32,6 +77,12 @@ namespace Franchise.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("AssignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("AssignedConsultantId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("BusinessExperience")
                         .HasMaxLength(2000)
@@ -91,10 +142,14 @@ namespace Franchise.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AssignedConsultantId");
+
                     b.HasIndex("Code")
                         .IsUnique();
 
                     b.HasIndex("Email");
+
+                    b.HasIndex("Status");
 
                     b.ToTable("FranchiseApplications", (string)null);
                 });
@@ -105,10 +160,21 @@ namespace Franchise.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("AdminSignatureData")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime?>("AdminSignedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ContractFileUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -116,10 +182,23 @@ namespace Franchise.Infrastructure.Migrations
                     b.Property<Guid>("CreatedBy")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("DurationMonths")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("EndDate")
                         .HasColumnType("datetime2");
 
                     b.Property<Guid>("FranchiseeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FranchiseeSignatureData")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime?>("FranchiseeSignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("PackageSelectionId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Region")
@@ -127,11 +206,15 @@ namespace Franchise.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("RejectReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<decimal>("RoyaltyRate")
                         .HasColumnType("decimal(5,2)");
 
-                    b.Property<DateTime?>("SignedAt")
-                        .HasColumnType("datetime2");
+                    b.Property<Guid?>("SignedBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime2");
@@ -149,7 +232,70 @@ namespace Franchise.Infrastructure.Migrations
 
                     b.HasIndex("FranchiseeId");
 
+                    b.HasIndex("PackageSelectionId")
+                        .IsUnique();
+
+                    b.HasIndex("Status");
+
                     b.ToTable("FranchiseContracts", (string)null);
+                });
+
+            modelBuilder.Entity("Franchise.Domain.Entities.FranchisePackage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AllowedRegions")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasDefaultValue("[]");
+
+                    b.Property<int>("ContractDurationMonths")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<decimal>("FranchiseFee")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<decimal>("MinArea")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal>("MinCapital")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("RoyaltyRate")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("FranchisePackages", (string)null);
                 });
 
             modelBuilder.Entity("Franchise.Domain.Entities.Franchisee", b =>
@@ -206,6 +352,47 @@ namespace Franchise.Infrastructure.Migrations
                     b.ToTable("Franchisees", (string)null);
                 });
 
+            modelBuilder.Entity("Franchise.Domain.Entities.PackageSelection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<Guid>("PackageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ProposedDurationMonths")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("ProposedRoyaltyRate")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<DateTime>("SelectedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("SelectedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId")
+                        .IsUnique();
+
+                    b.HasIndex("PackageId");
+
+                    b.ToTable("PackageSelections", (string)null);
+                });
+
             modelBuilder.Entity("Franchise.Domain.Entities.RoyaltyTransaction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -247,6 +434,96 @@ namespace Franchise.Infrastructure.Migrations
                     b.ToTable("RoyaltyTransactions", (string)null);
                 });
 
+            modelBuilder.Entity("Franchise.Domain.Entities.SiteInspection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AddressLine")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("AdminReviewNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Area")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("FrontWidth")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("Images")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)")
+                        .HasDefaultValue("[]");
+
+                    b.Property<Guid>("InspectedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("InspectionDate")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("IsOwnedByApplicant")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("MonthlyRent")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Region")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ReviewedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId")
+                        .IsUnique();
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("SiteInspections", (string)null);
+                });
+
+            modelBuilder.Entity("Franchise.Domain.Entities.ConsultationLog", b =>
+                {
+                    b.HasOne("Franchise.Domain.Entities.FranchiseApplication", "Application")
+                        .WithMany("ConsultationLogs")
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Application");
+                });
+
             modelBuilder.Entity("Franchise.Domain.Entities.FranchiseContract", b =>
                 {
                     b.HasOne("Franchise.Domain.Entities.Franchisee", "Franchisee")
@@ -255,7 +532,15 @@ namespace Franchise.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Franchise.Domain.Entities.PackageSelection", "PackageSelection")
+                        .WithOne("Contract")
+                        .HasForeignKey("Franchise.Domain.Entities.FranchiseContract", "PackageSelectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Franchisee");
+
+                    b.Navigation("PackageSelection");
                 });
 
             modelBuilder.Entity("Franchise.Domain.Entities.Franchisee", b =>
@@ -267,6 +552,25 @@ namespace Franchise.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Application");
+                });
+
+            modelBuilder.Entity("Franchise.Domain.Entities.PackageSelection", b =>
+                {
+                    b.HasOne("Franchise.Domain.Entities.FranchiseApplication", "Application")
+                        .WithOne("PackageSelection")
+                        .HasForeignKey("Franchise.Domain.Entities.PackageSelection", "ApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Franchise.Domain.Entities.FranchisePackage", "Package")
+                        .WithMany("PackageSelections")
+                        .HasForeignKey("PackageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Application");
+
+                    b.Navigation("Package");
                 });
 
             modelBuilder.Entity("Franchise.Domain.Entities.RoyaltyTransaction", b =>
@@ -288,9 +592,26 @@ namespace Franchise.Infrastructure.Migrations
                     b.Navigation("Franchisee");
                 });
 
+            modelBuilder.Entity("Franchise.Domain.Entities.SiteInspection", b =>
+                {
+                    b.HasOne("Franchise.Domain.Entities.FranchiseApplication", "Application")
+                        .WithOne("SiteInspection")
+                        .HasForeignKey("Franchise.Domain.Entities.SiteInspection", "ApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Application");
+                });
+
             modelBuilder.Entity("Franchise.Domain.Entities.FranchiseApplication", b =>
                 {
+                    b.Navigation("ConsultationLogs");
+
                     b.Navigation("Franchisee");
+
+                    b.Navigation("PackageSelection");
+
+                    b.Navigation("SiteInspection");
                 });
 
             modelBuilder.Entity("Franchise.Domain.Entities.FranchiseContract", b =>
@@ -298,11 +619,21 @@ namespace Franchise.Infrastructure.Migrations
                     b.Navigation("RoyaltyTransactions");
                 });
 
+            modelBuilder.Entity("Franchise.Domain.Entities.FranchisePackage", b =>
+                {
+                    b.Navigation("PackageSelections");
+                });
+
             modelBuilder.Entity("Franchise.Domain.Entities.Franchisee", b =>
                 {
                     b.Navigation("Contracts");
 
                     b.Navigation("RoyaltyTransactions");
+                });
+
+            modelBuilder.Entity("Franchise.Domain.Entities.PackageSelection", b =>
+                {
+                    b.Navigation("Contract");
                 });
 #pragma warning restore 612, 618
         }

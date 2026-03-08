@@ -63,6 +63,9 @@ namespace Inventory.Infrastructure.Persistence
             // Cross-service references to Franchise.FranchiseContracts
             var Contract1Id = Guid.Parse("60000000-0000-0000-0000-000000000001");
             var Contract2Id = Guid.Parse("60000000-0000-0000-0000-000000000002");
+            var Contract3Id = Guid.Parse("60000000-0000-0000-0000-000000000003");
+            var Contract4Id = Guid.Parse("60000000-0000-0000-0000-000000000004");
+            var Contract5Id = Guid.Parse("60000000-0000-0000-0000-000000000005");
             // Admin who created the stores
             var TestAdminUserId = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
@@ -89,7 +92,7 @@ namespace Inventory.Infrastructure.Persistence
                 {
                     Id = Store2Id,
                     FranchiseeId = TestFranchiseeId,
-                    ContractId = Contract1Id,  // same franchisee, different store (note: in real data would be different contracts)
+                    ContractId = Contract3Id,
                     Name = "Nike Store Hanoi - Hoan Kiem",
                     AddressLine = "456 Ba Trieu, Hoan Kiem District",
                     City = "Hanoi",
@@ -123,7 +126,7 @@ namespace Inventory.Infrastructure.Persistence
                 {
                     Id = Store4Id,
                     FranchiseeId = TestFranchiseeId,
-                    ContractId = Contract1Id,
+                    ContractId = Contract4Id,
                     Name = "Nike Store Ho Chi Minh - Phu My Hung",
                     AddressLine = "Crescent Mall, Nguyen Van Linh Parkway",
                     City = "Ho Chi Minh City",
@@ -140,7 +143,7 @@ namespace Inventory.Infrastructure.Persistence
                 {
                     Id = Store5Id,
                     FranchiseeId = TestFranchisee2Id,
-                    ContractId = Contract2Id,
+                    ContractId = Contract5Id,
                     Name = "Nike Store Can Tho - Ninh Kieu",
                     AddressLine = "111 Tran Hung Dao, Ninh Kieu District",
                     City = "Can Tho",
