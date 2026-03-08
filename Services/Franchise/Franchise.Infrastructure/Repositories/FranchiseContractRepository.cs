@@ -41,5 +41,18 @@ namespace Franchise.Infrastructure.Repositories
             var seqStr = lastCode.Substring(prefix.Length);
             return int.TryParse(seqStr, out var seq) ? seq + 1 : 1;
         }
+        public async Task<FranchiseContract?> GetByIdAsync(Guid id)
+        {
+            return await _context.FranchiseContracts
+                .Include(c => c.Franchisee)
+                .FirstOrDefaultAsync(c => c.Id == id);
+        }
+
+        public async Task UpdateContractAsync(FranchiseContract contract)
+        {
+            contract.UpdatedAt = DateTime.UtcNow;
+            _context.FranchiseContracts.Update(contract);
+            await _context.SaveChangesAsync();
+        }
     }
 }

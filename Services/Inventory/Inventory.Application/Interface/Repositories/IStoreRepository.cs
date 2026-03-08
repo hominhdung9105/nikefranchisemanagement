@@ -14,5 +14,6 @@ namespace Inventory.Application.Interface.Repositories
         Task<IReadOnlyList<Store>> GetActiveStoresAsync();
         Task<Store?> GetStoreWithInventoriesAsync(Guid id);
         Task<bool> ExistsByNameAsync(string name);
+        Task<bool> ExistsByContractIdAsync(Guid contractId);
     }
 }

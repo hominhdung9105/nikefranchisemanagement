@@ -66,5 +66,11 @@ namespace Inventory.Infrastructure.Repositories
             return await _context.Stores
                 .AnyAsync(s => s.Name == name);
         }
+
+        public async Task<bool> ExistsByContractIdAsync(Guid contractId)
+        {
+            return await _context.Stores
+                .AnyAsync(s => s.ContractId == contractId);
+        }
     }
 }

@@ -14,17 +14,20 @@ namespace Franchise.Application.Services
         private readonly IFranchiseeRepository _franchiseeRepo;
         private readonly IFranchiseContractRepository _contractRepo;
         private readonly IRoyaltyTransactionRepository _royaltyRepo;
+        private readonly ISiteInspectionRepository _siteInspectionRepo;
 
         public AdminFranchiseService(
             IFranchiseApplicationRepository applicationRepo,
             IFranchiseeRepository franchiseeRepo,
             IFranchiseContractRepository contractRepo,
-            IRoyaltyTransactionRepository royaltyRepo)
+            IRoyaltyTransactionRepository royaltyRepo,
+            ISiteInspectionRepository siteInspectionRepo)
         {
             _applicationRepo = applicationRepo;
             _franchiseeRepo = franchiseeRepo;
             _contractRepo = contractRepo;
             _royaltyRepo = royaltyRepo;
+            _siteInspectionRepo = siteInspectionRepo;
         }
 
         // ────────────────────────────────────────────
@@ -259,6 +262,154 @@ namespace Franchise.Application.Services
             };
 
             return ApiResponse<DashboardResponse>.Success(response);
+        }
+
+        // ════════════════════════════════════════════
+        // SITE INSPECTION TASKS (V3.2)
+        // ════════════════════════════════════════════
+
+        // ────────────────────────────────────────────
+        // Task 2.1 (V3.2) — Danh sách Site Inspections
+        // ────────────────────────────────────────────
+        public async Task<ApiResponse<PagedResult<SiteInspectionListResponse>>> GetSiteInspectionsAsync(SiteInspectionFilterDto filter)
+        {
+            var pagedResult = await _siteInspectionRepo.GetSiteInspectionsAsync(filter);
+
+            var items = pagedResult.Items.Select(si => new SiteInspectionListResponse
+            {
+                Id = si.Id,
+                ApplicationId = si.ApplicationId,
+                ApplicationCode = si.Application?.Code ?? string.Empty,
+                ApplicantName = si.Application?.FullName ?? string.Empty,
+                Region = si.Region,
+                Area = si.Area,
+                InspectionDate = si.InspectionDate,
+                InspectedBy = si.InspectedBy,
+                Status = si.Status.ToString(),
+                CreatedAt = si.CreatedAt
+            });
+
+            var result = new PagedResult<SiteInspectionListResponse>
+            {
+                Items = items,
+                TotalCount = pagedResult.TotalCount,
+                Page = pagedResult.Page,
+                PageSize = pagedResult.PageSize
+            };
+
+            return ApiResponse<PagedResult<SiteInspectionListResponse>>.Success(result);
+        }
+
+        // ────────────────────────────────────────────
+        // Task 2.2 (V3.2) — Duyệt Site Inspection
+        // ────────────────────────────────────────────
+        public async Task<ApiResponse<string>> ApproveSiteInspectionAsync(Guid id, Guid adminId, ApproveSiteInspectionRequest request)
+        {
+            var inspection = await _siteInspectionRepo.GetByIdAsync(id);
+            if (inspection == null)
+                return ApiResponse<string>.Fail("Site inspection not found");
+
+            if (inspection.Status != InspectionStatus.Pending)
+                return ApiResponse<string>.Fail("Site inspection is not in Pending status");
+
+            // Update inspection status
+            await _siteInspectionRepo.UpdateStatusAsync(id, InspectionStatus.ApprovedByAdmin, adminId, request.Note);
+
+            // Update application status → SurveyApproved
+            await _applicationRepo.UpdateApplicationStatusAsync(
+                inspection.ApplicationId,
+                ApplicationStatus.SurveyApproved,
+                adminId);
+
+            // TODO: Notify Consultant + send email to applicant
+
+            return ApiResponse<string>.Success("Site inspection approved successfully");
+        }
+
+        // ────────────────────────────────────────────
+        // Task 2.3 (V3.2) — Từ chối Site Inspection
+        // ────────────────────────────────────────────
+        public async Task<ApiResponse<string>> RejectSiteInspectionAsync(Guid id, Guid adminId, RejectSiteInspectionRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.AdminReviewNote))
+                return ApiResponse<string>.Fail("adminReviewNote is required");
+
+            var inspection = await _siteInspectionRepo.GetByIdAsync(id);
+            if (inspection == null)
+                return ApiResponse<string>.Fail("Site inspection not found");
+
+            if (inspection.Status != InspectionStatus.Pending)
+                return ApiResponse<string>.Fail("Site inspection is not in Pending status");
+
+            // Update inspection status
+            await _siteInspectionRepo.UpdateStatusAsync(id, InspectionStatus.RejectedByAdmin, adminId, request.AdminReviewNote);
+
+            // Update application status → SurveyRejected
+            await _applicationRepo.UpdateApplicationStatusAsync(
+                inspection.ApplicationId,
+                ApplicationStatus.SurveyRejected,
+                adminId);
+
+            // TODO: Notify Consultant to follow up with applicant
+
+            return ApiResponse<string>.Success("Site inspection rejected successfully");
+        }
+
+        // ════════════════════════════════════════════
+        // CONTRACT LIFECYCLE TASKS (V3.2)
+        // ════════════════════════════════════════════
+
+        // ────────────────────────────────────────────
+        // Task 2.5 (V3.2) — Gửi hợp đồng cho Franchisee
+        // ────────────────────────────────────────────
+        public async Task<ApiResponse<string>> SendContractAsync(Guid contractId)
+        {
+            var contract = await _contractRepo.GetByIdAsync(contractId);
+            if (contract == null)
+                return ApiResponse<string>.Fail("Contract not found");
+
+            if (contract.Status != ContractStatus.Drafted)
+                return ApiResponse<string>.Fail("Contract must be in Drafted status to be sent");
+
+            contract.Status = ContractStatus.Sent;
+            await _contractRepo.UpdateContractAsync(contract);
+
+            // TODO: Send email to Franchisee with signing link
+
+            return ApiResponse<string>.Success("Contract sent to franchisee successfully");
+        }
+
+        // ────────────────────────────────────────────
+        // Task 2.6 (V3.2) — Admin ký hợp đồng
+        // ────────────────────────────────────────────
+        public async Task<ApiResponse<string>> AdminSignContractAsync(Guid contractId, Guid adminId, AdminSignContractRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.SignatureData))
+                return ApiResponse<string>.Fail("signatureData is required");
+
+            var contract = await _contractRepo.GetByIdAsync(contractId);
+            if (contract == null)
+                return ApiResponse<string>.Fail("Contract not found");
+
+            if (contract.Status != ContractStatus.FranchiseeSigned)
+                return ApiResponse<string>.Fail("Contract must be in FranchiseeSigned status before admin can sign");
+
+            contract.AdminSignedAt = DateTime.UtcNow;
+            contract.AdminSignatureData = request.SignatureData;
+            contract.SignedBy = adminId;
+            contract.Status = ContractStatus.FullySigned;
+            await _contractRepo.UpdateContractAsync(contract);
+
+            // Update application status → Contracted
+            await _applicationRepo.UpdateApplicationStatusAsync(
+                contract.Franchisee.ApplicationId,
+                ApplicationStatus.Contracted,
+                adminId);
+
+            // TODO: Cross-service — call IAM Service to create Franchisee user account
+            // TODO: Send email to Franchisee with login credentials
+
+            return ApiResponse<string>.Success("Contract fully signed successfully");
         }
     }
 }

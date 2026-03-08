@@ -26,5 +26,22 @@ namespace Franchise.Application.Interface.Services
 
         // Task 2.7 — Admin Dashboard thống kê
         Task<ApiResponse<DashboardResponse>> GetDashboardAsync();
+
+        // ── Site Inspection ──────────────────────────────────────────────
+        // Task 2.1 (V3.2) — Danh sách Site Inspections
+        Task<ApiResponse<PagedResult<SiteInspectionListResponse>>> GetSiteInspectionsAsync(SiteInspectionFilterDto filter);
+
+        // Task 2.2 (V3.2) — Duyệt Site Inspection
+        Task<ApiResponse<string>> ApproveSiteInspectionAsync(Guid id, Guid adminId, ApproveSiteInspectionRequest request);
+
+        // Task 2.3 (V3.2) — Từ chối Site Inspection
+        Task<ApiResponse<string>> RejectSiteInspectionAsync(Guid id, Guid adminId, RejectSiteInspectionRequest request);
+
+        // ── Contract Lifecycle ───────────────────────────────────────────
+        // Task 2.5 (V3.2) — Gửi hợp đồng cho Franchisee
+        Task<ApiResponse<string>> SendContractAsync(Guid contractId);
+
+        // Task 2.6 (V3.2) — Admin ký hợp đồng (FullySigned)
+        Task<ApiResponse<string>> AdminSignContractAsync(Guid contractId, Guid adminId, AdminSignContractRequest request);
     }
 }

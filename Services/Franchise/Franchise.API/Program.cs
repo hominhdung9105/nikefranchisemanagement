@@ -27,6 +27,7 @@ builder.Services.AddScoped<IFranchiseApplicationRepository, FranchiseApplication
 builder.Services.AddScoped<IFranchiseeRepository, FranchiseeRepository>();
 builder.Services.AddScoped<IFranchiseContractRepository, FranchiseContractRepository>();
 builder.Services.AddScoped<IRoyaltyTransactionRepository, RoyaltyTransactionRepository>();
+builder.Services.AddScoped<ISiteInspectionRepository, SiteInspectionRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 // =========================
