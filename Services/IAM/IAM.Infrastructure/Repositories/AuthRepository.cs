@@ -73,7 +73,30 @@ namespace IAM.Infrastructure.Repositories
         }
         public async Task UpdateToken(RefreshToken refreshToken)
         {
-            //await _context.RefreshTokens.Update(refreshToken);
+            await Task.CompletedTask;
+        }
+
+        public async Task UpdatePasswordHashAsync(Guid userId, string passwordHash)
+        {
+            var user = await _context.Users.FirstOrDefaultAsync(x => x.Id == userId);
+            if (user == null)
+            {
+                return;
+            }
+
+            user.PasswordHash = passwordHash;
+        }
+
+        public async Task RevokeAllRefreshTokensByUserAsync(Guid userId)
+        {
+            var tokens = await _context.RefreshTokens
+                .Where(x => x.UserId == userId && !x.IsRevoked)
+                .ToListAsync();
+
+            foreach (var token in tokens)
+            {
+                token.IsRevoked = true;
+            }
         }
     }
 }

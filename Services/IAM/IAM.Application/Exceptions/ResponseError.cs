@@ -60,5 +60,15 @@
         // OTP / Email verification
         public static readonly ResponseError InvalidOtp =
             new("OTP_001", "Invalid or expired OTP code.", 400);
+
+        // Change password errors
+        public static readonly ResponseError InvalidCurrentPassword =
+            new("AUTH_005", "Current password is incorrect.", 400);
+
+        public static readonly ResponseError NewPasswordSameAsOld =
+            new("AUTH_006", "New password must be different from current password.", 400);
+
+        public static readonly ResponseError InvalidNewPasswordPolicy =
+            new("AUTH_007", "New password must be at least 8 characters and contain at least one uppercase letter and one digit.", 400);
     }
 }

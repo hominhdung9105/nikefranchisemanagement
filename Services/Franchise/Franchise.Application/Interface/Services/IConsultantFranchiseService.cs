@@ -1,0 +1,20 @@
+using Franchise.Application.Common;
+using Franchise.Application.Dtos;
+using Shared.Common.Dtos;
+
+namespace Franchise.Application.Interface.Services
+{
+    public interface IConsultantFranchiseService
+    {
+        Task<ApiResponse<PagedResult<ApplicationPoolItemResponse>>> GetApplicationPoolAsync(ApplicationPoolFilterDto filter);
+
+        // Task 1.6 — Consultant nhận hồ sơ từ pool
+        Task<ApiResponse<string>> AssignApplicationAsync(Guid applicationId, Guid consultantId);
+
+        // Task 1.7 — Consultant ghi log tư vấn & đặt lịch hẹn
+        Task<ApiResponse<string>> CreateConsultationLogAsync(Guid applicationId, Guid consultantId, CreateConsultationLogRequest request);
+
+        // Task 1.8 — Consultant nộp kết quả khảo sát địa điểm
+        Task<ApiResponse<string>> CreateSiteInspectionAsync(Guid applicationId, Guid consultantId, CreateSiteInspectionRequest request);
+    }
+}

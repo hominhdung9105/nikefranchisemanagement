@@ -108,5 +108,81 @@ namespace Franchise.Infrastructure.Repositories
             var seqStr = lastCode.Substring(prefix.Length);
             return int.TryParse(seqStr, out var seq) ? seq + 1 : 1;
         }
+
+        public async Task<PagedResult<FranchiseApplication>> GetUnassignedApplicationsAsync(ApplicationPoolFilterDto filter)
+        {
+            var query = _context.FranchiseApplications
+                .AsNoTracking()
+                .Where(x => x.Status == ApplicationStatus.Submitted && x.AssignedConsultantId == null);
+
+            if (!string.IsNullOrWhiteSpace(filter.Region))
+            {
+                query = query.Where(x => x.PreferredRegion.Contains(filter.Region));
+            }
+
+            var totalCount = await query.CountAsync();
+
+            var items = await query
+                .OrderByDescending(x => x.CreatedAt)
+                .Skip((filter.Page - 1) * filter.PageSize)
+                .Take(filter.PageSize)
+                .ToListAsync();
+
+            return new PagedResult<FranchiseApplication>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                Page = filter.Page,
+                PageSize = filter.PageSize
+            };
+        }
+
+        public async Task<bool> TryAssignConsultantAsync(Guid applicationId, Guid consultantId, DateTime assignedAt)
+        {
+            // Optimistic lock: only update when application is still in Submitted status
+            // and has not been assigned to any consultant yet.
+            var affected = await _context.FranchiseApplications
+                .Where(x =>
+                    x.Id == applicationId &&
+                    x.Status == ApplicationStatus.Submitted &&
+                    x.AssignedConsultantId == null)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(a => a.AssignedConsultantId, consultantId)
+                    .SetProperty(a => a.AssignedAt, assignedAt)
+                    .SetProperty(a => a.Status, ApplicationStatus.Assigned)
+                    .SetProperty(a => a.UpdatedAt, assignedAt));
+
+            return affected > 0;
+        }
+
+        public async Task CreateConsultationLogAsync(ConsultationLog log)
+        {
+            await _context.ConsultationLogs.AddAsync(log);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task UpdateApplicationStatusAsync(Guid id, ApplicationStatus status)
+        {
+            var application = await _context.FranchiseApplications.FindAsync(id);
+            if (application == null) return;
+
+            application.Status = status;
+            application.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<SiteInspection?> GetSiteInspectionByApplicationIdAsync(Guid applicationId)
+        {
+            return await _context.SiteInspections
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.ApplicationId == applicationId);
+        }
+
+        public async Task CreateSiteInspectionAsync(SiteInspection inspection)
+        {
+            await _context.SiteInspections.AddAsync(inspection);
+            await _context.SaveChangesAsync();
+        }
     }
 }

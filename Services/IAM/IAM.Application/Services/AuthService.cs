@@ -8,6 +8,7 @@ using IAM.Domain.Entities;
 using IAM.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 
 namespace IAM.Application.Services
 {
@@ -146,6 +147,50 @@ namespace IAM.Application.Services
             await _unitOfWork.SaveChangesAsync();
 
             return tokenResponse;
+        }
+
+        public async Task ChangePasswordAsync(Guid userId, ChangePasswordRequestDto request)
+        {
+            var user = await _unitOfWork.Auth.GetUserById(userId)
+                ?? throw new ApiException(ResponseError.NotFoundUser);
+
+            var hasher = new PasswordHasher<User>();
+
+            var currentPasswordCheck = hasher.VerifyHashedPassword(user, user.PasswordHash, request.CurrentPassword);
+            if (currentPasswordCheck == PasswordVerificationResult.Failed)
+            {
+                throw new ApiException(ResponseError.InvalidCurrentPassword);
+            }
+
+            var oldPasswordCheck = hasher.VerifyHashedPassword(user, user.PasswordHash, request.NewPassword);
+            if (oldPasswordCheck != PasswordVerificationResult.Failed)
+            {
+                throw new ApiException(ResponseError.NewPasswordSameAsOld);
+            }
+
+            if (!IsValidNewPassword(request.NewPassword))
+            {
+                throw new ApiException(ResponseError.InvalidNewPasswordPolicy);
+            }
+
+            var newPasswordHash = hasher.HashPassword(user, request.NewPassword);
+
+            await _unitOfWork.Auth.UpdatePasswordHashAsync(userId, newPasswordHash);
+            await _unitOfWork.Auth.RevokeAllRefreshTokensByUserAsync(userId);
+            await _unitOfWork.SaveChangesAsync();
+        }
+
+        private static bool IsValidNewPassword(string newPassword)
+        {
+            if (string.IsNullOrWhiteSpace(newPassword) || newPassword.Length < 8)
+            {
+                return false;
+            }
+
+            var hasUpper = Regex.IsMatch(newPassword, "[A-Z]");
+            var hasDigit = Regex.IsMatch(newPassword, "[0-9]");
+
+            return hasUpper && hasDigit;
         }
 
         private TokenResponseDto IssueToken(User user)

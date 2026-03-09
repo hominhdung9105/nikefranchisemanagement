@@ -1,7 +1,8 @@
 using IAM.Application.Dtos.AuthDtos;
 using IAM.Application.Interfaces.Services;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace IAM.API.Controllers
 {
@@ -34,6 +35,20 @@ namespace IAM.API.Controllers
         {
             var response = await _authService.RefreshTokenAsync(request);
             return Ok(response);
+        }
+
+        [Authorize]
+        [HttpPost("change-password")]
+        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequestDto request)
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!Guid.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized();
+            }
+
+            await _authService.ChangePasswordAsync(userId, request);
+            return Ok(new { message = "Password changed successfully" });
         }
     }
 }
