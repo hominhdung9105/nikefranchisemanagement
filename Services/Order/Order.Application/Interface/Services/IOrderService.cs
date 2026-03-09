@@ -1,10 +1,9 @@
-using Order.Application.Dtos.Orders;
+using Order.Application.DTOs;
 
 namespace Order.Application.Interface.Services
 {
     public interface IOrderService
     {
-        Task<OrderDto?> GetOrderByIdAsync(Guid orderId);
-        Task<List<OrderDto>> GetOrdersByStoreIdAsync(Guid storeId);
+        Task<OrderResponseDto> CreateOrderAsync(CreateOrderDto request, Guid storeId, Guid franchiseeId, Guid staffId);
     }
 }

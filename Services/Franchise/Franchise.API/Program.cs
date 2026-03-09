@@ -25,6 +25,7 @@ builder.Services.AddDbContext<FranchiseDbContext>(options =>
 // =========================
 builder.Services.AddScoped<IFranchiseApplicationRepository, FranchiseApplicationRepository>();
 builder.Services.AddScoped<IFranchiseeRepository, FranchiseeRepository>();
+builder.Services.AddScoped<IFranchisePackageRepository, FranchisePackageRepository>();
 builder.Services.AddScoped<IFranchiseContractRepository, FranchiseContractRepository>();
 builder.Services.AddScoped<IRoyaltyTransactionRepository, RoyaltyTransactionRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
@@ -33,6 +34,7 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 // Services
 // =========================
 builder.Services.AddScoped<IAdminFranchiseService, AdminFranchiseService>();
+builder.Services.AddScoped<IFranchisePackageService, FranchisePackageService>();
 
 var app = builder.Build();
 
