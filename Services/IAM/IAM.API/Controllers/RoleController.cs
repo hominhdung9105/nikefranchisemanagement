@@ -15,18 +15,25 @@ namespace IAM.API.Controllers
             _roleService = roleService;
         }
 
-        [HttpPost("create")]
+        [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateRoleRequestDto request)
         {
             var response = await _roleService.CreateRoleAsync(request);
+            return CreatedAtAction(nameof(GetById), new { id = response.Id }, response);
+        }
+
+        [HttpGet("{id:guid}")]
+        public async Task<IActionResult> GetById(Guid id)
+        {
+            var response = await _roleService.GetRoleByIdAsync(id);
             return Ok(response);
         }
 
-        [HttpPost("{id:guid}/permissions")]
-        public async Task<IActionResult> AssignPermissions(Guid id, [FromBody] AssignPermissionsRequestDto request)
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
         {
-            await _roleService.AssignPermissionsAsync(id, request);
-            return Ok();
+            var response = await _roleService.GetAllRolesAsync();
+            return Ok(response);
         }
     }
 }

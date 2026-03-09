@@ -1,20 +1,20 @@
 using System;
 using System.Collections.Generic;
+using Product.Domain.Enums;
 
 namespace Product.Domain.Entities
 {
     public class Product : BaseEntity
     {
         public string Name { get; set; } = string.Empty;
-        public string Description { get; set; } = string.Empty;
+        public string? Description { get; set; }
         public string Code { get; set; } = string.Empty; // Material Number / Style Code
-        public string Technology { get; set; } = string.Empty; // e.g., Air Max, React
-        public string Gender { get; set; } = string.Empty; // Men, Women, Kids
+        public string? Technology { get; set; } // e.g., Air Max, React
+        public ProductGender Gender { get; set; }
         public decimal BasePrice { get; set; }
-        
-        public Guid CategoryId { get; set; }
-        public Category Category { get; set; } = null!;
-        
+        public ProductStatus Status { get; set; } = ProductStatus.Active;
+
+        public ICollection<ProductCategoryMapping> CategoryMappings { get; set; } = new List<ProductCategoryMapping>();
         public ICollection<ProductVariant> Variants { get; set; } = new List<ProductVariant>();
         public ICollection<ProductImage> Images { get; set; } = new List<ProductImage>();
     }

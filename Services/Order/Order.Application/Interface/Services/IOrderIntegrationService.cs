@@ -1,0 +1,26 @@
+namespace Order.Application.Interface.Services
+{
+    public interface IOrderIntegrationService
+    {
+        Task<decimal> GetActiveFranchiseeRoyaltyRateAsync(Guid franchiseeId);
+        Task<bool> DeductInventoryAndCreateTransactionAsync(Guid storeId, List<InventoryDeductItem> items);
+        Task<bool> SubmitRoyaltyTransactionAsync(Guid franchiseeId, Guid orderId, decimal royaltyFee, string period);
+        Task<ProductSnapshot?> GetProductSnapshotAsync(Guid productVariantId);
+    }
+
+    public class InventoryDeductItem
+    {
+        public Guid ProductVariantId { get; set; }
+        public int Quantity { get; set; }
+        public byte[]? RowVersion { get; set; }
+    }
+
+    public class ProductSnapshot
+    {
+        public string ProductName { get; set; } = string.Empty;
+        public string SKU { get; set; } = string.Empty;
+        public string Color { get; set; } = string.Empty;
+        public string Size { get; set; } = string.Empty;
+        public decimal UnitPrice { get; set; }
+    }
+}

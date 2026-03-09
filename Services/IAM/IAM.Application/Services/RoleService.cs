@@ -12,11 +12,11 @@ namespace IAM.Application.Services
 {
     public class RoleService : IRoleService
     {
-        private readonly IRoleRepository _roleRepository;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public RoleService(IRoleRepository roleRepository)
+        public RoleService(IUnitOfWork unitOfWork)
         {
-            _roleRepository = roleRepository;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<RoleResponseDto> CreateRoleAsync(CreateRoleRequestDto request)
@@ -29,8 +29,8 @@ namespace IAM.Application.Services
                 CreatedAt = DateTime.UtcNow
             };
 
-            await _roleRepository.AddRoleAsync(role);
-            await _roleRepository.SaveChangesAsync();
+            await _unitOfWork.Roles.AddRoleAsync(role);
+            await _unitOfWork.SaveChangesAsync();
 
             return new RoleResponseDto
             {
@@ -40,36 +40,28 @@ namespace IAM.Application.Services
             };
         }
 
-        public async Task AssignPermissionsAsync(Guid roleId, AssignPermissionsRequestDto request)
+        public async Task<RoleResponseDto> GetRoleByIdAsync(Guid roleId)
         {
-            var role = await _roleRepository.GetRoleByIdAsync(roleId)
+            var role = await _unitOfWork.Roles.GetRoleByIdAsync(roleId)
                 ?? throw new ApiException(ResponseError.NotFoundRole);
 
-            if (request.PermissionIds.Count == 0)
+            return new RoleResponseDto
             {
-                return;
-            }
+                Id = role.Id,
+                Name = role.Name,
+                Description = role.Description
+            };
+        }
 
-            var permissions = await _roleRepository.GetPermissionsByIdsAsync(request.PermissionIds);
-            if (permissions.Count != request.PermissionIds.Count)
+        public async Task<IReadOnlyList<RoleResponseDto>> GetAllRolesAsync()
+        {
+            var roles = await _unitOfWork.Roles.GetAllRolesAsync();
+            return roles.Select(r => new RoleResponseDto
             {
-                throw new ApiException(ResponseError.NotFoundPermission);
-            }
-
-            var existingPermissionIds = new HashSet<Guid>(role.RolePermissions.Select(rp => rp.PermissionId));
-            foreach (var permission in permissions)
-            {
-                if (existingPermissionIds.Add(permission.Id))
-                {
-                    role.RolePermissions.Add(new RolePermission
-                    {
-                        RoleId = role.Id,
-                        PermissionId = permission.Id
-                    });
-                }
-            }
-
-            await _roleRepository.SaveChangesAsync();
+                Id = r.Id,
+                Name = r.Name,
+                Description = r.Description
+            }).ToList();
         }
     }
 }

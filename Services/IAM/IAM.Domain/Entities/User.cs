@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+using IAM.Domain.Enums;
 
 namespace IAM.Domain.Entities
 {
@@ -12,7 +10,7 @@ namespace IAM.Domain.Entities
         public string Email { get; set; } = null!;
         public string PasswordHash { get; set; } = null!;
 
-        public string Status { get; set; } = "Active";
+        public UserStatus Status { get; set; } = UserStatus.Active;
 
         public int FailedLoginAttempts { get; set; }
         public DateTime? LockoutEnd { get; set; }
@@ -20,7 +18,10 @@ namespace IAM.Domain.Entities
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
 
+        // Navigation properties
         public ICollection<UserRole> UserRoles { get; set; } = new List<UserRole>();
         public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
+        public FranchiseeProfile? FranchiseeProfile { get; set; }
+        public StaffProfile? StaffProfile { get; set; }
     }
 }

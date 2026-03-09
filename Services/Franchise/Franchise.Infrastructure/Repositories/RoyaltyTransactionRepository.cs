@@ -1,0 +1,23 @@
+using Franchise.Application.Interface.Repositories;
+using Franchise.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace Franchise.Infrastructure.Repositories
+{
+    public class RoyaltyTransactionRepository : IRoyaltyTransactionRepository
+    {
+        private readonly FranchiseDbContext _context;
+
+        public RoyaltyTransactionRepository(FranchiseDbContext context)
+        {
+            _context = context;
+        }
+
+        public async Task<decimal> GetTotalRoyaltyByPeriodAsync(string period)
+        {
+            return await _context.RoyaltyTransactions
+                .Where(x => x.Period == period)
+                .SumAsync(x => x.RoyaltyAmount);
+        }
+    }
+}

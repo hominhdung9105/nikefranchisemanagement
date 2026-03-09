@@ -1,0 +1,29 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Reporting.Application.Interface.Services;
+
+namespace Reporting.API.Controllers
+{
+    [ApiController]
+    [Route("api/manager/dashboard")]
+    // [Authorize(Roles = "Manager")]
+    public class ManagerDashboardController : ControllerBase
+    {
+        private readonly IManagerDashboardService _dashboardService;
+
+        public ManagerDashboardController(IManagerDashboardService dashboardService)
+        {
+            _dashboardService = dashboardService;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetDashboard()
+        {
+            // Extract storeId from JWT claims
+            var storeId = Guid.NewGuid(); // Placeholder for actual User StoreId
+
+            var stats = await _dashboardService.GetDashboardStatsAsync(storeId);
+            return Ok(stats);
+        }
+    }
+}

@@ -1,4 +1,4 @@
-﻿using IAM.Application.Dtos.AuthDtos;
+using IAM.Application.Dtos.AuthDtos;
 using IAM.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -28,6 +28,7 @@ namespace IAM.API.Controllers
             var response = await _authService.RegisterAsync(request);
             return Ok(response);
         }
+
         [HttpPost("refresh-token")]
         public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequestDto request)
         {

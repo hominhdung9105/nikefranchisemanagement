@@ -1,0 +1,50 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Order.Application.DTOs;
+using Order.Application.Interface.Services;
+
+namespace Order.API.Controllers
+{
+    [ApiController]
+    [Route("api/orders")]
+    // [Authorize(Roles = "Staff")]
+    public class OrdersController : ControllerBase
+    {
+        private readonly IOrderService _orderService;
+
+        public OrdersController(IOrderService orderService)
+        {
+            _orderService = orderService;
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> CreateOrder([FromBody] CreateOrderDto request)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            try
+            {
+                // In reality, these are extracted from JWT Claims (Auth Payload)
+                var staffId = Guid.NewGuid(); // Placeholder StaffId
+                var storeId = Guid.NewGuid(); // Placeholder StoreId
+                var franchiseeId = Guid.NewGuid(); // Placeholder FranchiseeId
+
+                var response = await _orderService.CreateOrderAsync(request, storeId, franchiseeId, staffId);
+                return Created($"/api/orders/{response.OrderId}", response);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "An internal error occurred during checkout.", details = ex.Message });
+            }
+        }
+    }
+}

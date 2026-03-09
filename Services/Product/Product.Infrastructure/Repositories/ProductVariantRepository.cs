@@ -1,0 +1,31 @@
+using Microsoft.EntityFrameworkCore;
+using Product.Application.Interface.Repositories;
+using Product.Domain.Entities;
+using Product.Infrastructure.Persistence;
+using System;
+using System.Threading.Tasks;
+
+namespace Product.Infrastructure.Repositories
+{
+    public class ProductVariantRepository : GenericRepository<ProductVariant>, IProductVariantRepository
+    {
+        public ProductVariantRepository(ProductDbContext context) : base(context)
+        {
+        }
+
+        // Override to include Product navigation
+        public new async Task<ProductVariant?> GetByIdAsync(Guid id)
+        {
+            return await _context.ProductVariants
+                .Include(v => v.Product)
+                .FirstOrDefaultAsync(v => v.Id == id);
+        }
+
+        public async Task<ProductVariant?> GetBySkuAsync(string sku)
+        {
+            return await _context.ProductVariants
+                .Include(v => v.Product)
+                .FirstOrDefaultAsync(v => v.Sku == sku);
+        }
+    }
+}

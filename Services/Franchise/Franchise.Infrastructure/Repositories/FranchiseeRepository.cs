@@ -1,0 +1,70 @@
+using Franchise.Application.Dtos;
+using Franchise.Application.Interface.Repositories;
+using Franchise.Domain.Entities;
+using Franchise.Domain.Enums;
+using Franchise.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Shared.Common.Dtos;
+
+namespace Franchise.Infrastructure.Repositories
+{
+    public class FranchiseeRepository : IFranchiseeRepository
+    {
+        private readonly FranchiseDbContext _context;
+
+        public FranchiseeRepository(FranchiseDbContext context)
+        {
+            _context = context;
+        }
+
+        public async Task CreateFranchiseeAsync(Franchisee franchisee)
+        {
+            await _context.Franchisees.AddAsync(franchisee);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<Franchisee?> GetFranchiseeByIdAsync(Guid id)
+        {
+            return await _context.Franchisees
+                .Include(x => x.Contracts)
+                .FirstOrDefaultAsync(x => x.Id == id);
+        }
+
+        public async Task<PagedResult<Franchisee>> GetFranchiseesAsync(FranchiseeFilterDto filter)
+        {
+            var query = _context.Franchisees
+                .Include(x => x.Contracts)
+                .AsQueryable();
+
+            if (filter.Status.HasValue)
+                query = query.Where(x => x.Status == filter.Status.Value);
+
+            if (!string.IsNullOrWhiteSpace(filter.Search))
+                query = query.Where(x =>
+                    x.FullName.Contains(filter.Search) ||
+                    x.Email.Contains(filter.Search));
+
+            var totalCount = await query.CountAsync();
+
+            var items = await query
+                .OrderByDescending(x => x.CreatedAt)
+                .Skip((filter.Page - 1) * filter.PageSize)
+                .Take(filter.PageSize)
+                .ToListAsync();
+
+            return new PagedResult<Franchisee>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                Page = filter.Page,
+                PageSize = filter.PageSize
+            };
+        }
+
+        public async Task<int> CountByStatusAsync(FranchiseeStatus status)
+        {
+            return await _context.Franchisees
+                .CountAsync(x => x.Status == status);
+        }
+    }
+}
