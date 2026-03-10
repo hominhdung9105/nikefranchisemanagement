@@ -1,6 +1,6 @@
-﻿using Franchise.Domain.Entities;
+﻿using Franchise.Application.Dtos;
+using Franchise.Domain.Entities;
 using Franchise.Domain.Enums;
-using Franchise.Application.Dtos;
 using Shared.Common.Dtos;
 
 namespace Franchise.Application.Interface.Repositories
@@ -15,5 +15,18 @@ namespace Franchise.Application.Interface.Repositories
         Task UpdateApplicationStatusAsync(Guid id, ApplicationStatus status, Guid reviewedBy, string? rejectReason = null);
         Task<int> CountByStatusAsync(ApplicationStatus status);
         Task<int> GetNextSequenceAsync(int year);
+
+        // Consultant flow
+        Task<PagedResult<FranchiseApplication>> GetUnassignedApplicationsAsync(ApplicationPoolFilterDto filter);
+        Task<bool> TryAssignConsultantAsync(Guid applicationId, Guid consultantId, DateTime assignedAt);
+        Task CreateConsultationLogAsync(ConsultationLog log);
+        Task UpdateApplicationStatusAsync(Guid id, ApplicationStatus status);
+        Task<SiteInspection?> GetSiteInspectionByApplicationIdAsync(Guid applicationId);
+        Task CreateSiteInspectionAsync(SiteInspection inspection);
+
+        // Task 1.9
+        Task<FranchisePackage?> GetPackageByIdAsync(Guid packageId);
+        Task CreatePackageSelectionAsync(PackageSelection selection);
+        Task<PagedResult<FranchiseApplication>> GetApplicationsByConsultantIdAsync(Guid consultantId, ApplicationFilterDto filter);
     }
 }

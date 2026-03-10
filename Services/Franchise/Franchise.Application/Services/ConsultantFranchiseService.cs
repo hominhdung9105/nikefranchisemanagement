@@ -47,7 +47,30 @@ namespace Franchise.Application.Services
             return ApiResponse<PagedResult<ApplicationPoolItemResponse>>.Success(result);
         }
 
-        // Task 1.6 — Consultant nhận hồ sơ từ pool
+        public async Task<ApiResponse<PagedResult<ConsultantMyApplicationItemResponse>>> GetMyApplicationsAsync(Guid consultantId, ApplicationFilterDto filter)
+        {
+            var pagedApplications = await _applicationRepository.GetApplicationsByConsultantIdAsync(consultantId, filter);
+
+            var items = pagedApplications.Items.Select(x => new ConsultantMyApplicationItemResponse
+            {
+                Code = x.Code,
+                FullName = x.FullName,
+                Region = x.PreferredRegion,
+                Status = x.Status.ToString(),
+                AssignedAt = x.AssignedAt
+            });
+
+            var result = new PagedResult<ConsultantMyApplicationItemResponse>
+            {
+                Items = items,
+                TotalCount = pagedApplications.TotalCount,
+                Page = pagedApplications.Page,
+                PageSize = pagedApplications.PageSize
+            };
+
+            return ApiResponse<PagedResult<ConsultantMyApplicationItemResponse>>.Success(result);
+        }
+
         public async Task<ApiResponse<string>> AssignApplicationAsync(Guid applicationId, Guid consultantId)
         {
             var application = await _applicationRepository.GetApplicationByIdAsync(applicationId);
@@ -67,15 +90,12 @@ namespace Franchise.Application.Services
             }
 
             var assignedAt = DateTime.UtcNow;
-
-            // Optimistic lock – will only succeed if another consultant hasn't taken it in the meantime
             var success = await _applicationRepository.TryAssignConsultantAsync(applicationId, consultantId, assignedAt);
             if (!success)
             {
                 return ApiResponse<string>.Fail("Application has been assigned by another consultant.");
             }
 
-            // Send notification email to applicant
             var subject = "[Franchise] Hồ sơ của bạn đang được tư vấn";
             var body =
                 $"<p>Chào {application.FullName},</p>" +
@@ -88,10 +108,8 @@ namespace Franchise.Application.Services
             return ApiResponse<string>.Success("Application assigned successfully");
         }
 
-        // Task 1.7 — Consultant ghi log tư vấn & đặt lịch hẹn
         public async Task<ApiResponse<string>> CreateConsultationLogAsync(Guid applicationId, Guid consultantId, CreateConsultationLogRequest request)
         {
-            // Basic validate input
             if (string.IsNullOrWhiteSpace(request.ContactMethod))
             {
                 return ApiResponse<string>.Fail("ContactMethod is required");
@@ -137,17 +155,13 @@ namespace Franchise.Application.Services
             };
 
             await _applicationRepository.CreateConsultationLogAsync(log);
-
-            // Cập nhật application status -> AppointmentScheduled
             await _applicationRepository.UpdateApplicationStatusAsync(applicationId, ApplicationStatus.AppointmentScheduled);
 
             return ApiResponse<string>.Success("Consultation log created successfully");
         }
 
-        // Task 1.8 — Consultant nộp kết quả khảo sát địa điểm
         public async Task<ApiResponse<string>> CreateSiteInspectionAsync(Guid applicationId, Guid consultantId, CreateSiteInspectionRequest request)
         {
-            // Validate
             if (request.Area <= 0)
             {
                 return ApiResponse<string>.Fail("Area must be greater than 0");
@@ -209,13 +223,91 @@ namespace Franchise.Application.Services
             };
 
             await _applicationRepository.CreateSiteInspectionAsync(inspection);
-
-            // Update application status -> SurveySubmitted
             await _applicationRepository.UpdateApplicationStatusAsync(applicationId, ApplicationStatus.SurveySubmitted);
 
-            // TODO: Notify Admin (no notification module currently wired in this service)
-
             return ApiResponse<string>.Success("Site inspection submitted successfully");
+        }
+
+        public async Task<ApiResponse<string>> CreatePackageSelectionAsync(Guid applicationId, Guid consultantId, CreatePackageSelectionRequest request)
+        {
+            if (request.PackageId == Guid.Empty)
+            {
+                return ApiResponse<string>.Fail("PackageId is required");
+            }
+
+            if (request.ProposedRoyaltyRate < 5 || request.ProposedRoyaltyRate > 20)
+            {
+                return ApiResponse<string>.Fail("ProposedRoyaltyRate must be between 5 and 20");
+            }
+
+            if (request.ProposedDurationMonths <= 0)
+            {
+                return ApiResponse<string>.Fail("ProposedDurationMonths must be greater than 0");
+            }
+
+            var application = await _applicationRepository.GetApplicationByIdAsync(applicationId);
+            if (application == null)
+            {
+                return ApiResponse<string>.Fail("Application not found");
+            }
+
+            if (application.AssignedConsultantId != consultantId)
+            {
+                return ApiResponse<string>.Fail("Application does not belong to the current consultant");
+            }
+
+            if (application.Status != ApplicationStatus.SurveyApproved)
+            {
+                return ApiResponse<string>.Fail("Application is not in SurveyApproved status. Cannot select package.");
+            }
+
+            var package = await _applicationRepository.GetPackageByIdAsync(request.PackageId);
+            if (package == null)
+            {
+                return ApiResponse<string>.Fail("Package not found");
+            }
+
+            if (!package.IsActive)
+            {
+                return ApiResponse<string>.Fail("Package is not active");
+            }
+
+            var inspection = await _applicationRepository.GetSiteInspectionByApplicationIdAsync(applicationId);
+            if (inspection == null)
+            {
+                return ApiResponse<string>.Fail("SiteInspection not found for this application");
+            }
+
+            if (inspection.Area < package.MinArea)
+            {
+                return ApiResponse<string>.Fail($"Diện tích mặt bằng ({inspection.Area}) nhỏ hơn MinArea của gói ({package.MinArea}).");
+            }
+
+            var selection = new PackageSelection
+            {
+                Id = Guid.NewGuid(),
+                ApplicationId = applicationId,
+                PackageId = request.PackageId,
+                ProposedRoyaltyRate = request.ProposedRoyaltyRate,
+                ProposedDurationMonths = request.ProposedDurationMonths,
+                Notes = request.Notes?.Trim(),
+                SelectedBy = consultantId,
+                SelectedAt = DateTime.UtcNow,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            try
+            {
+                await _applicationRepository.CreatePackageSelectionAsync(selection);
+            }
+            catch
+            {
+                return ApiResponse<string>.Fail("PackageSelection already exists for this application");
+            }
+
+            await _applicationRepository.UpdateApplicationStatusAsync(applicationId, ApplicationStatus.PackageSelected);
+
+            return ApiResponse<string>.Success("Package selected successfully");
         }
     }
 }

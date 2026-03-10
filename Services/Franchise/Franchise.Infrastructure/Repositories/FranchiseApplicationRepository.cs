@@ -139,8 +139,6 @@ namespace Franchise.Infrastructure.Repositories
 
         public async Task<bool> TryAssignConsultantAsync(Guid applicationId, Guid consultantId, DateTime assignedAt)
         {
-            // Optimistic lock: only update when application is still in Submitted status
-            // and has not been assigned to any consultant yet.
             var affected = await _context.FranchiseApplications
                 .Where(x =>
                     x.Id == applicationId &&
@@ -183,6 +181,52 @@ namespace Franchise.Infrastructure.Repositories
         {
             await _context.SiteInspections.AddAsync(inspection);
             await _context.SaveChangesAsync();
+        }
+
+        public async Task<FranchisePackage?> GetPackageByIdAsync(Guid packageId)
+        {
+            return await _context.FranchisePackages
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == packageId);
+        }
+
+        public async Task CreatePackageSelectionAsync(PackageSelection selection)
+        {
+            await _context.PackageSelections.AddAsync(selection);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<PagedResult<FranchiseApplication>> GetApplicationsByConsultantIdAsync(Guid consultantId, ApplicationFilterDto filter)
+        {
+            var query = _context.FranchiseApplications
+                .AsNoTracking()
+                .Where(x => x.AssignedConsultantId == consultantId);
+
+            if (filter.Status.HasValue)
+                query = query.Where(x => x.Status == filter.Status.Value);
+
+            if (!string.IsNullOrWhiteSpace(filter.Region))
+                query = query.Where(x => x.PreferredRegion.Contains(filter.Region));
+
+            if (!string.IsNullOrWhiteSpace(filter.Search))
+                query = query.Where(x => x.Code.Contains(filter.Search) || x.FullName.Contains(filter.Search));
+
+            var totalCount = await query.CountAsync();
+
+            var items = await query
+                .OrderByDescending(x => x.AssignedAt)
+                .ThenByDescending(x => x.CreatedAt)
+                .Skip((filter.Page - 1) * filter.PageSize)
+                .Take(filter.PageSize)
+                .ToListAsync();
+
+            return new PagedResult<FranchiseApplication>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                Page = filter.Page,
+                PageSize = filter.PageSize
+            };
         }
     }
 }

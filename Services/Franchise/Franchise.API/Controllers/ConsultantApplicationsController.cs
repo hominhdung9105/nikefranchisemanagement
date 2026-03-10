@@ -1,11 +1,13 @@
 using Franchise.Application.Dtos;
 using Franchise.Application.Interface.Services;
+using Franchise.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace Franchise.API.Controllers
 {
+    [Authorize(Roles = "Consultant")]
     [Route("api/consultant/applications")]
     [ApiController]
     public class ConsultantApplicationsController : ControllerBase
@@ -43,15 +45,41 @@ namespace Franchise.API.Controllers
         }
 
         /// <summary>
+        /// Task 1.10 — Consultant xem danh sách hồ sơ của mình
+        /// </summary>
+        [HttpGet("mine")]
+        [Authorize(Roles = "Consultant")]
+        public async Task<IActionResult> GetMyApplications(
+            [FromQuery] ApplicationStatus? status,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20)
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!Guid.TryParse(userIdClaim, out var consultantId))
+            {
+                consultantId = Guid.Empty;
+            }
+
+            var filter = new ApplicationFilterDto
+            {
+                Status = status,
+                Page = page,
+                PageSize = pageSize
+            };
+
+            var result = await _consultantService.GetMyApplicationsAsync(consultantId, filter);
+            return Ok(result);
+        }
+
+        /// <summary>
         /// Task 1.6 — Consultant nhận hồ sơ từ pool
         /// </summary>
         [HttpPatch("{id}/assign")]
-        // [Authorize(Roles = "Consultant")] // TODO: Enable when JWT auth is configured
+        [Authorize(Roles = "Consultant")]
         public async Task<IActionResult> AssignApplication(Guid id)
         {
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-            // Until JWT auth is fully wired in Franchise service, fall back to Guid.Empty when claim is missing.
             if (!Guid.TryParse(userIdClaim, out var consultantId))
             {
                 consultantId = Guid.Empty;
@@ -65,7 +93,6 @@ namespace Franchise.API.Controllers
                     return NotFound(result);
                 }
 
-                // Any business rule violation (already assigned, wrong status, race condition) → 409 Conflict
                 return Conflict(result);
             }
 
@@ -76,7 +103,7 @@ namespace Franchise.API.Controllers
         /// Task 1.7 — Consultant ghi log tư vấn & đặt lịch hẹn
         /// </summary>
         [HttpPost("{id}/consultation-logs")]
-        // [Authorize(Roles = "Consultant")] // TODO: Enable when JWT auth is configured
+        [Authorize(Roles = "Consultant")]
         public async Task<IActionResult> CreateConsultationLog(Guid id, [FromBody] CreateConsultationLogRequest request)
         {
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -90,27 +117,27 @@ namespace Franchise.API.Controllers
             {
                 if (result.Message.Contains("not found", StringComparison.OrdinalIgnoreCase))
                 {
-                    return NotFound(result); // 404 Application not found
+                    return NotFound(result);
                 }
 
                 if (result.Message.Contains("does not belong", StringComparison.OrdinalIgnoreCase))
                 {
-                    return Forbid(); // 403 Application not belong to consultant
+                    return Forbid();
                 }
 
                 if (result.Message.Contains("future", StringComparison.OrdinalIgnoreCase))
                 {
-                    return BadRequest(result); // 400 appointmentDate in the past
+                    return BadRequest(result);
                 }
 
                 if (result.Message.Contains("Assigned status", StringComparison.OrdinalIgnoreCase))
                 {
-                    return Conflict(result); // 409 wrong status
+                    return Conflict(result);
                 }
 
                 if (result.Message.Contains("required", StringComparison.OrdinalIgnoreCase))
                 {
-                    return BadRequest(result); // 400 missing required fields
+                    return BadRequest(result);
                 }
 
                 return BadRequest(result);
@@ -123,7 +150,7 @@ namespace Franchise.API.Controllers
         /// Task 1.8 — Consultant nộp kết quả khảo sát địa điểm
         /// </summary>
         [HttpPost("{id}/site-inspection")]
-        // [Authorize(Roles = "Consultant")] // TODO: Enable when JWT auth is configured
+        [Authorize(Roles = "Consultant")]
         public async Task<IActionResult> CreateSiteInspection(Guid id, [FromBody] CreateSiteInspectionRequest request)
         {
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -155,6 +182,44 @@ namespace Franchise.API.Controllers
             }
 
             return CreatedAtAction(nameof(CreateSiteInspection), new { id }, result);
+        }
+
+        /// <summary>
+        /// Task 1.9 — Consultant chọn gói Franchise
+        /// </summary>
+        [HttpPost("{id}/package-selection")]
+        [Authorize(Roles = "Consultant")]
+        public async Task<IActionResult> CreatePackageSelection(Guid id, [FromBody] CreatePackageSelectionRequest request)
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!Guid.TryParse(userIdClaim, out var consultantId))
+            {
+                consultantId = Guid.Empty;
+            }
+
+            var result = await _consultantService.CreatePackageSelectionAsync(id, consultantId, request);
+            if (!result.Succeeded)
+            {
+                if (result.Message.Contains("not found", StringComparison.OrdinalIgnoreCase))
+                {
+                    return NotFound(result);
+                }
+
+                if (result.Message.Contains("does not belong", StringComparison.OrdinalIgnoreCase))
+                {
+                    return Forbid();
+                }
+
+                if (result.Message.Contains("SurveyApproved", StringComparison.OrdinalIgnoreCase) ||
+                    result.Message.Contains("already exists", StringComparison.OrdinalIgnoreCase))
+                {
+                    return Conflict(result);
+                }
+
+                return BadRequest(result);
+            }
+
+            return CreatedAtAction(nameof(CreatePackageSelection), new { id }, result);
         }
     }
 }

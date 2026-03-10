@@ -8,6 +8,9 @@ namespace Franchise.Application.Interface.Services
     {
         Task<ApiResponse<PagedResult<ApplicationPoolItemResponse>>> GetApplicationPoolAsync(ApplicationPoolFilterDto filter);
 
+        // Task 1.10 — Consultant xem danh sách hồ sơ của mình
+        Task<ApiResponse<PagedResult<ConsultantMyApplicationItemResponse>>> GetMyApplicationsAsync(Guid consultantId, ApplicationFilterDto filter);
+
         // Task 1.6 — Consultant nhận hồ sơ từ pool
         Task<ApiResponse<string>> AssignApplicationAsync(Guid applicationId, Guid consultantId);
 
@@ -16,5 +19,8 @@ namespace Franchise.Application.Interface.Services
 
         // Task 1.8 — Consultant nộp kết quả khảo sát địa điểm
         Task<ApiResponse<string>> CreateSiteInspectionAsync(Guid applicationId, Guid consultantId, CreateSiteInspectionRequest request);
+
+        // Task 1.9 — Consultant chọn gói Franchise
+        Task<ApiResponse<string>> CreatePackageSelectionAsync(Guid applicationId, Guid consultantId, CreatePackageSelectionRequest request);
     }
 }
