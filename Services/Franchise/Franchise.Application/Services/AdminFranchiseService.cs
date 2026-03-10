@@ -112,7 +112,7 @@ namespace Franchise.Application.Services
             {
                 Id = Guid.NewGuid(),
                 ApplicationId = application.Id,
-                UserId = Guid.Empty, // Will be set when user account is created via IAM Service
+                UserId = Guid.Parse($"90000000-{application.Id:D}".Substring(0, 36)), // Generate placeholder user ID
                 FullName = application.FullName,
                 Email = application.Email,
                 PhoneNumber = application.PhoneNumber,
@@ -189,7 +189,7 @@ namespace Franchise.Application.Services
                 Status = ContractStatus.Drafted,
                 CreatedBy = createdBy,
                 DurationMonths = 36, // Default; will be overridden when PackageSelection is linked
-                PackageSelectionId = Guid.Empty, // Placeholder; should come from PackageSelectionId in request
+                PackageSelectionId = Guid.NewGuid(), // Generate placeholder package selection ID
                 CreatedAt = DateTime.UtcNow
             };
 

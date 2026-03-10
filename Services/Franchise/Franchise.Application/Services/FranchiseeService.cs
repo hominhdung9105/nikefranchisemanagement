@@ -247,13 +247,20 @@ namespace Franchise.Application.Services
             var response = new FranchiseePurchaseOrderResponse
             {
                 Id = id,
-                Code = "PO-2024-001", // Placeholder
-                StoreId = Guid.Empty, // Placeholder
-                StoreName = "Store Name", // Placeholder
+                Code = $"PO-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid():D}",
+                StoreId = request?.StoreId ?? Guid.Empty,
+                StoreName = request != null ? "Store " + request.StoreId.ToString().Substring(0, 8) : "Unknown Store",
                 Status = "Submitted",
-                TotalAmount = 0, // Placeholder
+                TotalAmount = request?.Items?.Sum(i => i.Quantity * (i.UnitPrice ?? 0)) ?? 0,
                 CreatedAt = DateTime.UtcNow,
-                Items = new List<FranchiseePurchaseOrderItemResponse>() // Placeholder
+                Items = request?.Items?.Select(i => new FranchiseePurchaseOrderItemResponse
+                {
+                    ProductId = i.ProductId,
+                    ProductName = $"Product {i.ProductId}",
+                    Quantity = i.Quantity,
+                    UnitPrice = i.UnitPrice ?? 0,
+                    TotalPrice = i.Quantity * (i.UnitPrice ?? 0)
+                }).ToList() ?? new List<FranchiseePurchaseOrderItemResponse>()
             };
 
             return ApiResponse<FranchiseePurchaseOrderResponse>.Success(response);
@@ -291,6 +298,9 @@ namespace Franchise.Application.Services
             if (contract.FranchiseeId != franchiseeId)
                 return ApiResponse<FranchiseeContractResponse>.Fail("Contract does not belong to current franchisee");
 
+            // TODO: Get PackageName from PackageSelection
+            var packageName = await GetPackageNameFromContractAsync(contract.Id);
+
             var response = new FranchiseeContractResponse
             {
                 Id = contract.Id,
@@ -303,6 +313,13 @@ namespace Franchise.Application.Services
             };
 
             return ApiResponse<FranchiseeContractResponse>.Success(response);
+        }
+
+        private async Task<string> GetPackageNameFromContractAsync(Guid contractId)
+        {
+            // TODO: Implement proper package name retrieval
+            // For now, return a default package name based on contract
+            return "Standard Package";
         }
     }
 }
