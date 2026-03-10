@@ -18,6 +18,7 @@ namespace IAM.Infrastructure.Persistence
         {
             ("Admin", "System administrator with full access"),
             ("Franchisee", "Franchise owner with franchise management access"),
+            ("Consultant", "Franchise consultant handling application consultation workflow"),
             ("Manager", "Store manager with management privileges"),
             ("Staff", "Store staff with limited access"),
             ("Customer", "Regular customer user")
@@ -30,7 +31,8 @@ namespace IAM.Infrastructure.Persistence
             (Guid.Parse("00000000-0000-0000-0000-000000000002"), "Franchisee", "test_franchisee", "franchisee@test.local", "123456"),
             (Guid.Parse("00000000-0000-0000-0000-000000000003"), "Manager", "test_manager", "manager@test.local", "123456"),
             (Guid.Parse("00000000-0000-0000-0000-000000000004"), "Staff", "test_staff", "staff@test.local", "123456"),
-            (Guid.Parse("00000000-0000-0000-0000-000000000005"), "Customer", "test_customer", "customer@test.local", "123456")
+            (Guid.Parse("00000000-0000-0000-0000-000000000005"), "Customer", "test_customer", "customer@test.local", "123456"),
+            (Guid.Parse("00000000-0000-0000-0000-000000000006"), "Consultant", "test_consultant", "consultant@test.local", "123456")
         };
 
         public DataSeeder(IAMDbContext context)

@@ -1,10 +1,12 @@
-using Microsoft.EntityFrameworkCore;
-using Scalar.AspNetCore;
-using Franchise.Infrastructure.Persistence;
+using Franchise.API.Options;
+using Franchise.API.Services;
 using Franchise.Application.Interface.Repositories;
-using Franchise.Infrastructure.Repositories;
 using Franchise.Application.Interface.Services;
 using Franchise.Application.Services;
+using Franchise.Infrastructure.Persistence;
+using Franchise.Infrastructure.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,6 +22,43 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<FranchiseDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("FranchiseDatabase")));
 
+builder.Services.Configure<EmailSettings>(
+    builder.Configuration.GetSection("EmailSettings"));
+
+builder.Services.Configure<CloudinarySettings>(options =>
+{
+    builder.Configuration.GetSection("Cloudinary").Bind(options);
+
+    // Fallback from env vars if any value is missing in appsettings
+    options.CloudName = !string.IsNullOrWhiteSpace(options.CloudName)
+        ? options.CloudName
+        : Environment.GetEnvironmentVariable("Cloudinary__CloudName")
+            ?? Environment.GetEnvironmentVariable("CLOUDINARY_CLOUD_NAME")
+            ?? string.Empty;
+
+    options.ApiKey = !string.IsNullOrWhiteSpace(options.ApiKey)
+        ? options.ApiKey
+        : Environment.GetEnvironmentVariable("Cloudinary__ApiKey")
+            ?? Environment.GetEnvironmentVariable("CLOUDINARY_API_KEY")
+            ?? string.Empty;
+
+    options.ApiSecret = !string.IsNullOrWhiteSpace(options.ApiSecret)
+        ? options.ApiSecret
+        : Environment.GetEnvironmentVariable("Cloudinary__ApiSecret")
+            ?? Environment.GetEnvironmentVariable("CLOUDINARY_API_SECRET")
+            ?? string.Empty;
+
+    if (string.IsNullOrWhiteSpace(options.Folder))
+    {
+        options.Folder = "nike-franchise";
+    }
+
+    if (options.MaxFileSizeBytes <= 0)
+    {
+        options.MaxFileSizeBytes = 10 * 1024 * 1024;
+    }
+});
+
 // =========================
 // Repositories
 // =========================
@@ -34,6 +73,10 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 // Services
 // =========================
 builder.Services.AddScoped<IAdminFranchiseService, AdminFranchiseService>();
+builder.Services.AddScoped<IPublicFranchiseService, PublicFranchiseService>();
+builder.Services.AddScoped<IConsultantFranchiseService, ConsultantFranchiseService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<IImageStorageService, CloudinaryImageStorageService>();
 
 var app = builder.Build();
 
@@ -58,6 +101,7 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
 }
+
 app.UseCors("AllowAll");
 app.UseAuthorization();
 app.MapControllers();
