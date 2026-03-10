@@ -309,5 +309,79 @@ namespace Franchise.Application.Services
 
             return ApiResponse<string>.Success("Package selected successfully");
         }
+
+        // ────────────────────────────────────────────
+        // Trang 4 — Consultant Dashboard
+        // ────────────────────────────────────────────
+        public async Task<ApiResponse<ConsultantDashboardResponse>> GetDashboardStatsAsync(Guid consultantId)
+        {
+            var filter = new ApplicationFilterDto { Page = 1, PageSize = 100 };
+            var allApps = await _applicationRepository.GetApplicationsByConsultantIdAsync(consultantId, filter);
+
+            var totalApplications = allApps.TotalCount;
+            var successfulApplications = allApps.Items
+                .Count(x => x.Status == ApplicationStatus.Contracted);
+            var pendingAppointments = allApps.Items
+                .Count(x => x.Status == ApplicationStatus.AppointmentScheduled);
+
+            var workloadSummary = allApps.Items
+                .OrderByDescending(x => x.CreatedAt)
+                .Take(20)
+                .Select(x => new ConsultantWorkloadItem
+                {
+                    ApplicationId = x.Id,
+                    Code = x.Code,
+                    FullName = x.FullName,
+                    Status = x.Status.ToString(),
+                    Region = x.PreferredRegion,
+                    CreatedAt = x.CreatedAt
+                })
+                .ToList();
+
+            var response = new ConsultantDashboardResponse
+            {
+                TotalApplications = totalApplications,
+                SuccessfulApplications = successfulApplications,
+                PendingAppointments = pendingAppointments,
+                WorkloadSummary = workloadSummary
+            };
+
+            return ApiResponse<ConsultantDashboardResponse>.Success(response);
+        }
+
+        // ────────────────────────────────────────────
+        // Trang 6 — Chi tiết hồ sơ (Consultant view)
+        // ────────────────────────────────────────────
+        public async Task<ApiResponse<ApplicationDetailResponse>> GetApplicationDetailsAsync(Guid applicationId, Guid consultantId)
+        {
+            var application = await _applicationRepository.GetApplicationDetailsAsync(applicationId);
+            if (application == null)
+                return ApiResponse<ApplicationDetailResponse>.Fail("Application not found");
+
+            if (application.AssignedConsultantId != consultantId)
+                return ApiResponse<ApplicationDetailResponse>.Fail("Application does not belong to the current consultant");
+
+            var response = new ApplicationDetailResponse
+            {
+                Id = application.Id,
+                Code = application.Code,
+                FullName = application.FullName,
+                Email = application.Email,
+                PhoneNumber = application.PhoneNumber,
+                NationalId = application.NationalId,
+                Address = application.Address,
+                BusinessExperience = application.BusinessExperience,
+                ExpectedCapital = application.ExpectedCapital,
+                PreferredRegion = application.PreferredRegion,
+                Status = application.Status.ToString(),
+                ReviewedBy = application.ReviewedBy,
+                ReviewedAt = application.ReviewedAt,
+                RejectReason = application.RejectReason,
+                CreatedAt = application.CreatedAt,
+                UpdatedAt = application.UpdatedAt
+            };
+
+            return ApiResponse<ApplicationDetailResponse>.Success(response);
+        }
     }
 }

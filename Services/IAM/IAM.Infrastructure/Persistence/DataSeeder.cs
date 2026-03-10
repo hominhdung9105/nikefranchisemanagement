@@ -1,19 +1,17 @@
-﻿using IAM.Domain.Entities;
+using IAM.Domain.Entities;
 using IAM.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace IAM.Infrastructure.Persistence
 {
+    /// <summary>
+    /// DataSeeder: 6 roles + 60 users (10 per role = 6×10=60 users total)
+    /// </summary>
     public class DataSeeder
     {
         private readonly IAMDbContext _context;
 
-        // 🔒 SYSTEM ROLES - Fixed roles for the system (PERMANENT)
         private readonly (string Name, string Description)[] _systemRoles = new[]
         {
             ("Admin", "System administrator with full access"),
@@ -24,16 +22,51 @@ namespace IAM.Infrastructure.Persistence
             ("Customer", "Regular customer user")
         };
 
-        // 🧪 TEST ACCOUNTS - Sample data for development (RESET on each run)
-        private readonly (Guid Id, string Role, string Username, string Email, string Password)[] _testAccounts = new[]
+        // 1 Admin (fixed)
+        private static readonly Guid AdminId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+
+        // 10 Franchisees: 000000000011 → 000000000020
+        // 10 Consultants: 000000000021 → 000000000030
+        // 10 Managers:    000000000031 → 000000000040
+        // 10 Staff:       000000000041 → 000000000050
+        // 10 Customers:   000000000051 → 000000000060
+
+        private static readonly (Guid Id, string Role, string Username, string Email)[] _testAccounts;
+
+        static DataSeeder()
         {
-            (Guid.Parse("00000000-0000-0000-0000-000000000001"), "Admin", "test_admin", "admin@test.local", "123456"),
-            (Guid.Parse("00000000-0000-0000-0000-000000000002"), "Franchisee", "test_franchisee", "franchisee@test.local", "123456"),
-            (Guid.Parse("00000000-0000-0000-0000-000000000003"), "Manager", "test_manager", "manager@test.local", "123456"),
-            (Guid.Parse("00000000-0000-0000-0000-000000000004"), "Staff", "test_staff", "staff@test.local", "123456"),
-            (Guid.Parse("00000000-0000-0000-0000-000000000005"), "Customer", "test_customer", "customer@test.local", "123456"),
-            (Guid.Parse("00000000-0000-0000-0000-000000000006"), "Consultant", "test_consultant", "consultant@test.local", "123456")
-        };
+            var accounts = new List<(Guid, string, string, string)>
+            {
+                (Guid.Parse("00000000-0000-0000-0000-000000000001"), "Admin", "test_admin", "admin@test.local"),
+                (Guid.Parse("00000000-0000-0000-0000-000000000002"), "Franchisee", "test_franchisee", "franchisee@test.local"),
+                (Guid.Parse("00000000-0000-0000-0000-000000000003"), "Manager", "test_manager", "manager@test.local"),
+                (Guid.Parse("00000000-0000-0000-0000-000000000004"), "Staff", "test_staff", "staff@test.local"),
+                (Guid.Parse("00000000-0000-0000-0000-000000000005"), "Customer", "test_customer", "customer@test.local"),
+                (Guid.Parse("00000000-0000-0000-0000-000000000006"), "Consultant", "test_consultant", "consultant@test.local"),
+            };
+
+            // 10 Franchisees (IDs 11-20)
+            for (int i = 1; i <= 10; i++)
+                accounts.Add((Guid.Parse($"00000000-0000-0000-0000-{(10 + i):D12}"), "Franchisee", $"franchisee_{i:D2}", $"franchisee{i:D2}@nike.vn"));
+
+            // 10 Consultants (IDs 21-30)
+            for (int i = 1; i <= 10; i++)
+                accounts.Add((Guid.Parse($"00000000-0000-0000-0000-{(20 + i):D12}"), "Consultant", $"consultant_{i:D2}", $"consultant{i:D2}@nike.vn"));
+
+            // 10 Managers (IDs 31-40)
+            for (int i = 1; i <= 10; i++)
+                accounts.Add((Guid.Parse($"00000000-0000-0000-0000-{(30 + i):D12}"), "Manager", $"manager_{i:D2}", $"manager{i:D2}@nike.vn"));
+
+            // 10 Staff (IDs 41-50)
+            for (int i = 1; i <= 10; i++)
+                accounts.Add((Guid.Parse($"00000000-0000-0000-0000-{(40 + i):D12}"), "Staff", $"staff_{i:D2}", $"staff{i:D2}@nike.vn"));
+
+            // 10 Customers (IDs 51-60)
+            for (int i = 1; i <= 10; i++)
+                accounts.Add((Guid.Parse($"00000000-0000-0000-0000-{(50 + i):D12}"), "Customer", $"customer_{i:D2}", $"customer{i:D2}@gmail.com"));
+
+            _testAccounts = accounts.ToArray();
+        }
 
         public DataSeeder(IAMDbContext context)
         {
@@ -42,17 +75,10 @@ namespace IAM.Infrastructure.Persistence
 
         public async Task SeedAsync()
         {
-            // 1. ? Ensure System Roles exist (PERMANENT - never delete)
             var rolesMap = await EnsureSystemRolesAsync();
-
-            // 2. ? Reset and recreate test accounts (TEMPORARY - reset each run)
             await SeedTestAccountsAsync(rolesMap);
         }
 
-        /// <summary>
-        /// Ensures system roles exist in database. Creates only if not exists.
-        /// These roles are PERMANENT and should never be deleted.
-        /// </summary>
         private async Task<Dictionary<string, Guid>> EnsureSystemRolesAsync()
         {
             var rolesMap = new Dictionary<string, Guid>();
@@ -78,50 +104,38 @@ namespace IAM.Infrastructure.Persistence
             return rolesMap;
         }
 
-        /// <summary>
-        /// Seeds test accounts for development.
-        /// DELETES and RECREATES accounts on each run to ensure clean state.
-        /// </summary>
         private async Task SeedTestAccountsAsync(Dictionary<string, Guid> rolesMap)
         {
             var passwordHasher = new PasswordHasher<User>();
 
             foreach (var account in _testAccounts)
             {
-                // ? Clean up existing test user (by fixed GUID)
                 var existingUser = await _context.Users
                     .Include(u => u.UserRoles)
                     .FirstOrDefaultAsync(u => u.Id == account.Id);
 
                 if (existingUser != null)
                 {
-                    // Remove UserRoles first to avoid FK constraint issues
                     if (existingUser.UserRoles.Any())
-                    {
                         _context.UserRoles.RemoveRange(existingUser.UserRoles);
-                    }
                     _context.Users.Remove(existingUser);
                     await _context.SaveChangesAsync();
                 }
 
-                // ? Create fresh test user
                 var newUser = new User
                 {
-                    Id = account.Id,  // Use fixed GUID
+                    Id = account.Id,
                     Username = account.Username,
                     Email = account.Email,
                     Status = UserStatus.Active,
-                                        CreatedAt = DateTime.UtcNow,
+                    CreatedAt = DateTime.UtcNow,
                     FailedLoginAttempts = 0
                 };
 
-                newUser.PasswordHash = passwordHasher.HashPassword(newUser, account.Password);
+                newUser.PasswordHash = passwordHasher.HashPassword(newUser, "123456");
 
-                // Assign Role
                 if (rolesMap.TryGetValue(account.Role, out var roleId))
-                {
                     newUser.UserRoles.Add(new UserRole { UserId = newUser.Id, RoleId = roleId });
-                }
 
                 _context.Users.Add(newUser);
             }

@@ -76,6 +76,8 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IAdminFranchiseService, AdminFranchiseService>();
 builder.Services.AddScoped<IPublicFranchiseService, PublicFranchiseService>();
 builder.Services.AddScoped<IConsultantFranchiseService, ConsultantFranchiseService>();
+builder.Services.AddScoped<IFranchiseeService, FranchiseeService>();
+builder.Services.AddScoped<IOrderRoyaltyIntegrationService, OrderRoyaltyIntegrationService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IImageStorageService, CloudinaryImageStorageService>();
 builder.Services.AddScoped<IFranchisePackageService, FranchisePackageService>();

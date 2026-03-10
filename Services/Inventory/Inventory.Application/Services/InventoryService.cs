@@ -189,6 +189,179 @@ public class InventoryService : IInventoryService
         }
     }
 
+    public async Task<OperationResult> DeductStockAsync(Guid storeId, DeductStockRequest request, Guid userId)
+    {
+        if (request.Items == null || request.Items.Count == 0)
+            return Fail("Items cannot be empty", "INVALID_REQUEST");
+
+        if (request.Items.Any(i => i.Quantity <= 0))
+            return Fail("All item quantities must be greater than 0", "INVALID_REQUEST");
+
+        var store = await _unitOfWork.Stores.GetByIdAsync(storeId);
+        if (store == null)
+            return Fail("Store not found", "NOT_FOUND");
+
+        try
+        {
+            await _unitOfWork.BeginTransactionAsync();
+
+            foreach (var item in request.Items)
+            {
+                var inventory = await _unitOfWork.StoreInventories
+                    .GetByStoreAndProductVariantAsync(storeId, item.ProductVariantId);
+
+                if (inventory == null)
+                {
+                    await _unitOfWork.RollbackTransactionAsync();
+                    return Fail(
+                        $"Product variant {item.ProductVariantId} not found in store {storeId}",
+                        "INSUFFICIENT_STOCK");
+                }
+
+                if (item.RowVersion is { Length: > 0 } && !inventory.RowVersion.SequenceEqual(item.RowVersion))
+                {
+                    await _unitOfWork.RollbackTransactionAsync();
+                    return Fail(
+                        $"Stock version conflict for variant {item.ProductVariantId}. Please refresh and retry.",
+                        "VERSION_CONFLICT");
+                }
+
+                if (inventory.Quantity < item.Quantity)
+                {
+                    await _unitOfWork.RollbackTransactionAsync();
+                    return Fail(
+                        $"Insufficient stock for variant {item.ProductVariantId}. Available: {inventory.Quantity}, Requested: {item.Quantity}.",
+                        "INSUFFICIENT_STOCK");
+                }
+
+                inventory.Quantity -= item.Quantity;
+                inventory.UpdatedAt = DateTime.UtcNow;
+                await _unitOfWork.StoreInventories.UpdateAsync(inventory);
+
+                await _unitOfWork.InventoryTransactions.AddAsync(new InventoryTransaction
+                {
+                    StoreId = storeId,
+                    ProductVariantId = item.ProductVariantId,
+                    TransactionType = InventoryTransactionType.OUT,
+                    Quantity = item.Quantity,
+                    ReferenceType = "ORDER",
+                    CreatedBy = userId,
+                    Note = "Stock deducted by POS order"
+                });
+            }
+
+            await _unitOfWork.SaveChangesAsync();
+            await _unitOfWork.CommitTransactionAsync();
+
+            return new OperationResult
+            {
+                Success = true,
+                Message = "Stock deducted successfully"
+            };
+        }
+        catch (Exception ex)
+        {
+            await _unitOfWork.RollbackTransactionAsync();
+
+            if (string.Equals(ex.GetType().Name, "DbUpdateConcurrencyException", StringComparison.Ordinal))
+            {
+                return Fail("Stock version conflict detected. Please retry.", "VERSION_CONFLICT");
+            }
+
+            return Fail($"Failed to deduct stock: {ex.Message}", "INTERNAL_ERROR");
+        }
+    }
+
+    public async Task<OperationResult> AddStockAsync(Guid storeId, AddStockRequest request, Guid userId)
+    {
+        if (request.Items == null || request.Items.Count == 0)
+            return Fail("Items cannot be empty", "INVALID_REQUEST");
+
+        if (request.Items.Any(i => i.Quantity <= 0))
+            return Fail("All item quantities must be greater than 0", "INVALID_REQUEST");
+
+        var store = await _unitOfWork.Stores.GetByIdAsync(storeId);
+        if (store == null)
+            return Fail("Store not found", "NOT_FOUND");
+
+        var referenceType = string.IsNullOrWhiteSpace(request.ReferenceType)
+            ? "PURCHASE_ORDER"
+            : request.ReferenceType.Trim();
+
+        try
+        {
+            await _unitOfWork.BeginTransactionAsync();
+
+            foreach (var item in request.Items)
+            {
+                var inventory = await _unitOfWork.StoreInventories
+                    .GetByStoreAndProductVariantAsync(storeId, item.ProductVariantId);
+
+                if (inventory == null)
+                {
+                    inventory = new StoreInventory
+                    {
+                        StoreId = storeId,
+                        ProductVariantId = item.ProductVariantId,
+                        Quantity = item.Quantity,
+                        LowStockThreshold = 5,
+                        UpdatedAt = DateTime.UtcNow
+                    };
+
+                    await _unitOfWork.StoreInventories.AddAsync(inventory);
+                }
+                else
+                {
+                    inventory.Quantity += item.Quantity;
+                    inventory.UpdatedAt = DateTime.UtcNow;
+                    await _unitOfWork.StoreInventories.UpdateAsync(inventory);
+                }
+
+                await _unitOfWork.InventoryTransactions.AddAsync(new InventoryTransaction
+                {
+                    StoreId = storeId,
+                    ProductVariantId = item.ProductVariantId,
+                    TransactionType = InventoryTransactionType.IN,
+                    Quantity = item.Quantity,
+                    ReferenceType = referenceType,
+                    ReferenceId = request.ReferenceId,
+                    CreatedBy = userId,
+                    Note = "Stock added from inbound flow"
+                });
+            }
+
+            await _unitOfWork.SaveChangesAsync();
+            await _unitOfWork.CommitTransactionAsync();
+
+            return new OperationResult
+            {
+                Success = true,
+                Message = "Stock added successfully"
+            };
+        }
+        catch (Exception ex)
+        {
+            await _unitOfWork.RollbackTransactionAsync();
+            return Fail($"Failed to add stock: {ex.Message}", "INTERNAL_ERROR");
+        }
+    }
+
+    public async Task<IReadOnlyList<LowStockProductDto>> GetLowStockProductsAsync(Guid storeId)
+    {
+        var lowStockItems = await _unitOfWork.StoreInventories.GetLowStockInventoriesAsync(storeId);
+
+        return lowStockItems
+            .Select(i => new LowStockProductDto
+            {
+                ProductVariantId = i.ProductVariantId,
+                ProductName = $"Variant {i.ProductVariantId}",
+                SKU = string.Empty,
+                Quantity = i.Quantity,
+                LowStockThreshold = i.LowStockThreshold
+            })
+            .ToList();
+    }
+
     public async Task<CheckAvailabilityResponse> CheckAvailabilityAsync(CheckAvailabilityRequest request)
     {
         var inventory = await _unitOfWork.StoreInventories
@@ -232,5 +405,18 @@ public class InventoryService : IInventoryService
                 }).ToList()
             })
             .ToList();
+    }
+
+    private static OperationResult Fail(string message, string errorCode)
+    {
+        return new OperationResult
+        {
+            Success = false,
+            Message = message,
+            Data = new Dictionary<string, object>
+            {
+                ["errorCode"] = errorCode
+            }
+        };
     }
 }

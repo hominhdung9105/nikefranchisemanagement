@@ -49,6 +49,39 @@ namespace Inventory.API.Controllers
             return result.Success ? Ok(result) : BadRequest(result);
         }
 
+        [HttpPost("stores/{storeId:guid}/deduct-stock")]
+        public async Task<IActionResult> DeductStock(Guid storeId, [FromBody] DeductStockRequest request)
+        {
+            var userId = GetCurrentUserId();
+            var result = await _inventoryService.DeductStockAsync(storeId, request, userId);
+            if (result.Success)
+            {
+                return Ok(result);
+            }
+
+            return MapErrorResult(result);
+        }
+
+        [HttpPost("stores/{storeId:guid}/add-stock")]
+        public async Task<IActionResult> AddStock(Guid storeId, [FromBody] AddStockRequest request)
+        {
+            var userId = GetCurrentUserId();
+            var result = await _inventoryService.AddStockAsync(storeId, request, userId);
+            if (result.Success)
+            {
+                return Ok(result);
+            }
+
+            return MapErrorResult(result);
+        }
+
+        [HttpGet("stores/{storeId:guid}/low-stock")]
+        public async Task<IActionResult> GetLowStockProducts(Guid storeId)
+        {
+            var result = await _inventoryService.GetLowStockProductsAsync(storeId);
+            return Ok(result);
+        }
+
         [HttpPost("check-availability")]
         public async Task<IActionResult> CheckAvailability([FromBody] CheckAvailabilityRequest request)
         {
@@ -72,6 +105,21 @@ namespace Inventory.API.Controllers
                 return Guid.Empty;
 
             return Guid.TryParse(userIdClaim, out var userId) ? userId : Guid.Empty;
+        }
+
+        private IActionResult MapErrorResult(OperationResult result)
+        {
+            if (result.Data != null && result.Data.TryGetValue("errorCode", out var errorCodeObj))
+            {
+                var errorCode = errorCodeObj?.ToString();
+                if (string.Equals(errorCode, "VERSION_CONFLICT", StringComparison.OrdinalIgnoreCase))
+                    return Conflict(result);
+
+                if (string.Equals(errorCode, "NOT_FOUND", StringComparison.OrdinalIgnoreCase))
+                    return NotFound(result);
+            }
+
+            return BadRequest(result);
         }
     }
 }

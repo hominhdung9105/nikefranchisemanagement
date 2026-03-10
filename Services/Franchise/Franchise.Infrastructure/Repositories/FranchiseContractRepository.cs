@@ -46,7 +46,33 @@ namespace Franchise.Infrastructure.Repositories
         {
             return await _context.FranchiseContracts
                 .Include(x => x.Franchisee)
+                .Include(x => x.PackageSelection)
+                    .ThenInclude(x => x.Package)
                 .FirstOrDefaultAsync(x => x.Id == id);
+        }
+
+        public async Task<List<FranchiseContract>> GetContractsByFranchiseeIdAsync(Guid franchiseeId)
+        {
+            return await _context.FranchiseContracts
+                .AsNoTracking()
+                .Include(x => x.PackageSelection)
+                    .ThenInclude(x => x.Package)
+                .Where(x => x.FranchiseeId == franchiseeId)
+                .OrderByDescending(x => x.StartDate)
+                .ToListAsync();
+        }
+
+        public async Task<FranchiseContract?> GetActiveContractByFranchiseeIdAsync(Guid franchiseeId, DateTime atUtc)
+        {
+            return await _context.FranchiseContracts
+                .AsNoTracking()
+                .Where(x =>
+                    x.FranchiseeId == franchiseeId &&
+                    x.Status == ContractStatus.FullySigned &&
+                    x.StartDate <= atUtc &&
+                    x.EndDate >= atUtc)
+                .OrderByDescending(x => x.StartDate)
+                .FirstOrDefaultAsync();
         }
 
         public async Task UpdateContractSignedByFranchiseeAsync(Guid id, string signatureData)

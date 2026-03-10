@@ -84,10 +84,15 @@ namespace Order.Application.Services
                 RowVersion = i.RowVersion
             }).ToList();
 
-            var inventorySuccess = await _integrationService.DeductInventoryAndCreateTransactionAsync(storeId, inventoryUpdates);
-            if (!inventorySuccess)
+            var inventoryResult = await _integrationService.DeductInventoryAndCreateTransactionAsync(storeId, inventoryUpdates);
+            if (!inventoryResult.Success)
             {
-                throw new InvalidOperationException("Failed to deduplicate stock. Either insufficient stock or version conflict (Optimistic Lock). Please rescan items and try again.");
+                if (inventoryResult.IsVersionConflict)
+                {
+                    throw new InvalidOperationException(inventoryResult.Message);
+                }
+
+                throw new ArgumentException(inventoryResult.Message);
             }
 
             // 4. Save Order
@@ -110,6 +115,51 @@ namespace Order.Application.Services
                 TotalAmount = newOrder.TotalAmount,
                 RoyaltyFee = newOrder.RoyaltyFee,
                 NetRevenue = newOrder.NetRevenue
+            };
+        }
+
+        public async Task<OrderMetricsDto> GetStoreMetricsAsync(Guid storeId)
+        {
+            var orders = await _orderRepository.GetOrdersByStoreIdAsync(storeId);
+
+            var now = DateTime.UtcNow;
+            var todayStart = now.Date;
+            var weekStart = todayStart.AddDays(-((int)todayStart.DayOfWeek + 6) % 7);
+            var monthStart = new DateTime(now.Year, now.Month, 1);
+
+            var revenueToday = orders
+                .Where(o => o.CreatedAt >= todayStart)
+                .Sum(o => o.TotalAmount);
+
+            var revenueThisWeek = orders
+                .Where(o => o.CreatedAt >= weekStart)
+                .Sum(o => o.TotalAmount);
+
+            var revenueThisMonth = orders
+                .Where(o => o.CreatedAt >= monthStart)
+                .Sum(o => o.TotalAmount);
+
+            var totalOrdersToday = orders.Count(o => o.CreatedAt >= todayStart);
+
+            var recentOrders = orders
+                .OrderByDescending(o => o.CreatedAt)
+                .Take(20)
+                .Select(o => new RecentOrderDto
+                {
+                    OrderId = o.Id,
+                    OrderCode = o.Code,
+                    TotalAmount = o.TotalAmount,
+                    CreatedAt = o.CreatedAt
+                })
+                .ToList();
+
+            return new OrderMetricsDto
+            {
+                RevenueToday = revenueToday,
+                RevenueThisWeek = revenueThisWeek,
+                RevenueThisMonth = revenueThisMonth,
+                TotalOrdersToday = totalOrdersToday,
+                RecentOrders = recentOrders
             };
         }
     }

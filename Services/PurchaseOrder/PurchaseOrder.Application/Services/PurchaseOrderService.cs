@@ -44,6 +44,30 @@ namespace PurchaseOrder.Application.Services
             };
         }
 
+        public async Task<List<PendingDeliveryPODto>> GetPendingShippedByStoreAsync(Guid storeId)
+        {
+            var result = await _repository.GetPurchaseOrdersAsync(
+                null,
+                storeId,
+                PurchaseOrderStatus.Shipped,
+                null,
+                null,
+                1,
+                500);
+
+            return result.Items
+                .OrderByDescending(x => x.ShippedAt)
+                .Select(x => new PendingDeliveryPODto
+                {
+                    PurchaseOrderId = x.Id,
+                    Code = x.Code,
+                    Status = x.Status.ToString(),
+                    TotalAmount = x.TotalAmount,
+                    ShippedAt = x.ShippedAt
+                })
+                .ToList();
+        }
+
         public async Task<bool> RejectPurchaseOrderAsync(Guid id, RejectPurchaseOrderDto request)
         {
             if (string.IsNullOrWhiteSpace(request.RejectReason))

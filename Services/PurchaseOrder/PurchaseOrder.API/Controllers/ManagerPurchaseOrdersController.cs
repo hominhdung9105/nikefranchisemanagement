@@ -17,6 +17,16 @@ namespace PurchaseOrder.API.Controllers
             _purchaseOrderService = purchaseOrderService;
         }
 
+        /// <summary>
+        /// Trang 18, 19 — Manager: Xem danh sách PO đang chờ nhận hàng
+        /// </summary>
+        [HttpGet]
+        public async Task<IActionResult> GetPurchaseOrders([FromQuery] AdminPOFilter filter)
+        {
+            var result = await _purchaseOrderService.GetPurchaseOrdersAsync(filter);
+            return Ok(result);
+        }
+
         [HttpPatch("{id}/deliver")]
         public async Task<IActionResult> DeliverPurchaseOrder(Guid id, [FromBody] DeliverPurchaseOrderDto request)
         {

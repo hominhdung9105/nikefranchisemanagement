@@ -1,4 +1,4 @@
-﻿using Franchise.Application.Dtos;
+using Franchise.Application.Dtos;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Domain.Entities;
 using Franchise.Domain.Enums;
@@ -227,6 +227,17 @@ namespace Franchise.Infrastructure.Repositories
                 Page = filter.Page,
                 PageSize = filter.PageSize
             };
+        }
+
+        public async Task<FranchiseApplication?> GetApplicationDetailsAsync(Guid applicationId)
+        {
+            return await _context.FranchiseApplications
+                .AsNoTracking()
+                .Include(x => x.ConsultationLogs)
+                .Include(x => x.SiteInspection)
+                .Include(x => x.PackageSelection)
+                    .ThenInclude(ps => ps != null ? ps.Package : null)
+                .FirstOrDefaultAsync(x => x.Id == applicationId);
         }
     }
 }

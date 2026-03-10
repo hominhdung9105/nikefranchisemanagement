@@ -5,6 +5,7 @@ namespace PurchaseOrder.Application.Interface.Services
     public interface IPurchaseOrderService
     {
         Task<PagedResult<PurchaseOrderDto>> GetPurchaseOrdersAsync(AdminPOFilter filter);
+        Task<List<PendingDeliveryPODto>> GetPendingShippedByStoreAsync(Guid storeId);
         Task<bool> RejectPurchaseOrderAsync(Guid id, RejectPurchaseOrderDto request);
         Task<bool> ShipPurchaseOrderAsync(Guid id);
         

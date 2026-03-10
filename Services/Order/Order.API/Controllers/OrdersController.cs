@@ -17,6 +17,13 @@ namespace Order.API.Controllers
             _orderService = orderService;
         }
 
+        [HttpGet("metrics/{storeId:guid}")]
+        public async Task<IActionResult> GetStoreMetrics(Guid storeId)
+        {
+            var result = await _orderService.GetStoreMetricsAsync(storeId);
+            return Ok(result);
+        }
+
         [HttpPost]
         public async Task<IActionResult> CreateOrder([FromBody] CreateOrderDto request)
         {

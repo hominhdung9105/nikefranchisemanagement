@@ -26,5 +26,11 @@ namespace Franchise.Infrastructure.Repositories
                 .Where(x => x.FranchiseeId == franchiseeId && x.Period == period)
                 .SumAsync(x => x.RoyaltyAmount);
         }
+
+        public async Task CreateRoyaltyTransactionAsync(Domain.Entities.RoyaltyTransaction transaction)
+        {
+            await _context.RoyaltyTransactions.AddAsync(transaction);
+            await _context.SaveChangesAsync();
+        }
     }
 }

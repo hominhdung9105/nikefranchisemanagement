@@ -1,4 +1,4 @@
-﻿using Franchise.Application.Dtos;
+using Franchise.Application.Dtos;
 using Franchise.Domain.Entities;
 using Franchise.Domain.Enums;
 using Shared.Common.Dtos;
@@ -28,5 +28,8 @@ namespace Franchise.Application.Interface.Repositories
         Task<FranchisePackage?> GetPackageByIdAsync(Guid packageId);
         Task CreatePackageSelectionAsync(PackageSelection selection);
         Task<PagedResult<FranchiseApplication>> GetApplicationsByConsultantIdAsync(Guid consultantId, ApplicationFilterDto filter);
+
+        // Trang 6 — Chi tiết hồ sơ bao gồm ConsultationLogs, SiteInspection, PackageSelection
+        Task<FranchiseApplication?> GetApplicationDetailsAsync(Guid applicationId);
     }
 }

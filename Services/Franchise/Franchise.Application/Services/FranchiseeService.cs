@@ -264,11 +264,22 @@ namespace Franchise.Application.Services
         // ────────────────────────────────────────────
         public async Task<ApiResponse<List<FranchiseeContractResponse>>> GetContractsAsync(Guid franchiseeId)
         {
-            // TODO: Implement repository method to get contracts by franchiseeId, sorted by StartDate DESC
-            // Need to join with PackageSelection to get PackageName
-            var contracts = new List<FranchiseeContractResponse>(); // Placeholder
+            var contracts = await _contractRepo.GetContractsByFranchiseeIdAsync(franchiseeId);
 
-            return ApiResponse<List<FranchiseeContractResponse>>.Success(contracts);
+            var response = contracts
+                .Select(contract => new FranchiseeContractResponse
+                {
+                    Id = contract.Id,
+                    Code = contract.Code,
+                    PackageName = contract.PackageSelection?.Package?.Name ?? string.Empty,
+                    RoyaltyRate = contract.RoyaltyRate,
+                    StartDate = contract.StartDate,
+                    EndDate = contract.EndDate,
+                    Status = contract.Status.ToString()
+                })
+                .ToList();
+
+            return ApiResponse<List<FranchiseeContractResponse>>.Success(response);
         }
 
         public async Task<ApiResponse<FranchiseeContractResponse>> GetContractByIdAsync(Guid id, Guid franchiseeId)
@@ -280,14 +291,11 @@ namespace Franchise.Application.Services
             if (contract.FranchiseeId != franchiseeId)
                 return ApiResponse<FranchiseeContractResponse>.Fail("Contract does not belong to current franchisee");
 
-            // TODO: Get PackageName from PackageSelection
-            var packageName = "Package Name"; // Placeholder
-
             var response = new FranchiseeContractResponse
             {
                 Id = contract.Id,
                 Code = contract.Code,
-                PackageName = packageName,
+                PackageName = contract.PackageSelection?.Package?.Name ?? string.Empty,
                 RoyaltyRate = contract.RoyaltyRate,
                 StartDate = contract.StartDate,
                 EndDate = contract.EndDate,

@@ -3,9 +3,16 @@ namespace Order.Application.Interface.Services
     public interface IOrderIntegrationService
     {
         Task<decimal> GetActiveFranchiseeRoyaltyRateAsync(Guid franchiseeId);
-        Task<bool> DeductInventoryAndCreateTransactionAsync(Guid storeId, List<InventoryDeductItem> items);
+        Task<InventoryDeductionResult> DeductInventoryAndCreateTransactionAsync(Guid storeId, List<InventoryDeductItem> items);
         Task<bool> SubmitRoyaltyTransactionAsync(Guid franchiseeId, Guid orderId, decimal royaltyFee, string period);
         Task<ProductSnapshot?> GetProductSnapshotAsync(Guid productVariantId);
+    }
+
+    public class InventoryDeductionResult
+    {
+        public bool Success { get; set; }
+        public bool IsVersionConflict { get; set; }
+        public string Message { get; set; } = string.Empty;
     }
 
     public class InventoryDeductItem

@@ -22,5 +22,11 @@ namespace Franchise.Application.Interface.Services
 
         // Task 1.9 — Consultant chọn gói Franchise
         Task<ApiResponse<string>> CreatePackageSelectionAsync(Guid applicationId, Guid consultantId, CreatePackageSelectionRequest request);
+
+        // Trang 4 — Consultant Dashboard: Thống kê workload
+        Task<ApiResponse<ConsultantDashboardResponse>> GetDashboardStatsAsync(Guid consultantId);
+
+        // Trang 6 — Chi tiết hồ sơ (Consultant view)
+        Task<ApiResponse<ApplicationDetailResponse>> GetApplicationDetailsAsync(Guid applicationId, Guid consultantId);
     }
 }
