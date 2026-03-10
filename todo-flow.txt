@@ -1,0 +1,45 @@
+câu hỏi:
++ khi nó đã là franchisee của gì gì rồi thì nó có cần phải đk franchisee lại nếu muốn mở thêm 1 cửa hàng nhượng quyền khác nữa không hay phải làm sao?? (hiện tại đang chỉ cho mỗi người - mỗi email/sdt nộp 1 application nên bỏ cái này đi)
++ /api/consultant/applications/mine và /api/consultant/dashboard khác nhau như thế nào ??
+/api/franchise/applications
+- field preferredRegion nên validate chỉ cho nhập 4 hướng đông tây nam bắc(miền nào bắc trung nam?) -> khác trả lỗi
+
+/api/consultant/applications/mine 
+- nên trả về cả id của application
+
+/api/consultant/applications/09fe0cf2-7da2-4949-8495-3efa0f1f3cf2/consultation-logs
+- contactMethod nên validate chỉ cho nhập đúng theo các method được định nghĩa sẵn -> khác trả lỗi
+- nextAction ở FE nên cho nhập "Tiếp tục tư vấn bước tiếp theo" và "other(cho nhập vào)"??không rõ lắm cần xác định lại
+
+/api/consultant/applications/09fe0cf2-7da2-4949-8495-3efa0f1f3cf2/site-inspection
+- inspectionDate set theo ngày hiện tại
+- isOwnedByApplicant = true thì khoá monthlyRent không cho nhập
+- frontWidth không rõ là gì???
+- không thông báo mail gửi về cho khách
+- Nên thêm edit applications trong 1 khoảng thời gian(24h) kể từ lúc gửi mail thông báo khách
+
+/api/admin/site-inspections?status=&region=&page=1
+- filter status đang lấy theo cái gì show ra cái gì đang k rõ, nên coi lại trong repo(dường như đang lấy theo Pending còn các status khác k lấy)
+
+/api/admin/site-inspections/cb72ec87-e172-49a7-8b48-872268c0c7e0/reject||approve
+- reviewedBy đang truyền sai người reject//approve
+- reject, approve chưa thông báo mail về người dùng
+- khi reject chưa lưu lý do reject vào database
+
+/api/consultant/applications/80b27c0c-7f7b-4fb5-83e9-61262105e46d/package-selection
+- khi get về sẽ fill những thông tin chọn khỏi nhập chọn.
+
+
+/api/admin/franchise/contracts
+- đang tạo hợp đồng bằng franchiseeId( tạo tài khoản franchisee status unactive) mà theo flow hiện tại là khi ký mới tạo tk;
+nghĩa là chưa có tạo tài khoản unactive khi được admin approve(trong bảng franchisee)
+-Giả định đã có tài khoản với status = 0 (chưa active) -> lỗi tài khoản chưa active -> vậy thì khi được approve phải tạo và active tài khoản??(trong bảng franchisee)
+
+
+review By đang  show lỗi 
+admin approve có adminreview null? sai với requset gửi lên
+chưa test khi reject
+Get my application phải trả thêm applicationID
+admin tạo contract phải là applicationID chứ k phải franchiseeID
+RoyaltyRate phải auto fill
+Chưa có tạo fracnhisee status unactive

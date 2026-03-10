@@ -12,8 +12,8 @@ using Product.Infrastructure.Persistence;
 namespace Product.Infrastructure.Migrations
 {
     [DbContext(typeof(ProductDbContext))]
-    [Migration("20260305110839_InitialCreate")]
-    partial class InitialCreate
+    [Migration("20260310074940_Init")]
+    partial class Init
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

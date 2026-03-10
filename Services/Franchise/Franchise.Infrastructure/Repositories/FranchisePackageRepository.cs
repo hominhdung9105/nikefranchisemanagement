@@ -21,5 +21,11 @@ namespace Franchise.Infrastructure.Repositories
                 .OrderBy(p => p.MinCapital)
                 .ToListAsync();
         }
+
+        public async Task<FranchisePackage?> GetPackageByIdAsync(Guid packageId)
+        {
+            return await _context.FranchisePackages
+                .FirstOrDefaultAsync(p => p.Id == packageId);
+        }
     }
 }

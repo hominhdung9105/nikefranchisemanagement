@@ -72,5 +72,31 @@ namespace Inventory.Infrastructure.Repositories
             return await _context.Stores
                 .AnyAsync(s => s.ContractId == contractId);
         }
+
+        public async Task<IReadOnlyList<Store>> GetByFranchiseeIdAsync(Guid franchiseeId)
+        {
+            return await _context.Stores
+                .Where(s => s.FranchiseeId == franchiseeId)
+                .OrderBy(s => s.Name)
+                .ToListAsync();
+        }
+
+        public async Task<int> CountOperationalByFranchiseeAsync(Guid franchiseeId)
+        {
+            return await _context.Stores
+                .CountAsync(s => s.FranchiseeId == franchiseeId && s.Status == StoreStatus.Operational);
+        }
+
+        public async Task<bool> ValidateStoreOwnershipAsync(Guid storeId, Guid franchiseeId)
+        {
+            return await _context.Stores
+                .AnyAsync(s => s.Id == storeId && s.FranchiseeId == franchiseeId);
+        }
+
+        public async Task<Store?> GetStoreWithStatusAsync(Guid storeId)
+        {
+            return await _context.Stores
+                .FirstOrDefaultAsync(s => s.Id == storeId);
+        }
     }
 }

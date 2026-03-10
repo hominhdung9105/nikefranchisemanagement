@@ -24,6 +24,27 @@ namespace Order.API.Controllers
             return Ok(result);
         }
 
+        [HttpGet("franchisee/{franchiseeId:guid}/revenue")]
+        public async Task<IActionResult> GetFranchiseeRevenue(Guid franchiseeId, [FromQuery] string period)
+        {
+            try
+            {
+                var result = await _orderService.GetFranchiseeRevenueAsync(franchiseeId, period);
+                return Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpGet("franchisee/{franchiseeId:guid}/revenue/monthly")]
+        public async Task<IActionResult> GetFranchiseeMonthlyRevenue(Guid franchiseeId, [FromQuery] int monthsBack = 6)
+        {
+            var result = await _orderService.GetFranchiseeMonthlyRevenueAsync(franchiseeId, monthsBack);
+            return Ok(result);
+        }
+
         [HttpPost]
         public async Task<IActionResult> CreateOrder([FromBody] CreateOrderDto request)
         {

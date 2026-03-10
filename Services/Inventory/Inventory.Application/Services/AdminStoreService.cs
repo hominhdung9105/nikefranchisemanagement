@@ -146,5 +146,57 @@ namespace Inventory.Application.Services
 
             return OperationResult<string>.Ok($"Store status updated: {fromStatus} → {request.ToStatus}");
         }
+
+        // ────────────────────────────────────────────────────────────────
+        // Get stores by franchisee ID
+        // ────────────────────────────────────────────────────────────────
+        public async Task<OperationResult<List<StoreResponse>>> GetStoresByFranchiseeAsync(Guid franchiseeId)
+        {
+            var stores = await _storeRepo.GetByFranchiseeIdAsync(franchiseeId);
+
+            var response = stores.Select(store => new StoreResponse
+            {
+                Id = store.Id,
+                FranchiseeId = store.FranchiseeId,
+                ContractId = store.ContractId,
+                Name = store.Name,
+                AddressLine = store.AddressLine,
+                City = store.City,
+                Region = store.Region,
+                Area = store.Area,
+                Phone = store.Phone,
+                Email = store.Email,
+                Status = store.Status.ToString(),
+                CreatedAt = store.CreatedAt
+            }).ToList();
+
+            return OperationResult<List<StoreResponse>>.Ok(response);
+        }
+
+        // ────────────────────────────────────────────────────────────────
+        // Count operational stores for a franchisee
+        // ────────────────────────────────────────────────────────────────
+        public async Task<OperationResult<StoreCountResponse>> CountOperationalStoresByFranchiseeAsync(Guid franchiseeId)
+        {
+            var count = await _storeRepo.CountOperationalByFranchiseeAsync(franchiseeId);
+
+            return OperationResult<StoreCountResponse>.Ok(new StoreCountResponse { Count = count });
+        }
+
+        // ────────────────────────────────────────────────────────────────
+        // Validate store ownership by franchisee
+        // ────────────────────────────────────────────────────────────────
+        public async Task<OperationResult<StoreValidationResponse>> ValidateStoreOwnershipAsync(Guid storeId, Guid franchiseeId)
+        {
+            var isValid = await _storeRepo.ValidateStoreOwnershipAsync(storeId, franchiseeId);
+
+            var response = new StoreValidationResponse
+            {
+                IsValid = isValid,
+                Message = isValid ? "Store belongs to franchisee" : "Store does not belong to franchisee"
+            };
+
+            return OperationResult<StoreValidationResponse>.Ok(response);
+        }
     }
 }

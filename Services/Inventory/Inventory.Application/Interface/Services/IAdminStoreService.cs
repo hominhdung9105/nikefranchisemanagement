@@ -9,5 +9,14 @@ namespace Inventory.Application.Interface.Services
 
         /// <summary>Task 2.8 — Cập nhật giai đoạn Store (Construction → Finishing → … → Operational)</summary>
         Task<OperationResult<string>> UpdateStoreStatusAsync(Guid storeId, UpdateStoreStatusRequest request, Guid adminUserId);
+
+        /// <summary>Get stores by franchisee ID</summary>
+        Task<OperationResult<List<StoreResponse>>> GetStoresByFranchiseeAsync(Guid franchiseeId);
+
+        /// <summary>Count operational stores for a franchisee</summary>
+        Task<OperationResult<StoreCountResponse>> CountOperationalStoresByFranchiseeAsync(Guid franchiseeId);
+
+        /// <summary>Validate store ownership by franchisee</summary>
+        Task<OperationResult<StoreValidationResponse>> ValidateStoreOwnershipAsync(Guid storeId, Guid franchiseeId);
     }
 }

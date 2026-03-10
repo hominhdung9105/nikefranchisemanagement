@@ -1,11 +1,14 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Scalar.AspNetCore;
-using PurchaseOrder.Infrastructure.Persistence;
+using Microsoft.IdentityModel.Tokens;
 using PurchaseOrder.Application.Interface.Repositories;
-using PurchaseOrder.Infrastructure.Repositories;
 using PurchaseOrder.Application.Interface.Services;
 using PurchaseOrder.Application.Services;
+using PurchaseOrder.Infrastructure.Persistence;
+using PurchaseOrder.Infrastructure.Repositories;
 using PurchaseOrder.Infrastructure.Services;
+using Scalar.AspNetCore;
+using System.Security.Cryptography;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +17,46 @@ builder.Services.AddCors(options =>
     options.AddPolicy("AllowAll", policy =>
         policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
 });
+// ================= JWT Authentication =================
+
+var jwtSection = builder.Configuration.GetSection("JwtConfig");
+
+var publicKeyPath = jwtSection["PublicKeyPath"];
+
+if (string.IsNullOrEmpty(publicKeyPath))
+{
+    throw new Exception("Jwt:PublicKeyPath is not configured.");
+}
+
+if (!File.Exists(publicKeyPath))
+{
+    throw new Exception($"Public key not found at: {publicKeyPath}");
+}
+
+var publicKeyPem = File.ReadAllText(publicKeyPath);
+var rsa = RSA.Create();
+rsa.ImportFromPem(publicKeyPem);
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        ValidIssuer = jwtSection["Issuer"],
+        ValidAudience = jwtSection["Audience"],
+        IssuerSigningKey = new RsaSecurityKey(rsa)
+    };
+});
+
+builder.Services.AddAuthorization();
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();

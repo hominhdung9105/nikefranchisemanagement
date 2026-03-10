@@ -106,5 +106,34 @@ namespace IAM.Application.Services
             user.UpdatedAt = DateTime.UtcNow;
             await _unitOfWork.SaveChangesAsync();
         }
+
+        public async Task<IReadOnlyList<StaffUserResponseDto>> GetStaffByStoresAsync(List<Guid> storeIds, string? role = null)
+        {
+            var users = await _unitOfWork.Auth.GetAllUsersAsync();
+
+            var staffUsers = users
+                .Where(u => u.StaffProfile != null && storeIds.Contains(u.StaffProfile.StoreId))
+                .ToList();
+
+            // Filter by role if specified
+            if (!string.IsNullOrWhiteSpace(role))
+            {
+                staffUsers = staffUsers
+                    .Where(u => u.UserRoles.Any(ur => ur.Role.Name.Equals(role, StringComparison.OrdinalIgnoreCase)))
+                    .ToList();
+            }
+
+            return staffUsers.Select(u => new StaffUserResponseDto
+            {
+                UserId = u.Id,
+                Username = u.Username,
+                Email = u.Email,
+                Status = u.Status.ToString(),
+                StoreId = u.StaffProfile!.StoreId,
+                Position = u.StaffProfile.Position.ToString(),
+                Roles = u.UserRoles.Select(ur => ur.Role.Name).ToList(),
+                CreatedAt = u.CreatedAt
+            }).ToList();
+        }
     }
 }

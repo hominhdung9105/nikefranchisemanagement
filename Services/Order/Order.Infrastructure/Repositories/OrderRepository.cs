@@ -78,5 +78,29 @@ namespace Order.Infrastructure.Repositories
         {
             return await _context.Orders.AnyAsync(o => o.Code == code);
         }
+
+        public async Task<decimal> GetFranchiseeRevenueAsync(Guid franchiseeId, DateTime startDate, DateTime endDate)
+        {
+            return await _context.Orders
+                .Where(o => o.FranchiseeId == franchiseeId 
+                    && o.CreatedAt >= startDate 
+                    && o.CreatedAt < endDate)
+                .SumAsync(o => o.TotalAmount);
+        }
+
+        public async Task<Dictionary<string, decimal>> GetMonthlyRevenueBreakdownAsync(Guid franchiseeId, int monthsBack)
+        {
+            var startDate = DateTime.UtcNow.AddMonths(-monthsBack);
+            var orders = await _context.Orders
+                .Where(o => o.FranchiseeId == franchiseeId && o.CreatedAt >= startDate)
+                .ToListAsync();
+
+            return orders
+                .GroupBy(o => o.CreatedAt.ToString("yyyy-MM"))
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Sum(o => o.TotalAmount)
+                );
+        }
     }
 }

@@ -162,5 +162,47 @@ namespace Order.Application.Services
                 RecentOrders = recentOrders
             };
         }
+
+        public async Task<FranchiseeRevenueDto> GetFranchiseeRevenueAsync(Guid franchiseeId, string period)
+        {
+            // Parse period format: "yyyy-MM"
+            var parts = period.Split('-');
+            if (parts.Length != 2 || !int.TryParse(parts[0], out int year) || !int.TryParse(parts[1], out int month))
+            {
+                throw new ArgumentException("Invalid period format. Expected yyyy-MM");
+            }
+
+            var startDate = new DateTime(year, month, 1);
+            var endDate = startDate.AddMonths(1);
+
+            var totalRevenue = await _orderRepository.GetFranchiseeRevenueAsync(franchiseeId, startDate, endDate);
+
+            return new FranchiseeRevenueDto
+            {
+                TotalRevenue = totalRevenue,
+                Period = period
+            };
+        }
+
+        public async Task<FranchiseeRevenueBreakdownDto> GetFranchiseeMonthlyRevenueAsync(Guid franchiseeId, int monthsBack = 6)
+        {
+            var breakdown = await _orderRepository.GetMonthlyRevenueBreakdownAsync(franchiseeId, monthsBack);
+
+            var monthlyRevenues = new List<MonthlyRevenueDto>();
+            for (int i = monthsBack - 1; i >= 0; i--)
+            {
+                var month = DateTime.UtcNow.AddMonths(-i).ToString("yyyy-MM");
+                monthlyRevenues.Add(new MonthlyRevenueDto
+                {
+                    Month = month,
+                    Revenue = breakdown.GetValueOrDefault(month, 0)
+                });
+            }
+
+            return new FranchiseeRevenueBreakdownDto
+            {
+                MonthlyRevenues = monthlyRevenues
+            };
+        }
     }
 }

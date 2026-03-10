@@ -12,8 +12,8 @@ using PurchaseOrder.Infrastructure.Persistence;
 namespace PurchaseOrder.Infrastructure.Migrations
 {
     [DbContext(typeof(PurchaseOrderDbContext))]
-    [Migration("20260305102504_InitDb")]
-    partial class InitDb
+    [Migration("20260310075029_Init")]
+    partial class Init
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

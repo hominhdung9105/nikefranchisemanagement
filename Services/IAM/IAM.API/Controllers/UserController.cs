@@ -1,4 +1,5 @@
 ﻿using IAM.Application.Dtos.RoleDtos;
+using IAM.Application.Dtos.UserDtos;
 using IAM.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -51,6 +52,18 @@ namespace IAM.API.Controllers
         {
             await _userService.AssignRolesAsync(id, request);
             return Ok();
+        }
+
+        [HttpPost("staff/by-stores")]
+        public async Task<IActionResult> GetStaffByStores([FromBody] StaffUserRequestDto request)
+        {
+            if (request.StoreIds == null || !request.StoreIds.Any())
+            {
+                return BadRequest(new { message = "StoreIds cannot be empty" });
+            }
+
+            var staff = await _userService.GetStaffByStoresAsync(request.StoreIds, request.Role);
+            return Ok(staff);
         }
     }
 }

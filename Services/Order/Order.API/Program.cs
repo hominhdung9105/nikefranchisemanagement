@@ -3,9 +3,7 @@ using Scalar.AspNetCore;
 using Order.Infrastructure.Persistence;
 using Order.Application.Interface.Repositories;
 using Order.Application.Interface.Services;
-using Order.Application.Interface.Repositories;
 using Order.Infrastructure.Repositories;
-using Order.Application.Interface.Services;
 using Order.Application.Services;
 using Order.Infrastructure.Services;
 

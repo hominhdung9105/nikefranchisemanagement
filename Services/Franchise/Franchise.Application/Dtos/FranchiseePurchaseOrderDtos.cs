@@ -12,15 +12,23 @@ namespace Franchise.Application.Dtos
         public List<FranchiseePurchaseOrderItemResponse> Items { get; set; } = new();
     }
 
+    //public class FranchiseePurchaseOrderItemResponse
+    //{
+    //    public Guid ProductVariantId { get; set; }
+    //    public string ProductName { get; set; } = string.Empty;
+    //    public string SKU { get; set; } = string.Empty;
+    //    public int RequestedQuantity { get; set; }
+    //    public int? ApprovedQuantity { get; set; }
+    //    public int? ReceivedQuantity { get; set; }
+    //    public decimal UnitPrice { get; set; }
+    //}
     public class FranchiseePurchaseOrderItemResponse
     {
-        public Guid ProductVariantId { get; set; }
+        public Guid ProductId { get; set; }
         public string ProductName { get; set; } = string.Empty;
-        public string SKU { get; set; } = string.Empty;
-        public int RequestedQuantity { get; set; }
-        public int? ApprovedQuantity { get; set; }
-        public int? ReceivedQuantity { get; set; }
+        public int Quantity { get; set; }
         public decimal UnitPrice { get; set; }
+        public decimal TotalPrice { get; set; }
     }
 
     public class PurchaseOrderFilterDto

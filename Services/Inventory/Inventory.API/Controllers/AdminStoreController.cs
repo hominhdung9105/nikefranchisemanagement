@@ -59,5 +59,35 @@ namespace Inventory.API.Controllers
 
             return Ok(result);
         }
+
+        /// <summary>
+        /// Get all stores for a specific franchisee
+        /// </summary>
+        [HttpGet("franchisee/{franchiseeId:guid}")]
+        public async Task<IActionResult> GetStoresByFranchisee(Guid franchiseeId)
+        {
+            var result = await _service.GetStoresByFranchiseeAsync(franchiseeId);
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Count operational stores for a specific franchisee
+        /// </summary>
+        [HttpGet("franchisee/{franchiseeId:guid}/count-operational")]
+        public async Task<IActionResult> CountOperationalStores(Guid franchiseeId)
+        {
+            var result = await _service.CountOperationalStoresByFranchiseeAsync(franchiseeId);
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Validate that a store belongs to a specific franchisee
+        /// </summary>
+        [HttpGet("{storeId:guid}/validate-ownership")]
+        public async Task<IActionResult> ValidateStoreOwnership(Guid storeId, [FromQuery] Guid franchiseeId)
+        {
+            var result = await _service.ValidateStoreOwnershipAsync(storeId, franchiseeId);
+            return Ok(result);
+        }
     }
 }
