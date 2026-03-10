@@ -41,11 +41,37 @@ namespace Franchise.Infrastructure.Repositories
             var seqStr = lastCode.Substring(prefix.Length);
             return int.TryParse(seqStr, out var seq) ? seq + 1 : 1;
         }
-        public async Task<FranchiseContract?> GetByIdAsync(Guid id)
+
+        public async Task<FranchiseContract?> GetContractByIdAsync(Guid id)
         {
             return await _context.FranchiseContracts
-                .Include(c => c.Franchisee)
-                .FirstOrDefaultAsync(c => c.Id == id);
+                .Include(x => x.Franchisee)
+                .FirstOrDefaultAsync(x => x.Id == id);
+        }
+
+        public async Task UpdateContractSignedByFranchiseeAsync(Guid id, string signatureData)
+        {
+            var contract = await _context.FranchiseContracts.FindAsync(id);
+            if (contract != null)
+            {
+                contract.FranchiseeSignedAt = DateTime.UtcNow;
+                contract.FranchiseeSignatureData = signatureData;
+                contract.Status = ContractStatus.FranchiseeSigned;
+                contract.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+            }
+        }
+
+        public async Task UpdateContractStatusAsync(Guid id, ContractStatus status, string? rejectReason = null)
+        {
+            var contract = await _context.FranchiseContracts.FindAsync(id);
+            if (contract != null)
+            {
+                contract.Status = status;
+                contract.RejectReason = rejectReason;
+                contract.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+            }
         }
 
         public async Task UpdateContractAsync(FranchiseContract contract)
@@ -54,5 +80,6 @@ namespace Franchise.Infrastructure.Repositories
             _context.FranchiseContracts.Update(contract);
             await _context.SaveChangesAsync();
         }
+
     }
 }

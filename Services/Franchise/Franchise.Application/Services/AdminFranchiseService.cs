@@ -364,7 +364,7 @@ namespace Franchise.Application.Services
         // ────────────────────────────────────────────
         public async Task<ApiResponse<string>> SendContractAsync(Guid contractId)
         {
-            var contract = await _contractRepo.GetByIdAsync(contractId);
+            var contract = await _contractRepo.GetContractByIdAsync(contractId);
             if (contract == null)
                 return ApiResponse<string>.Fail("Contract not found");
 
@@ -387,7 +387,7 @@ namespace Franchise.Application.Services
             if (string.IsNullOrWhiteSpace(request.SignatureData))
                 return ApiResponse<string>.Fail("signatureData is required");
 
-            var contract = await _contractRepo.GetByIdAsync(contractId);
+            var contract = await _contractRepo.GetContractByIdAsync(contractId);
             if (contract == null)
                 return ApiResponse<string>.Fail("Contract not found");
 
