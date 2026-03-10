@@ -2,6 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Reporting.Infrastructure.Persistence;
 
+using Reporting.Application.Interface.Services;
+using Reporting.Application.Services;
+using Reporting.Infrastructure.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddCors(options =>
@@ -12,6 +16,17 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+
+builder.Services.AddScoped<IManagerDashboardService, ManagerDashboardService>();
+
+// Configure Gateway HTTP Client (BFF)
+builder.Services.AddHttpClient<IReportingIntegrationService, ReportingIntegrationService>(client =>
+{
+    // Points to the Gateway which routes /api/orders, /api/inventory, /api/purchase-orders
+    client.BaseAddress = new Uri(builder.Configuration["ServiceUrls:ApiGateway"] ?? "http://localhost:5000");
+    client.Timeout = TimeSpan.FromSeconds(30);
+})
+.AddStandardResilienceHandler();
 
 builder.Services.AddDbContext<ReportingDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("ReportingDatabase")));

@@ -64,6 +64,7 @@ builder.Services.Configure<CloudinarySettings>(options =>
 // =========================
 builder.Services.AddScoped<IFranchiseApplicationRepository, FranchiseApplicationRepository>();
 builder.Services.AddScoped<IFranchiseeRepository, FranchiseeRepository>();
+builder.Services.AddScoped<IFranchisePackageRepository, FranchisePackageRepository>();
 builder.Services.AddScoped<IFranchiseContractRepository, FranchiseContractRepository>();
 builder.Services.AddScoped<IRoyaltyTransactionRepository, RoyaltyTransactionRepository>();
 builder.Services.AddScoped<ISiteInspectionRepository, SiteInspectionRepository>();
@@ -77,6 +78,7 @@ builder.Services.AddScoped<IPublicFranchiseService, PublicFranchiseService>();
 builder.Services.AddScoped<IConsultantFranchiseService, ConsultantFranchiseService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IImageStorageService, CloudinaryImageStorageService>();
+builder.Services.AddScoped<IFranchisePackageService, FranchisePackageService>();
 
 var app = builder.Build();
 
