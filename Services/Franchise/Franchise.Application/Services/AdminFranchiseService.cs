@@ -18,6 +18,7 @@ namespace Franchise.Application.Services
         private readonly IPackageSelectionRepository _packageSelectRepo;
         private readonly IPdfGeneratorService _pdfGeneratorService;
         private readonly IImageStorageService _imageStorageService;
+        private readonly IEmailService _emailService;
 
         public AdminFranchiseService(
             IFranchiseApplicationRepository applicationRepo,
@@ -27,7 +28,8 @@ namespace Franchise.Application.Services
             ISiteInspectionRepository siteInspectionRepo,
             IPackageSelectionRepository packageSelectRepo,
             IPdfGeneratorService pdfGeneratorService,
-            IImageStorageService imageStorageService)
+            IImageStorageService imageStorageService,
+            IEmailService emailService)
         {
             _applicationRepo = applicationRepo;
             _franchiseeRepo = franchiseeRepo;
@@ -37,6 +39,7 @@ namespace Franchise.Application.Services
             _packageSelectRepo = packageSelectRepo;
             _pdfGeneratorService = pdfGeneratorService;
             _imageStorageService = imageStorageService;
+            _emailService = emailService;
         }
 
         // ────────────────────────────────────────────
@@ -235,7 +238,26 @@ namespace Franchise.Application.Services
                 Console.WriteLine($"Error generating PDF: {ex.Message}");
             }
 
-            // TODO: Send email with contract signing link to Franchisee
+
+            // Send email notification to Franchisee with contract signing link
+            try
+            {
+                await _emailService.SendContractNotificationAsync(
+                    franchisee.Email,
+                    franchisee.FullName,
+                    contract.Code,
+                    contract.RoyaltyRate,
+                    contract.StartDate,
+                    contract.EndDate,
+                    contract.Region,
+                    contract.Id);
+            }
+            catch (Exception ex)
+            {
+                // Log error but don't fail the contract creation
+                // TODO: Add proper logging
+                Console.WriteLine($"Error sending email: {ex.Message}");
+            }
 
             var response = new ContractResponse
             {

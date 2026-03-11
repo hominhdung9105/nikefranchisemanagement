@@ -9,5 +9,6 @@ namespace Franchise.API.Options
         public string FromEmail { get; set; } = string.Empty;
         public string FromName { get; set; } = "Franchise Service";
         public bool UseSsl { get; set; } = true;
+        public string FrontendUrl { get; set; } = string.Empty;
     }
 }
