@@ -11,6 +11,12 @@ namespace Franchise.Infrastructure.Repositories
     public class PackageSelectRepository : IPackageSelectionRepository
     {
         private readonly FranchiseDbContext _context;
+
+        public PackageSelectRepository(FranchiseDbContext context)
+        {
+            _context = context;
+        }
+
         public async Task<PackageSelection?> GetPackageByApplicationId(Guid applicationId)
         {
             return await _context.PackageSelections.FirstOrDefaultAsync(ps => ps.ApplicationId == applicationId);

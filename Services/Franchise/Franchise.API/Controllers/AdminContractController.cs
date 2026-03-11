@@ -2,6 +2,7 @@ using Franchise.Application.Dtos;
 using Franchise.Application.Interface.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Franchise.API.Controllers
 {
@@ -11,10 +12,12 @@ namespace Franchise.API.Controllers
     public class AdminContractController : ControllerBase
     {
         private readonly IAdminFranchiseService _service;
+        private readonly IPdfGeneratorService _pdfService;
 
-        public AdminContractController(IAdminFranchiseService service)
+        public AdminContractController(IAdminFranchiseService service, IPdfGeneratorService pdfService)
         {
             _service = service;
+            _pdfService = pdfService;
         }
 
         /// <summary>
@@ -24,7 +27,7 @@ namespace Franchise.API.Controllers
         public async Task<IActionResult> CreateContract([FromBody] CreateContractRequest request)
         {
             // TODO: Get actual admin userId from JWT claims
-            var createdBy = Guid.Empty; // Placeholder until auth is configured
+            var createdBy = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value); // Placeholder until auth is configured
 
             var result = await _service.CreateContractAsync(request, createdBy);
             if (!result.Succeeded)
@@ -76,6 +79,25 @@ namespace Franchise.API.Controllers
             }
 
             return Ok(result);
+        }
+
+        /// <summary>
+        /// Download PDF hợp đồng
+        /// </summary>
+        [HttpGet("{id}/download-pdf")]
+        public async Task<IActionResult> DownloadContractPdf(Guid id)
+        {
+            try
+            {
+                var pdfBytes = await _pdfService.GenerateContractPdfAsync(id);
+                var fileName = $"contract_{id}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf";
+
+                return File(pdfBytes, "application/pdf", fileName);
+            }
+            catch (Exception ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
         }
     }
 }

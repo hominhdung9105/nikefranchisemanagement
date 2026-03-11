@@ -1,5 +1,5 @@
 using Franchise.API.Options;
-using Franchise.API.Services;
+using Franchise.Application.Interface.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 

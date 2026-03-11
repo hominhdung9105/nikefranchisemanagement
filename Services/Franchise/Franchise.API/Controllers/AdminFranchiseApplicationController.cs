@@ -1,13 +1,15 @@
 using Franchise.Application.Dtos;
 using Franchise.Application.Interface.Services;
 using Franchise.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Franchise.API.Controllers
 {
     [Route("api/admin/franchise/applications")]
     [ApiController]
-    // [Authorize(Roles = "Admin")] // TODO: Enable when JWT auth is configured
+    [Authorize(Roles = "Admin")] // TODO: Enable when JWT auth is configured
     public class AdminFranchiseApplicationController : ControllerBase
     {
         private readonly IAdminFranchiseService _service;
@@ -61,7 +63,7 @@ namespace Franchise.API.Controllers
         public async Task<IActionResult> ApproveApplication(Guid id)
         {
             // TODO: Get actual admin userId from JWT claims
-            var reviewedBy = Guid.Empty; // Placeholder until auth is configured
+            var reviewedBy = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value); 
 
             var result = await _service.ApproveApplicationAsync(id, reviewedBy);
             if (!result.Succeeded)
@@ -81,7 +83,7 @@ namespace Franchise.API.Controllers
         public async Task<IActionResult> RejectApplication(Guid id, [FromBody] RejectApplicationRequest request)
         {
             // TODO: Get actual admin userId from JWT claims
-            var reviewedBy = Guid.Empty; // Placeholder until auth is configured
+            var reviewedBy = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value); // Placeholder until auth is configured
 
             var result = await _service.RejectApplicationAsync(id, reviewedBy, request);
             if (!result.Succeeded)

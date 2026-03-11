@@ -14,6 +14,8 @@ namespace Franchise.Domain.Enums
         // Dev 2: Admin flow
         ContractDrafting = 8,
         Contracted = 9,
+        ApprovedApplication = 11,
+        RejectedApplication = 12,
 
         // Terminal states
         Withdrawn = 10

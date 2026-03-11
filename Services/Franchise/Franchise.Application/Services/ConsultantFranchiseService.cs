@@ -79,7 +79,7 @@ namespace Franchise.Application.Services
                 return ApiResponse<string>.Fail("Application not found");
             }
 
-            if (application.Status != ApplicationStatus.Submitted)
+            if (application.Status != ApplicationStatus.ApprovedApplication)
             {
                 return ApiResponse<string>.Fail("Application is not in Submitted status. Cannot assign.");
             }

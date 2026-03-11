@@ -54,6 +54,15 @@ namespace Franchise.Infrastructure.Repositories
                 .FirstOrDefaultAsync(si => si.Id == id);
         }
 
+        public async Task<SiteInspection?> GetByApplicationIdAsync(Guid applicationId)
+        {
+            return await _context.SiteInspections
+                .Include(si => si.Application)
+                .Where(si => si.ApplicationId == applicationId)
+                .OrderByDescending(si => si.CreatedAt)
+                .FirstOrDefaultAsync();
+        }
+
         public async Task UpdateStatusAsync(Guid id, InspectionStatus status, Guid reviewedBy, string? adminReviewNote)
         {
             var inspection = await _context.SiteInspections.FindAsync(id);

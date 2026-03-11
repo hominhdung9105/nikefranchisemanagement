@@ -1,6 +1,7 @@
 using CloudinaryDotNet;
 using CloudinaryDotNet.Actions;
 using Franchise.API.Options;
+using Franchise.Application.Interface.Services;
 using Microsoft.Extensions.Options;
 
 namespace Franchise.API.Services
@@ -34,6 +35,35 @@ namespace Franchise.API.Services
                 Api = { Secure = true }
             };
 
+            // Use RawUploadParams for non-image files like PDFs
+            if (contentType == "application/pdf" || fileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+            {
+                var rawUploadParams = new RawUploadParams
+                {
+                    File = new FileDescription(fileName, fileStream),
+                    Folder = _settings.Folder,
+                    UseFilename = true,
+                    UniqueFilename = true,
+                    Overwrite = false
+                };
+
+                var rawResult = await cloudinary.UploadAsync(rawUploadParams);
+
+                if (rawResult.StatusCode is not System.Net.HttpStatusCode.OK and not System.Net.HttpStatusCode.Created)
+                {
+                    throw new InvalidOperationException(rawResult.Error?.Message ?? "Cloudinary upload failed");
+                }
+
+                var rawUrl = rawResult.SecureUrl?.ToString();
+                if (string.IsNullOrWhiteSpace(rawUrl))
+                {
+                    throw new InvalidOperationException("Cloudinary did not return a secure URL");
+                }
+
+                return rawUrl;
+            }
+
+            // Use ImageUploadParams for image files
             var uploadParams = new ImageUploadParams
             {
                 File = new FileDescription(fileName, fileStream),

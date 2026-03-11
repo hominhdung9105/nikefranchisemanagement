@@ -1,13 +1,15 @@
 using Franchise.Application.Dtos;
 using Franchise.Application.Interface.Services;
 using Franchise.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Franchise.API.Controllers
 {
     [Route("api/admin/site-inspections")]
     [ApiController]
-    // [Authorize(Roles = "Admin")] // TODO: Enable when JWT auth is configured
+    //[Authorize(Roles = "Admin")] // TODO: Enable when JWT auth is configured
     public class AdminSiteInspectionController : ControllerBase
     {
         private readonly IAdminFranchiseService _service;
@@ -43,10 +45,11 @@ namespace Franchise.API.Controllers
         /// Task 2.2 — Admin duyệt địa điểm khảo sát
         /// </summary>
         [HttpPatch("{id}/approve")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> ApproveSiteInspection(Guid id, [FromBody] ApproveSiteInspectionRequest request)
         {
             // TODO: Get actual admin userId from JWT claims
-            var adminId = Guid.Empty; // Placeholder until auth is configured
+            var adminId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
 
             var result = await _service.ApproveSiteInspectionAsync(id, adminId, request);
             if (!result.Succeeded)
@@ -63,10 +66,11 @@ namespace Franchise.API.Controllers
         /// Task 2.3 — Admin từ chối địa điểm khảo sát
         /// </summary>
         [HttpPatch("{id}/reject")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> RejectSiteInspection(Guid id, [FromBody] RejectSiteInspectionRequest request)
         {
-            // TODO: Get actual admin userId from JWT claims
-            var adminId = Guid.Empty; // Placeholder until auth is configured
+            // TODO: Get actual admin userId from JWT claims chuatest
+            var adminId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value); // Placeholder until auth is configured
 
             var result = await _service.RejectSiteInspectionAsync(id, adminId, request);
             if (!result.Succeeded)

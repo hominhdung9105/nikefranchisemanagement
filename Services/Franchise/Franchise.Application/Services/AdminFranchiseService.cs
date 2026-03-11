@@ -15,19 +15,28 @@ namespace Franchise.Application.Services
         private readonly IFranchiseContractRepository _contractRepo;
         private readonly IRoyaltyTransactionRepository _royaltyRepo;
         private readonly ISiteInspectionRepository _siteInspectionRepo;
+        private readonly IPackageSelectionRepository _packageSelectRepo;
+        private readonly IPdfGeneratorService _pdfGeneratorService;
+        private readonly IImageStorageService _imageStorageService;
 
         public AdminFranchiseService(
             IFranchiseApplicationRepository applicationRepo,
             IFranchiseeRepository franchiseeRepo,
             IFranchiseContractRepository contractRepo,
             IRoyaltyTransactionRepository royaltyRepo,
-            ISiteInspectionRepository siteInspectionRepo)
+            ISiteInspectionRepository siteInspectionRepo,
+            IPackageSelectionRepository packageSelectRepo,
+            IPdfGeneratorService pdfGeneratorService,
+            IImageStorageService imageStorageService)
         {
             _applicationRepo = applicationRepo;
             _franchiseeRepo = franchiseeRepo;
             _contractRepo = contractRepo;
             _royaltyRepo = royaltyRepo;
             _siteInspectionRepo = siteInspectionRepo;
+            _packageSelectRepo = packageSelectRepo;
+            _pdfGeneratorService = pdfGeneratorService;
+            _imageStorageService = imageStorageService;
         }
 
         // ────────────────────────────────────────────
@@ -104,24 +113,24 @@ namespace Franchise.Application.Services
             if (application.Status != ApplicationStatus.Submitted)
                 return ApiResponse<string>.Fail("Application is not in Submitted status. Cannot approve.");
 
-            // Update application status → Approved
-            await _applicationRepo.UpdateApplicationStatusAsync(id, ApplicationStatus.Contracted, reviewedBy);
-
             // Create new Franchisee from application data
             var franchisee = new Franchisee
             {
                 Id = Guid.NewGuid(),
                 ApplicationId = application.Id,
-                UserId = Guid.Parse($"90000000-{application.Id:D}".Substring(0, 36)), // Generate placeholder user ID
+                UserId = Guid.NewGuid(),// TODO: MAtch to user IAM service   //Guid.Parse($"90000000-{application.Id:D}".Substring(0, 36)), // Generate placeholder user ID
                 FullName = application.FullName,
                 Email = application.Email,
                 PhoneNumber = application.PhoneNumber,
                 NationalId = application.NationalId,
-                Status = FranchiseeStatus.Active,
+                Status = FranchiseeStatus.Active,//NOTE: approve = active, khi kí xong mới tạo tài khoản user và gửi email, nếu có vấn đề gì thì suspend sau cũng được
                 CreatedAt = DateTime.UtcNow
             };
 
             await _franchiseeRepo.CreateFranchiseeAsync(franchisee);
+
+            // Update application status → Approved
+            await _applicationRepo.UpdateApplicationStatusAsync(id, ApplicationStatus.ApprovedApplication, reviewedBy);
 
             // TODO: Send email notification to applicant about approval
 
@@ -143,7 +152,7 @@ namespace Franchise.Application.Services
             if (application.Status != ApplicationStatus.Submitted)
                 return ApiResponse<string>.Fail("Application is not in Submitted status. Cannot reject.");
 
-            await _applicationRepo.UpdateApplicationStatusAsync(id, ApplicationStatus.Withdrawn, reviewedBy, request.RejectReason);
+            await _applicationRepo.UpdateApplicationStatusAsync(id, ApplicationStatus.RejectedApplication, reviewedBy, request.RejectReason);
 
             // TODO: Send email notification to applicant about rejection with reason
 
@@ -155,9 +164,9 @@ namespace Franchise.Application.Services
         // ────────────────────────────────────────────
         public async Task<ApiResponse<ContractResponse>> CreateContractAsync(CreateContractRequest request, Guid createdBy)
         {
-            // Validate RoyaltyRate range
-            if (request.RoyaltyRate < 1 || request.RoyaltyRate > 100)
-                return ApiResponse<ContractResponse>.Fail("RoyaltyRate must be between 1 and 100");
+            //// Validate RoyaltyRate range
+            //if (request.RoyaltyRate < 1 || request.RoyaltyRate > 100)
+            //    return ApiResponse<ContractResponse>.Fail("RoyaltyRate must be between 1 and 100");
 
             // Check Franchisee exists and is Active
             var franchisee = await _franchiseeRepo.GetFranchiseeByIdAsync(request.FranchiseeId);
@@ -177,23 +186,54 @@ namespace Franchise.Application.Services
             var seq = await _contractRepo.GetNextSequenceAsync(year);
             var code = $"FC-{year}-{seq:D3}";
 
+
+            //Get package selection info from application to determine duration and royalty rate, for now use defaults
+            var packageSelection = await _packageSelectRepo.GetPackageByApplicationId(request.ApplicationId);
+            if (packageSelection == null)
+                return ApiResponse<ContractResponse>.Fail("Package selection not found for this application");
+
+            var application = await _applicationRepo.GetApplicationByIdAsync(request.ApplicationId);
+            if (application == null)
+                return ApiResponse<ContractResponse>.Fail("Application not found");
+
             var contract = new FranchiseContract
             {
                 Id = Guid.NewGuid(),
                 Code = code,
                 FranchiseeId = request.FranchiseeId,
-                RoyaltyRate = request.RoyaltyRate,
+                RoyaltyRate = packageSelection.ProposedRoyaltyRate,
                 StartDate = request.StartDate,
-                EndDate = request.EndDate,
-                Region = request.Region,
+                EndDate = request.StartDate.AddMonths(packageSelection.ProposedDurationMonths),
+                Region = application.PreferredRegion,
                 Status = ContractStatus.Drafted,
                 CreatedBy = createdBy,
-                DurationMonths = 36, // Default; will be overridden when PackageSelection is linked
-                PackageSelectionId = Guid.NewGuid(), // Generate placeholder package selection ID
+                DurationMonths = packageSelection.ProposedDurationMonths, // Default; will be overridden when PackageSelection is linked
+                PackageSelectionId = packageSelection.Id, // Generate placeholder package selection ID
                 CreatedAt = DateTime.UtcNow
             };
 
             await _contractRepo.CreateContractAsync(contract);
+
+            // Generate PDF contract
+            try
+            {
+                var pdfBytes = await _pdfGeneratorService.GenerateContractPdfAsync(contract.Id);
+
+                // Upload PDF to storage (Cloudinary or similar)
+                using var pdfStream = new MemoryStream(pdfBytes);
+                var fileName = $"contract_{contract.Code}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf";
+                var pdfUrl = await _imageStorageService.UploadImageAsync(pdfStream, fileName, "application/pdf");
+
+                // Update contract with PDF URL
+                contract.ContractFileUrl = pdfUrl;
+                await _contractRepo.UpdateContractAsync(contract);
+            }
+            catch (Exception ex)
+            {
+                // Log error but don't fail the contract creation
+                // TODO: Add proper logging
+                Console.WriteLine($"Error generating PDF: {ex.Message}");
+            }
 
             // TODO: Send email with contract signing link to Franchisee
 

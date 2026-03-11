@@ -112,6 +112,8 @@ builder.Services.AddScoped<IFranchisePackageRepository, FranchisePackageReposito
 builder.Services.AddScoped<IFranchiseContractRepository, FranchiseContractRepository>();
 builder.Services.AddScoped<IRoyaltyTransactionRepository, RoyaltyTransactionRepository>();
 builder.Services.AddScoped<ISiteInspectionRepository, SiteInspectionRepository>();
+builder.Services.AddScoped<IPackageSelectionRepository, PackageSelectRepository>();
+
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 // =========================
@@ -125,6 +127,7 @@ builder.Services.AddScoped<IOrderRoyaltyIntegrationService, OrderRoyaltyIntegrat
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IImageStorageService, CloudinaryImageStorageService>();
 builder.Services.AddScoped<IFranchisePackageService, FranchisePackageService>();
+builder.Services.AddScoped<IPdfGeneratorService, Franchise.Infrastructure.Services.PdfGeneratorService>();
 
 // =========================
 // Integration Service with HttpClient
@@ -162,6 +165,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowAll");
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
