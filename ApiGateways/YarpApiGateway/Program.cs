@@ -45,15 +45,16 @@ builder.Services.AddAuthorizationBuilder();
 //    .RequireAuthenticatedUser()
 //    .Build());
 
-//CORS
+
+//CORS configuration
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
-        policy
-            .SetIsOriginAllowed(_ => true)
-            .AllowAnyMethod()
-            .AllowAnyHeader()
-    );
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
 });
 
 //Reverse Proxy
@@ -74,8 +75,10 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowAll");
+
 app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapReverseProxy();
 
 app.Run();
