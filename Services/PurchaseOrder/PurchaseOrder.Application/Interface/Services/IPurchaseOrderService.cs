@@ -11,5 +11,6 @@ namespace PurchaseOrder.Application.Interface.Services
         
         Task<bool> ApprovePurchaseOrderAsync(Guid id, ApprovePurchaseOrderDto request, Guid adminUserId);
         Task<bool> DeliverPurchaseOrderAsync(Guid id, DeliverPurchaseOrderDto request, Guid managerStoreId);
+        Task CreatePurchaseOrderAsync(DTOs.CreatePurchaseOrderDto createDto);
     }
 }

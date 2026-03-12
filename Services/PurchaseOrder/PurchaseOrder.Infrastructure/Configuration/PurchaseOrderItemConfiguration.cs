@@ -18,7 +18,10 @@ namespace PurchaseOrder.Infrastructure.Configuration
             builder.Property(x => x.UnitPrice).IsRequired().HasColumnType("decimal(18,2)");
             builder.Property(x => x.Note).HasMaxLength(500);
 
-            builder.HasIndex(x => x.PurchaseOrderId);
+            builder.HasOne(x => x.PurchaseOrder)
+                .WithMany(x => x.Items)
+                .HasForeignKey(x => x.PurchaseOrderId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

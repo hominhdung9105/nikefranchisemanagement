@@ -24,6 +24,30 @@ namespace PurchaseOrder.API.Controllers
             return Ok(result);
         }
 
+        // Test endpoint - Remove in production
+        [HttpPost("test-create")]
+        public async Task<IActionResult> CreateTestPurchaseOrder()
+        {
+            var createDto = new PurchaseOrder.Application.DTOs.CreatePurchaseOrderDto
+            {
+                FranchiseeId = Guid.NewGuid(),
+                StoreId = Guid.NewGuid(),
+                Note = "Test order for admin approval",
+                Items = new List<PurchaseOrder.Application.DTOs.POItemCreateDto>
+                {
+                    new PurchaseOrder.Application.DTOs.POItemCreateDto
+                    {
+                        ProductVariantId = Guid.NewGuid(),
+                        RequestedQuantity = 10,
+                        UnitPrice = 150.00m
+                    }
+                }
+            };
+
+            await _purchaseOrderService.CreatePurchaseOrderAsync(createDto);
+            return Ok(new { message = "Test purchase order created successfully" });
+        }
+
         [HttpPatch("{id}/reject")]
         public async Task<IActionResult> RejectPurchaseOrder(Guid id, [FromBody] RejectPurchaseOrderDto request)
         {

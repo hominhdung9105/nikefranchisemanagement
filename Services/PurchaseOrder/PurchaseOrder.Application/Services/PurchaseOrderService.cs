@@ -218,7 +218,7 @@ namespace PurchaseOrder.Application.Services
                 ApprovedAt = entity.ApprovedAt,
                 ShippedAt = entity.ShippedAt,
                 DeliveredAt = entity.DeliveredAt,
-                RejectReason = entity.RejectReason,
+                RejectReason = entity.RejectReason = string.Empty,
                 Items = entity.Items.Select(i => new PurchaseOrderItemDto
                 {
                     Id = i.Id,
@@ -227,11 +227,43 @@ namespace PurchaseOrder.Application.Services
                     SKU = i.SKU,
                     RequestedQuantity = i.RequestedQuantity,
                     ApprovedQuantity = i.ApprovedQuantity,
-                    ReceivedQuantity = i.ReceivedQuantity,
                     UnitPrice = i.UnitPrice,
-                    Note = i.Note
+                    TotalPrice = i.RequestedQuantity * i.UnitPrice
                 }).ToList()
             };
+        }
+
+        public async Task CreatePurchaseOrderAsync(CreatePurchaseOrderDto createDto)
+        {
+            var purchaseOrderId = Guid.NewGuid();
+            var purchaseOrder = new POEntity
+            {
+                Id = purchaseOrderId,
+                Code = GeneratePOCode(),
+                FranchiseeId = createDto.FranchiseeId,
+                StoreId = createDto.StoreId,
+                Status = PurchaseOrderStatus.Submitted,
+                TotalAmount = createDto.Items.Sum(i => i.RequestedQuantity * i.UnitPrice),
+                CreatedAt = DateTime.UtcNow,
+                Note = createDto.Note,
+                Items = createDto.Items.Select(i => new PurchaseOrder.Domain.Entities.PurchaseOrderItem
+                {
+                    Id = Guid.NewGuid(),
+                    PurchaseOrderId = purchaseOrderId,
+                    ProductVariantId = i.ProductVariantId,
+                    ProductName = i.ProductName,
+                    SKU = i.SKU,
+                    RequestedQuantity = i.RequestedQuantity,
+                    UnitPrice = i.UnitPrice
+                }).ToList()
+            };
+
+            await _repository.AddAsync(purchaseOrder);
+        }
+
+        private string GeneratePOCode()
+        {
+            return $"PO-{DateTime.Now:yyMMdd-HHmm}";
         }
     }
 }
