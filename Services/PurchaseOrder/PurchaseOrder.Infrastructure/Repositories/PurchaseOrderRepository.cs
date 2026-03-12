@@ -44,6 +44,7 @@ namespace PurchaseOrder.Infrastructure.Repositories
             var totalCount = await query.CountAsync();
 
             var items = await query
+                .Include(po => po.Items)
                 .OrderByDescending(po => po.CreatedAt)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
@@ -57,6 +58,16 @@ namespace PurchaseOrder.Infrastructure.Repositories
             return await _context.PurchaseOrders
                 .Include(po => po.Items)
                 .FirstOrDefaultAsync(po => po.Id == id);
+        }
+
+        public async Task AddAsync(POEntity purchaseOrder)
+        {
+            await _context.PurchaseOrders.AddAsync(purchaseOrder);
+            if (purchaseOrder.Items != null && purchaseOrder.Items.Any())
+            {
+                await _context.PurchaseOrderItems.AddRangeAsync(purchaseOrder.Items);
+            }
+            await _context.SaveChangesAsync();
         }
 
         public Task UpdateAsync(POEntity purchaseOrder)

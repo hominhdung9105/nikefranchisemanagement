@@ -16,6 +16,7 @@ namespace PurchaseOrder.Application.Interface.Repositories
 
         Task<POEntity?> GetByIdAsync(Guid id);
         
+        Task AddAsync(POEntity purchaseOrder);
         Task UpdateAsync(POEntity purchaseOrder);
     }
 }

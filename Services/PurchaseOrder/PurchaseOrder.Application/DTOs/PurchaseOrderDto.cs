@@ -17,9 +17,10 @@ namespace PurchaseOrder.Application.DTOs
         public DateTime? ApprovedAt { get; set; }
         public DateTime? ShippedAt { get; set; }
         public DateTime? DeliveredAt { get; set; }
-        public string? RejectReason { get; set; }
+        public string? AdminReviewNote { get; set; }
+        public string RejectReason { get; set; } = string.Empty;
         
-        public List<PurchaseOrderItemDto> Items { get; set; } = new List<PurchaseOrderItemDto>();
+        public List<PurchaseOrderItemDto> Items { get; set; } = new();
     }
 
     public class PurchaseOrderItemDto
@@ -30,9 +31,26 @@ namespace PurchaseOrder.Application.DTOs
         public string SKU { get; set; } = string.Empty;
         public int RequestedQuantity { get; set; }
         public int? ApprovedQuantity { get; set; }
-        public int? ReceivedQuantity { get; set; }
         public decimal UnitPrice { get; set; }
-        public string? Note { get; set; }
+        public decimal TotalPrice { get; set; }
+    }
+
+    // DTOs for creating purchase order
+    public class CreatePurchaseOrderDto
+    {
+        public Guid FranchiseeId { get; set; }
+        public Guid StoreId { get; set; }
+        public string Note { get; set; } = string.Empty;
+        public List<POItemCreateDto> Items { get; set; } = new();
+    }
+
+    public class POItemCreateDto
+    {
+        public Guid ProductVariantId { get; set; }
+        public int RequestedQuantity { get; set; }
+        public decimal UnitPrice { get; set; }
+        public string ProductName { get; set; } = "Test Product";
+        public string SKU { get; set; } = "TEST-SKU";
     }
 
     public class AdminPOFilter
