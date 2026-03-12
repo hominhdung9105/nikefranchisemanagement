@@ -113,7 +113,7 @@ namespace Franchise.Infrastructure.Repositories
         {
             var query = _context.FranchiseApplications
                 .AsNoTracking()
-                .Where(x => x.Status == ApplicationStatus.ApprovedApplication && x.AssignedConsultantId == null);
+                .Where(x => x.Status == ApplicationStatus.Submitted && x.AssignedConsultantId == null);
 
             if (!string.IsNullOrWhiteSpace(filter.Region))
             {
@@ -142,7 +142,7 @@ namespace Franchise.Infrastructure.Repositories
             var affected = await _context.FranchiseApplications
                 .Where(x =>
                     x.Id == applicationId &&
-                    x.Status == ApplicationStatus.ApprovedApplication &&
+                    x.Status == ApplicationStatus.Submitted &&
                     x.AssignedConsultantId == null)
                 .ExecuteUpdateAsync(setters => setters
                     .SetProperty(a => a.AssignedConsultantId, consultantId)

@@ -36,11 +36,29 @@ namespace IAM.Application.Services
             if (user.Status != UserStatus.Active)
                 throw new ApiException(ResponseError.InvalidAccount);
 
+            if (user.LockoutEnd.HasValue && user.LockoutEnd > DateTime.UtcNow)
+                throw new ApiException(ResponseError.AccountLocked);
+
             var verifyResult = new PasswordHasher<User>()
                 .VerifyHashedPassword(user, user.PasswordHash, request.Password);
 
             if (verifyResult == PasswordVerificationResult.Failed)
+            {
+                var failedAttempts = user.FailedLoginAttempts + 1;
+                var lockoutEnd = failedAttempts >= 5
+                    ? DateTime.UtcNow.AddMinutes(15)
+                    : user.LockoutEnd;
+
+                await _unitOfWork.Auth.UpdateLoginAttemptAsync(user.Id, failedAttempts, lockoutEnd);
+                await _unitOfWork.SaveChangesAsync();
+
                 throw new ApiException(ResponseError.InvalidAccount);
+            }
+
+            if (user.FailedLoginAttempts > 0 || user.LockoutEnd.HasValue)
+            {
+                await _unitOfWork.Auth.UpdateLoginAttemptAsync(user.Id, 0, null);
+            }
 
             var tokenResponse = IssueToken(user);
             var refreshToken = new RefreshToken
@@ -180,6 +198,18 @@ namespace IAM.Application.Services
             await _unitOfWork.SaveChangesAsync();
         }
 
+        public async Task LogoutAsync(string refreshToken)
+        {
+            var existingToken = await _unitOfWork.Auth.GetRefreshTokenAsync(refreshToken);
+            if (existingToken == null || existingToken.IsRevoked || existingToken.ExpiresAt <= DateTime.UtcNow)
+            {
+                throw new ApiException(ResponseError.InvalidRefreshToken);
+            }
+
+            await _unitOfWork.Auth.RevokeRefreshTokenAsync(refreshToken);
+            await _unitOfWork.SaveChangesAsync();
+        }
+
         private static bool IsValidNewPassword(string newPassword)
         {
             if (string.IsNullOrWhiteSpace(newPassword) || newPassword.Length < 8)
@@ -209,7 +239,9 @@ namespace IAM.Application.Services
                     Id = user.Id.ToString(),
                     Email = user.Email,
                     Username = user.Username,
-                    Role = roleName
+                    Role = roleName,
+                    StoreId = user.StaffProfile?.StoreId.ToString(),
+                    FranchiseeId = user.FranchiseeProfile?.FranchiseeId.ToString()
                 }
             };
         }

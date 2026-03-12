@@ -30,11 +30,18 @@ namespace IAM.API.Controllers
             return Ok(response);
         }
 
-        [HttpPost("refresh-token")]
+        [HttpPost("refresh")]
         public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequestDto request)
         {
             var response = await _authService.RefreshTokenAsync(request);
             return Ok(response);
+        }
+
+        [HttpPost("logout")]
+        public async Task<IActionResult> Logout([FromBody] RefreshTokenRequestDto request)
+        {
+            await _authService.LogoutAsync(request.RefreshToken);
+            return NoContent();
         }
 
         [Authorize]

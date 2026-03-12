@@ -45,6 +45,16 @@ namespace IAM.Infrastructure.Security
                 new(ClaimTypes.Name, user.Username)
             };
 
+            if (user.StaffProfile != null)
+            {
+                claims.Add(new Claim("storeId", user.StaffProfile.StoreId.ToString()));
+            }
+
+            if (user.FranchiseeProfile != null)
+            {
+                claims.Add(new Claim("franchiseeId", user.FranchiseeProfile.FranchiseeId.ToString()));
+            }
+
             // Add Role Claims
             foreach (var userRole in user.UserRoles)
             {

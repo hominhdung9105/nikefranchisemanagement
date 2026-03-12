@@ -18,5 +18,8 @@ namespace IAM.Application.Interfaces.Repositories
         Task UpdateToken(RefreshToken refreshToken);
         Task UpdatePasswordHashAsync(Guid userId, string passwordHash);
         Task RevokeAllRefreshTokensByUserAsync(Guid userId);
+        Task UpdateLoginAttemptAsync(Guid userId, int attempts, DateTime? lockoutEnd);
+        Task<RefreshToken?> GetRefreshTokenAsync(string token);
+        Task RevokeRefreshTokenAsync(string token);
     }
 }

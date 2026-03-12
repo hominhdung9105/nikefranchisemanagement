@@ -8,5 +8,6 @@ namespace IAM.Application.Interfaces.Services
         Task<TokenResponseDto> RefreshTokenAsync(RefreshTokenRequestDto request);
         Task<TokenResponseDto> RegisterAsync(RegisterRequestDto request);
         Task ChangePasswordAsync(Guid userId, ChangePasswordRequestDto request);
+        Task LogoutAsync(string refreshToken);
     }
 }

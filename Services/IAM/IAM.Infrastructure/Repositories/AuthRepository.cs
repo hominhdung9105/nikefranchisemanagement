@@ -33,6 +33,8 @@ namespace IAM.Infrastructure.Repositories
                 .Include(e => e.RefreshTokens)
                 .Include(e => e.UserRoles)
                     .ThenInclude(ur => ur.Role)
+                .Include(e => e.StaffProfile)
+                .Include(e => e.FranchiseeProfile)
                 .FirstOrDefaultAsync(e => e.Email == username || e.Username == username);
         }
 
@@ -42,6 +44,8 @@ namespace IAM.Infrastructure.Repositories
                 .Include(e => e.RefreshTokens)
                 .Include(e => e.UserRoles)
                     .ThenInclude(ur => ur.Role)
+                .Include(e => e.StaffProfile)
+                .Include(e => e.FranchiseeProfile)
                 .FirstOrDefaultAsync(e => e.Id == id);
         }
 
@@ -51,6 +55,8 @@ namespace IAM.Infrastructure.Repositories
                 .Include(e => e.RefreshTokens)
                 .Include(e => e.UserRoles)
                     .ThenInclude(ur => ur.Role)
+                .Include(e => e.StaffProfile)
+                .Include(e => e.FranchiseeProfile)
                 .FirstOrDefaultAsync(e => e.Email == email);
         }
 
@@ -97,6 +103,38 @@ namespace IAM.Infrastructure.Repositories
             {
                 token.IsRevoked = true;
             }
+        }
+
+        public async Task UpdateLoginAttemptAsync(Guid userId, int attempts, DateTime? lockoutEnd)
+        {
+            var user = await _context.Users.FirstOrDefaultAsync(x => x.Id == userId);
+            if (user == null)
+            {
+                return;
+            }
+
+            user.FailedLoginAttempts = attempts;
+            user.LockoutEnd = lockoutEnd;
+        }
+
+        public async Task<RefreshToken?> GetRefreshTokenAsync(string token)
+        {
+            return await _context.RefreshTokens
+                .Include(x => x.User)
+                .FirstOrDefaultAsync(x => x.Token == token);
+        }
+
+        public async Task RevokeRefreshTokenAsync(string token)
+        {
+            var refreshToken = await _context.RefreshTokens
+                .FirstOrDefaultAsync(x => x.Token == token);
+
+            if (refreshToken == null)
+            {
+                return;
+            }
+
+            refreshToken.IsRevoked = true;
         }
     }
 }
