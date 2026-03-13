@@ -221,5 +221,37 @@ namespace Franchise.API.Controllers
 
             return CreatedAtAction(nameof(CreatePackageSelection), new { id }, result);
         }
+
+        /// <summary>
+        /// Trang 6 — Consultant xem chi tiết hồ sơ của mình phụ trách
+        /// </summary>
+        [HttpGet("{id}")]
+        [Authorize(Roles = "Consultant")]
+        public async Task<IActionResult> GetApplicationDetails(Guid id)
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!Guid.TryParse(userIdClaim, out var consultantId))
+            {
+                consultantId = Guid.Empty;
+            }
+
+            var result = await _consultantService.GetApplicationDetailsAsync(id, consultantId);
+            if (!result.Succeeded)
+            {
+                if (result.Message.Contains("not found", StringComparison.OrdinalIgnoreCase))
+                {
+                    return NotFound(result);
+                }
+
+                if (result.Message.Contains("does not belong", StringComparison.OrdinalIgnoreCase))
+                {
+                    return Forbid();
+                }
+
+                return BadRequest(result);
+            }
+
+            return Ok(result);
+        }
     }
 }

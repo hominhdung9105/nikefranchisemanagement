@@ -31,6 +31,9 @@ namespace Franchise.Application.Interface.Services
         // Task 2.1 (V3.2) — Danh sách Site Inspections
         Task<ApiResponse<PagedResult<SiteInspectionListResponse>>> GetSiteInspectionsAsync(SiteInspectionFilterDto filter);
 
+        // Task 2.1 (V3.2) — Chi tiết Site Inspection
+        Task<ApiResponse<SiteInspectionDetailResponse>> GetSiteInspectionByIdAsync(Guid id);
+
         // Task 2.2 (V3.2) — Duyệt Site Inspection
         Task<ApiResponse<string>> ApproveSiteInspectionAsync(Guid id, Guid adminId, ApproveSiteInspectionRequest request);
 

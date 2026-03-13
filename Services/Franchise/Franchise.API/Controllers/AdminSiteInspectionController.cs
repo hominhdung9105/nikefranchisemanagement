@@ -9,7 +9,7 @@ namespace Franchise.API.Controllers
 {
     [Route("api/admin/site-inspections")]
     [ApiController]
-    //[Authorize(Roles = "Admin")] // TODO: Enable when JWT auth is configured
+    [Authorize(Roles = "Admin")] // TODO: Enable when JWT auth is configured
     public class AdminSiteInspectionController : ControllerBase
     {
         private readonly IAdminFranchiseService _service;
@@ -26,18 +26,38 @@ namespace Franchise.API.Controllers
         public async Task<IActionResult> GetSiteInspections(
             [FromQuery] InspectionStatus? status,
             [FromQuery] string? region,
+            [FromQuery] string? search,
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20)
         {
             var filter = new SiteInspectionFilterDto
             {
-                Status = status,   // null → defaults to Pending inside service
+                Status = status, 
                 Region = region,
+                Search = search,
                 Page = page,
                 PageSize = pageSize
             };
 
             var result = await _service.GetSiteInspectionsAsync(filter);
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Task 2.1 — Chi tiết kết quả khảo sát địa điểm
+        /// </summary>
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetSiteInspectionById(Guid id)
+        {
+            var result = await _service.GetSiteInspectionByIdAsync(id);
+            if (!result.Succeeded)
+            {
+                if (result.Message.Contains("not found", StringComparison.OrdinalIgnoreCase))
+                    return NotFound(result);
+
+                return BadRequest(result);
+            }
+
             return Ok(result);
         }
 

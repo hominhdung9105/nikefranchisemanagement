@@ -79,9 +79,9 @@ namespace Franchise.Application.Services
                 return ApiResponse<string>.Fail("Application not found");
             }
 
-            if (application.Status != ApplicationStatus.Submitted)
+            if (application.Status != ApplicationStatus.ApprovedApplication)
             {
-                return ApiResponse<string>.Fail("Application is not in Submitted status. Cannot assign.");
+                return ApiResponse<string>.Fail("Application is not in ApprovedApplication status. Cannot assign.");
             }
 
             if (application.AssignedConsultantId.HasValue)
@@ -93,7 +93,7 @@ namespace Franchise.Application.Services
             var success = await _applicationRepository.TryAssignConsultantAsync(applicationId, consultantId, assignedAt);
             if (!success)
             {
-                return ApiResponse<string>.Fail("Application has been assigned by another consultant.");
+                return ApiResponse<string>.Fail("Fail assign to consultant");
             }
 
             var subject = "[Franchise] Hồ sơ của bạn đang được tư vấn";
@@ -313,20 +313,17 @@ namespace Franchise.Application.Services
         // ────────────────────────────────────────────
         // Trang 4 — Consultant Dashboard
         // ────────────────────────────────────────────
-        public async Task<ApiResponse<ConsultantDashboardResponse>> GetDashboardStatsAsync(Guid consultantId)
+        public async Task<ApiResponse<ConsultantDashboardResponse>> GetDashboardStatsAsync(Guid consultantId, ApplicationFilterDto filter)
         {
-            var filter = new ApplicationFilterDto { Page = 1, PageSize = 100 };
-            var allApps = await _applicationRepository.GetApplicationsByConsultantIdAsync(consultantId, filter);
+            var pagedApps = await _applicationRepository.GetApplicationsByConsultantIdAsync(consultantId, filter);
 
-            var totalApplications = allApps.TotalCount;
-            var successfulApplications = allApps.Items
+            var totalApplications = pagedApps.TotalCount;
+            var successfulApplications = pagedApps.Items
                 .Count(x => x.Status == ApplicationStatus.Contracted);
-            var pendingAppointments = allApps.Items
+            var pendingAppointments = pagedApps.Items
                 .Count(x => x.Status == ApplicationStatus.AppointmentScheduled);
 
-            var workloadSummary = allApps.Items
-                .OrderByDescending(x => x.CreatedAt)
-                .Take(20)
+            var workloadSummaryItems = pagedApps.Items
                 .Select(x => new ConsultantWorkloadItem
                 {
                     ApplicationId = x.Id,
@@ -334,16 +331,21 @@ namespace Franchise.Application.Services
                     FullName = x.FullName,
                     Status = x.Status.ToString(),
                     Region = x.PreferredRegion,
-                    CreatedAt = x.CreatedAt
-                })
-                .ToList();
+                    AssignedAt = x.AssignedAt
+                });
 
             var response = new ConsultantDashboardResponse
             {
                 TotalApplications = totalApplications,
                 SuccessfulApplications = successfulApplications,
                 PendingAppointments = pendingAppointments,
-                WorkloadSummary = workloadSummary
+                WorkloadSummary = new PagedResult<ConsultantWorkloadItem>
+                {
+                    Items = workloadSummaryItems,
+                    TotalCount = pagedApps.TotalCount,
+                    Page = pagedApps.Page,
+                    PageSize = pagedApps.PageSize
+                }
             };
 
             return ApiResponse<ConsultantDashboardResponse>.Success(response);

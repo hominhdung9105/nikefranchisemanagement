@@ -44,7 +44,11 @@ namespace Franchise.API.Controllers
         /// Task 3.6 — Franchisee xem danh sách nhân sự
         /// </summary>
         [HttpGet]
-        public async Task<IActionResult> GetStaff([FromQuery] Guid? storeId, [FromQuery] string? role)
+        public async Task<IActionResult> GetStaff(
+            [FromQuery] Guid? storeId,
+            [FromQuery] string? role,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20)
         {
             // TODO: Get actual franchisee userId from JWT claims
             var franchiseeId = Guid.Empty; // Placeholder until auth is configured
@@ -52,7 +56,9 @@ namespace Franchise.API.Controllers
             var filter = new StaffFilterDto
             {
                 StoreId = storeId,
-                Role = role
+                Role = role,
+                Page = page,
+                PageSize = pageSize
             };
 
             var result = await _service.GetStaffAsync(franchiseeId, filter);

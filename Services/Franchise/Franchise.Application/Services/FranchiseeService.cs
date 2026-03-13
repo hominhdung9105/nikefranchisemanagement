@@ -115,20 +115,33 @@ namespace Franchise.Application.Services
         // ────────────────────────────────────────────
         // Task 3.4 — Franchisee xem danh sách Store của mình
         // ────────────────────────────────────────────
-        public async Task<ApiResponse<List<FranchiseeStoreResponse>>> GetStoresAsync(Guid franchiseeId)
+        public async Task<ApiResponse<PagedResult<FranchiseeStoreResponse>>> GetStoresAsync(Guid franchiseeId, StoreFilterDto filter)
         {
-            // Cross-service call to Inventory Service to get stores by franchiseeId
             var stores = await _integrationService.GetStoresByFranchiseeAsync(franchiseeId);
 
-            var response = stores.Select(s => new FranchiseeStoreResponse
+            IEnumerable<StoreInfoDto> query = stores;
+
+            if (!string.IsNullOrWhiteSpace(filter.Status))
+            {
+                query = query.Where(s => s.Status.Equals(filter.Status, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!string.IsNullOrWhiteSpace(filter.Search))
+            {
+                var search = filter.Search.Trim();
+                query = query.Where(s => s.Name.Contains(search, StringComparison.OrdinalIgnoreCase));
+            }
+
+            var projected = query.Select(s => new FranchiseeStoreResponse
             {
                 Id = s.Id,
                 Name = s.Name,
                 Status = s.Status,
-                ManagerName = "N/A" // TODO: Get manager name from IAM Service if needed
-            }).ToList();
+                ManagerName = "N/A"
+            });
 
-            return ApiResponse<List<FranchiseeStoreResponse>>.Success(response);
+            var paged = ApplyPagination(projected, filter.Page, filter.PageSize);
+            return ApiResponse<PagedResult<FranchiseeStoreResponse>>.Success(paged);
         }
 
         // ────────────────────────────────────────────
@@ -171,38 +184,42 @@ namespace Franchise.Application.Services
         // ────────────────────────────────────────────
         // Task 3.6 — Franchisee xem & vô hiệu hóa nhân sự
         // ────────────────────────────────────────────
-        public async Task<ApiResponse<List<FranchiseeStaffResponse>>> GetStaffAsync(Guid franchiseeId, StaffFilterDto filter)
+        public async Task<ApiResponse<PagedResult<FranchiseeStaffResponse>>> GetStaffAsync(Guid franchiseeId, StaffFilterDto filter)
         {
             // Get franchisee's stores first
             var stores = await _integrationService.GetStoresByFranchiseeAsync(franchiseeId);
             var storeIds = stores.Select(s => s.Id).ToList();
 
             if (!storeIds.Any())
-                return ApiResponse<List<FranchiseeStaffResponse>>.Success(new List<FranchiseeStaffResponse>());
+            {
+                var emptyPaged = ApplyPagination(Enumerable.Empty<FranchiseeStaffResponse>(), filter.Page, filter.PageSize);
+                return ApiResponse<PagedResult<FranchiseeStaffResponse>>.Success(emptyPaged);
+            }
 
             // Filter by specific storeId if provided
             if (filter.StoreId.HasValue)
             {
                 if (!storeIds.Contains(filter.StoreId.Value))
-                    return ApiResponse<List<FranchiseeStaffResponse>>.Fail("StoreId does not belong to franchisee");
+                    return ApiResponse<PagedResult<FranchiseeStaffResponse>>.Fail("StoreId does not belong to franchisee");
                 storeIds = new List<Guid> { filter.StoreId.Value };
             }
 
             // Cross-service call to IAM Service to get staff by storeIds and filter
             var staffList = await _integrationService.GetStaffByStoresAsync(storeIds, filter.Role);
 
-            var response = staffList.Select(s => new FranchiseeStaffResponse
+            var projected = staffList.Select(s => new FranchiseeStaffResponse
             {
                 UserId = s.UserId,
-                FullName = s.Username, // TODO: Get full name from profile
+                FullName = s.Username,
                 Email = s.Email,
                 Role = s.Roles.FirstOrDefault() ?? "Staff",
                 StoreId = s.StoreId,
                 StoreName = stores.FirstOrDefault(st => st.Id == s.StoreId)?.Name ?? "Unknown",
                 Status = s.Status
-            }).ToList();
+            });
 
-            return ApiResponse<List<FranchiseeStaffResponse>>.Success(response);
+            var paged = ApplyPagination(projected, filter.Page, filter.PageSize);
+            return ApiResponse<PagedResult<FranchiseeStaffResponse>>.Success(paged);
         }
 
         public async Task<ApiResponse<ToggleStaffStatusResponse>> ToggleStaffStatusAsync(Guid userId, Guid franchiseeId)
@@ -413,24 +430,36 @@ namespace Franchise.Application.Services
         // ────────────────────────────────────────────
         // Task 3.9 — Franchisee xem hợp đồng
         // ────────────────────────────────────────────
-        public async Task<ApiResponse<List<FranchiseeContractResponse>>> GetContractsAsync(Guid franchiseeId)
+        public async Task<ApiResponse<PagedResult<FranchiseeContractResponse>>> GetContractsAsync(Guid franchiseeId, ContractFilterDto filter)
         {
             var contracts = await _contractRepo.GetContractsByFranchiseeIdAsync(franchiseeId);
 
-            var response = contracts
-                .Select(contract => new FranchiseeContractResponse
-                {
-                    Id = contract.Id,
-                    Code = contract.Code,
-                    PackageName = contract.PackageSelection?.Package?.Name ?? string.Empty,
-                    RoyaltyRate = contract.RoyaltyRate,
-                    StartDate = contract.StartDate,
-                    EndDate = contract.EndDate,
-                    Status = contract.Status.ToString()
-                })
-                .ToList();
+            IEnumerable<FranchiseContract> query = contracts;
 
-            return ApiResponse<List<FranchiseeContractResponse>>.Success(response);
+            if (!string.IsNullOrWhiteSpace(filter.Status))
+            {
+                query = query.Where(c => c.Status.ToString().Equals(filter.Status, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!string.IsNullOrWhiteSpace(filter.Search))
+            {
+                var search = filter.Search.Trim();
+                query = query.Where(c => c.Code.Contains(search, StringComparison.OrdinalIgnoreCase));
+            }
+
+            var projected = query.Select(contract => new FranchiseeContractResponse
+            {
+                Id = contract.Id,
+                Code = contract.Code,
+                PackageName = contract.PackageSelection?.Package?.Name ?? string.Empty,
+                RoyaltyRate = contract.RoyaltyRate,
+                StartDate = contract.StartDate,
+                EndDate = contract.EndDate,
+                Status = contract.Status.ToString()
+            });
+
+            var paged = ApplyPagination(projected, filter.Page, filter.PageSize);
+            return ApiResponse<PagedResult<FranchiseeContractResponse>>.Success(paged);
         }
 
         public async Task<ApiResponse<FranchiseeContractResponse>> GetContractByIdAsync(Guid id, Guid franchiseeId)
@@ -464,6 +493,26 @@ namespace Franchise.Application.Services
             // TODO: Implement proper package name retrieval
             // For now, return a default package name based on contract
             return "Standard Package";
+        }
+
+        private static PagedResult<T> ApplyPagination<T>(IEnumerable<T> source, int page, int pageSize)
+        {
+            var normalizedPage = page <= 0 ? 1 : page;
+            var normalizedPageSize = pageSize <= 0 ? 20 : pageSize;
+
+            var totalCount = source.Count();
+            var items = source
+                .Skip((normalizedPage - 1) * normalizedPageSize)
+                .Take(normalizedPageSize)
+                .ToList();
+
+            return new PagedResult<T>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                Page = normalizedPage,
+                PageSize = normalizedPageSize
+            };
         }
     }
 }

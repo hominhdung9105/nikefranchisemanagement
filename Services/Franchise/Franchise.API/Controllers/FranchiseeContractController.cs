@@ -84,12 +84,24 @@ namespace Franchise.API.Controllers
         /// Task 3.9 — Franchisee xem hợp đồng (list)
         /// </summary>
         [HttpGet]
-        public async Task<IActionResult> GetContracts()
+        public async Task<IActionResult> GetContracts(
+            [FromQuery] string? status,
+            [FromQuery] string? search,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20)
         {
             // TODO: Get actual franchisee userId from JWT claims
             var franchiseeId = Guid.Empty; // Placeholder until auth is configured
 
-            var result = await _service.GetContractsAsync(franchiseeId);
+            var filter = new ContractFilterDto
+            {
+                Status = status,
+                Search = search,
+                Page = page,
+                PageSize = pageSize
+            };
+
+            var result = await _service.GetContractsAsync(franchiseeId, filter);
             if (!result.Succeeded)
             {
                 return BadRequest(result);

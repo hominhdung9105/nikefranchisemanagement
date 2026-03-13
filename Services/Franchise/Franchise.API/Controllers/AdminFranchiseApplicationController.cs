@@ -20,6 +20,19 @@ namespace Franchise.API.Controllers
         }
 
         /// <summary>
+        /// Lấy danh sách tất cả trạng thái hồ sơ (ApplicationStatus)
+        /// </summary>
+        [HttpGet("statuses")]
+        [AllowAnonymous]
+        public IActionResult GetStatuses()
+        {
+            var statuses = Enum.GetValues<ApplicationStatus>()
+                .Select(s => new { value = (int)s, name = s.ToString() });
+
+            return Ok(statuses);
+        }
+
+        /// <summary>
         /// Task 2.1 — Lấy danh sách hồ sơ đăng ký
         /// </summary>
         [HttpGet]

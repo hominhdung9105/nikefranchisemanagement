@@ -1,4 +1,6 @@
+using Franchise.Application.Dtos;
 using Franchise.Application.Interface.Services;
+using Franchise.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -21,7 +23,12 @@ namespace Franchise.API.Controllers
         /// Trang 4 — Consultant Dashboard: Xem thống kê tiến độ công việc
         /// </summary>
         [HttpGet]
-        public async Task<IActionResult> GetDashboardStats()
+        public async Task<IActionResult> GetDashboardStats(
+            [FromQuery] string? region,
+            [FromQuery] ApplicationStatus? status,
+            [FromQuery] string? search,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20)
         {
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (!Guid.TryParse(userIdClaim, out var consultantId))
@@ -29,7 +36,16 @@ namespace Franchise.API.Controllers
                 consultantId = Guid.Empty;
             }
 
-            var result = await _consultantService.GetDashboardStatsAsync(consultantId);
+            var filter = new ApplicationFilterDto
+            {
+                Region = region,
+                Status = status,
+                Search = search,
+                Page = page,
+                PageSize = pageSize
+            };
+
+            var result = await _consultantService.GetDashboardStatsAsync(consultantId, filter);
             return Ok(result);
         }
     }

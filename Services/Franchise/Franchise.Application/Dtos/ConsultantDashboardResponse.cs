@@ -1,3 +1,5 @@
+using Shared.Common.Dtos;
+
 namespace Franchise.Application.Dtos
 {
     public class ConsultantDashboardResponse
@@ -5,7 +7,8 @@ namespace Franchise.Application.Dtos
         public int TotalApplications { get; set; }
         public int SuccessfulApplications { get; set; }
         public int PendingAppointments { get; set; }
-        public List<ConsultantWorkloadItem> WorkloadSummary { get; set; } = new();
+
+        public PagedResult<ConsultantWorkloadItem> WorkloadSummary { get; set; } = new();
     }
 
     public class ConsultantWorkloadItem
@@ -15,6 +18,6 @@ namespace Franchise.Application.Dtos
         public string FullName { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
         public string Region { get; set; } = string.Empty;
-        public DateTime CreatedAt { get; set; }
+        public DateTime? AssignedAt { get; set; }
     }
 }

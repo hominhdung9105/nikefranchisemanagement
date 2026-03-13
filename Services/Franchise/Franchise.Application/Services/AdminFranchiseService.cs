@@ -5,6 +5,7 @@ using Franchise.Application.Interface.Services;
 using Franchise.Domain.Entities;
 using Franchise.Domain.Enums;
 using Shared.Common.Dtos;
+using System.Text.Json;
 
 namespace Franchise.Application.Services
 {
@@ -415,6 +416,52 @@ namespace Franchise.Application.Services
             // TODO: Notify Consultant to follow up with applicant
 
             return ApiResponse<string>.Success("Site inspection rejected successfully");
+        }
+
+        // ────────────────────────────────────────────
+        // Task 2.1 (V3.2) — Chi tiết Site Inspection
+        // ────────────────────────────────────────────
+        public async Task<ApiResponse<SiteInspectionDetailResponse>> GetSiteInspectionByIdAsync(Guid id)
+        {
+            var inspection = await _siteInspectionRepo.GetByIdAsync(id);
+            if (inspection == null)
+                return ApiResponse<SiteInspectionDetailResponse>.Fail("Site inspection not found");
+
+            List<string> images;
+            try
+            {
+                images = JsonSerializer.Deserialize<List<string>>(inspection.Images) ?? new List<string>();
+            }
+            catch
+            {
+                images = new List<string>();
+            }
+
+            var response = new SiteInspectionDetailResponse
+            {
+                Id = inspection.Id,
+                ApplicationId = inspection.ApplicationId,
+                ApplicationCode = inspection.Application?.Code ?? string.Empty,
+                ApplicantName = inspection.Application?.FullName ?? string.Empty,
+                InspectionDate = inspection.InspectionDate,
+                AddressLine = inspection.AddressLine,
+                City = inspection.City,
+                Region = inspection.Region,
+                Area = inspection.Area,
+                FrontWidth = inspection.FrontWidth,
+                IsOwnedByApplicant = inspection.IsOwnedByApplicant,
+                MonthlyRent = inspection.MonthlyRent,
+                Notes = inspection.Notes,
+                Images = images,
+                Status = inspection.Status.ToString(),
+                InspectedBy = inspection.InspectedBy,
+                ReviewedBy = inspection.ReviewedBy,
+                ReviewedAt = inspection.ReviewedAt,
+                AdminReviewNote = inspection.AdminReviewNote,
+                CreatedAt = inspection.CreatedAt
+            };
+
+            return ApiResponse<SiteInspectionDetailResponse>.Success(response);
         }
 
         // ════════════════════════════════════════════

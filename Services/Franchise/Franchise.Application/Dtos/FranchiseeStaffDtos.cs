@@ -15,6 +15,8 @@ namespace Franchise.Application.Dtos
     {
         public Guid? StoreId { get; set; }
         public string? Role { get; set; } // Manager or Staff
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; } = 20;
     }
 
     public class ToggleStaffStatusResponse
