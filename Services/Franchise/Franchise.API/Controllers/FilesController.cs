@@ -1,4 +1,5 @@
 using Franchise.API.Options;
+using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Interface.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -19,12 +20,23 @@ namespace Franchise.API.Controllers
             public List<IFormFile> Files { get; set; } = new();
         }
 
+        public class UploadSignedContractPdfRequest
+        {
+            public Guid ContractId { get; set; }
+            public IFormFile File { get; set; } = null!;
+        }
+
         private readonly IImageStorageService _imageStorage;
+        private readonly IFranchiseContractRepository _contractRepository;
         private readonly CloudinarySettings _settings;
 
-        public FilesController(IImageStorageService imageStorage, IOptions<CloudinarySettings> options)
+        public FilesController(
+            IImageStorageService imageStorage,
+            IFranchiseContractRepository contractRepository,
+            IOptions<CloudinarySettings> options)
         {
             _imageStorage = imageStorage;
+            _contractRepository = contractRepository;
             _settings = options.Value;
         }
 
@@ -127,6 +139,72 @@ namespace Franchise.API.Controllers
             }
 
             return Ok(new { urls });
+        }
+
+        /// <summary>
+        /// Upload file PDF đã ký và ghi đè ContractFileUrl theo ContractId.
+        /// </summary>
+        [HttpPost("contracts/signed-pdf")]
+        [Consumes("multipart/form-data")]
+        public async Task<IActionResult> UploadSignedContractPdf([FromForm] UploadSignedContractPdfRequest request, CancellationToken cancellationToken)
+        {
+            if (request.ContractId == Guid.Empty)
+            {
+                return BadRequest(new { message = "ContractId is required" });
+            }
+
+            var file = request.File;
+            if (file == null || file.Length == 0)
+            {
+                return BadRequest(new { message = "PDF file is required" });
+            }
+
+            if (file.Length > _settings.MaxFileSizeBytes)
+            {
+                return BadRequest(new { message = $"File is too large. Max allowed is {_settings.MaxFileSizeBytes} bytes" });
+            }
+
+            if (string.IsNullOrWhiteSpace(_settings.CloudName) ||
+                string.IsNullOrWhiteSpace(_settings.ApiKey) ||
+                string.IsNullOrWhiteSpace(_settings.ApiSecret))
+            {
+                return StatusCode(500, new { message = "Cloudinary is not configured. Please set Cloudinary settings." });
+            }
+
+            var isPdf =
+                string.Equals(file.ContentType, "application/pdf", StringComparison.OrdinalIgnoreCase) ||
+                file.FileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
+
+            if (!isPdf)
+            {
+                return BadRequest(new { message = "Only PDF files are allowed" });
+            }
+
+            var contract = await _contractRepository.GetContractByIdAsync(request.ContractId);
+            if (contract == null)
+            {
+                return NotFound(new { message = "Contract not found" });
+            }
+
+            try
+            {
+                await using var stream = file.OpenReadStream();
+                var newUrl = await _imageStorage.UploadImageAsync(stream, file.FileName, "application/pdf", cancellationToken);
+
+                contract.ContractFileUrl = newUrl;
+                await _contractRepository.UpdateContractAsync(contract);
+
+                return Ok(new
+                {
+                    contractId = contract.Id,
+                    contractFileUrl = newUrl,
+                    message = "Signed PDF uploaded and ContractFileUrl updated successfully"
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = ex.Message });
+            }
         }
     }
 }

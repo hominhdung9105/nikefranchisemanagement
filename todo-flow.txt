@@ -52,10 +52,9 @@ nghĩa là chưa có tạo tài khoản unactive khi được admin approve(tron
 - Hướng giải quyết (tạo contract theo applicationId)
 
 
-review By đang  show lỗi 
-admin approve có adminreview null? sai với requset gửi lên
-chưa test khi reject
-Get my application phải trả thêm applicationID
-admin tạo contract phải là applicationID chứ k phải franchiseeID
-RoyaltyRate phải auto fill
-Chưa có tạo fracnhisee status unactive
+===============================
+
+- thiếu api get applicaiton status (done)
+- consultant pool search theo status hơi ngu nên xoá
+
+- sửa redirect url ở BE để trỏ tới FE show hợp đồng

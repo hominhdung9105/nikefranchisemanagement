@@ -1,5 +1,6 @@
 using Franchise.Application.Dtos;
 using Franchise.Application.Interface.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Franchise.API.Controllers
@@ -124,6 +125,24 @@ namespace Franchise.API.Controllers
             {
                 if (result.Message.Contains("not found") || result.Message.Contains("belongs"))
                     return Forbid();
+                return BadRequest(result);
+            }
+
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Lấy contractFileUrl theo ContractId
+        /// </summary>
+        [AllowAnonymous]
+        [HttpGet("{id}/file-url")]
+        public async Task<IActionResult> GetContractFileUrlById(Guid id)
+        {
+            var result = await _service.GetContractFileUrlByIdAsync(id);
+            if (!result.Succeeded)
+            {
+                if (result.Message.Contains("not found"))
+                    return NotFound(result);
                 return BadRequest(result);
             }
 

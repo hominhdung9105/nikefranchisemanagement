@@ -18,5 +18,6 @@ namespace Franchise.Application.Interface.Services
         Task<ApiResponse<FranchiseePurchaseOrderResponse>> GetPurchaseOrderByIdAsync(Guid id, Guid franchiseeId);
         Task<ApiResponse<PagedResult<FranchiseeContractResponse>>> GetContractsAsync(Guid franchiseeId, ContractFilterDto filter);
         Task<ApiResponse<FranchiseeContractResponse>> GetContractByIdAsync(Guid id, Guid franchiseeId);
+        Task<ApiResponse<string>> GetContractFileUrlByIdAsync(Guid id);
     }
 }

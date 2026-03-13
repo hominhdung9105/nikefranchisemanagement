@@ -233,6 +233,7 @@ namespace Franchise.Infrastructure.Repositories
         {
             return await _context.FranchiseApplications
                 .AsNoTracking()
+                .Include(x => x.Franchisee)
                 .Include(x => x.ConsultationLogs)
                 .Include(x => x.SiteInspection)
                 .Include(x => x.PackageSelection)

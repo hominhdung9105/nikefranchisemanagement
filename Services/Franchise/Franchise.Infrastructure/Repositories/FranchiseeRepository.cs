@@ -61,6 +61,14 @@ namespace Franchise.Infrastructure.Repositories
             };
         }
 
+        public async Task<List<Franchisee>> GetAllFranchiseesAsync()
+        {
+            return await _context.Franchisees
+                .Include(x => x.Contracts)
+                .OrderByDescending(x => x.CreatedAt)
+                .ToListAsync();
+        }
+
         public async Task<int> CountByStatusAsync(FranchiseeStatus status)
         {
             return await _context.Franchisees

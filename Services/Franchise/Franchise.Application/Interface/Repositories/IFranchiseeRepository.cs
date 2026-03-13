@@ -10,6 +10,7 @@ namespace Franchise.Application.Interface.Repositories
         Task CreateFranchiseeAsync(Franchisee franchisee);
         Task<Franchisee?> GetFranchiseeByIdAsync(Guid id);
         Task<PagedResult<Franchisee>> GetFranchiseesAsync(FranchiseeFilterDto filter);
+        Task<List<Franchisee>> GetAllFranchiseesAsync();
         Task<int> CountByStatusAsync(FranchiseeStatus status);
     }
 }

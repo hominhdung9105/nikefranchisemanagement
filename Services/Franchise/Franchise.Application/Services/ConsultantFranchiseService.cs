@@ -380,7 +380,10 @@ namespace Franchise.Application.Services
                 ReviewedAt = application.ReviewedAt,
                 RejectReason = application.RejectReason,
                 CreatedAt = application.CreatedAt,
-                UpdatedAt = application.UpdatedAt
+                UpdatedAt = application.UpdatedAt,
+                ProposedRoyaltyRate = application.PackageSelection?.ProposedRoyaltyRate,
+                ProposedDurationMonths = application.PackageSelection?.ProposedDurationMonths,
+                PackageSelectionNote = application.PackageSelection?.Notes
             };
 
             return ApiResponse<ApplicationDetailResponse>.Success(response);

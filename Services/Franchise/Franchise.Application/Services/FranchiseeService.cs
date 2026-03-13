@@ -488,6 +488,18 @@ namespace Franchise.Application.Services
             return ApiResponse<FranchiseeContractResponse>.Success(response);
         }
 
+        public async Task<ApiResponse<string>> GetContractFileUrlByIdAsync(Guid id)
+        {
+            var contract = await _contractRepo.GetContractByIdAsync(id);
+            if (contract == null)
+                return ApiResponse<string>.Fail("Contract not found");
+
+            if (string.IsNullOrWhiteSpace(contract.ContractFileUrl))
+                return ApiResponse<string>.Fail("Contract file url not found");
+
+            return ApiResponse<string>.Success(contract.ContractFileUrl);
+        }
+
         private async Task<string> GetPackageNameFromContractAsync(Guid contractId)
         {
             // TODO: Implement proper package name retrieval

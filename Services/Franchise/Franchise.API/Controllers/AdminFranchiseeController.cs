@@ -19,6 +19,18 @@ namespace Franchise.API.Controllers
         }
 
         /// <summary>
+        /// Admin lấy toàn bộ Franchisee (có phân trang)
+        /// </summary>
+        [HttpGet("all")]
+        public async Task<IActionResult> GetAllFranchisees(
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20)
+        {
+            var result = await _service.GetAllFranchiseesAsync(page, pageSize);
+            return Ok(result);
+        }
+
+        /// <summary>
         /// Task 2.6 — Xem danh sách Franchisee
         /// </summary>
         [HttpGet]

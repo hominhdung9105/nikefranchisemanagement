@@ -78,7 +78,7 @@ namespace Franchise.Application.Services
         // ────────────────────────────────────────────
         public async Task<ApiResponse<ApplicationDetailResponse>> GetApplicationByIdAsync(Guid id)
         {
-            var application = await _applicationRepo.GetApplicationByIdAsync(id);
+            var application = await _applicationRepo.GetApplicationDetailsAsync(id);
             if (application == null)
                 return ApiResponse<ApplicationDetailResponse>.Fail("Application not found");
 
@@ -99,7 +99,14 @@ namespace Franchise.Application.Services
                 ReviewedAt = application.ReviewedAt,
                 RejectReason = application.RejectReason,
                 CreatedAt = application.CreatedAt,
-                UpdatedAt = application.UpdatedAt
+                UpdatedAt = application.UpdatedAt,
+                FranchiseeId = application.Franchisee?.Id,
+                ProposedRoyaltyRate = application.PackageSelection?.ProposedRoyaltyRate,
+                ProposedDurationMonths = application.PackageSelection?.ProposedDurationMonths,
+                PackageSelectionNote = application.PackageSelection?.Notes,
+                PackageSelectionSelectedBy = application.PackageSelection?.SelectedBy,
+                PackageSelectionSelectedAt = application.PackageSelection?.SelectedAt,
+                PackageSelectionCreatedAt = application.PackageSelection?.CreatedAt
             };
 
             return ApiResponse<ApplicationDetailResponse>.Success(response);
@@ -293,6 +300,38 @@ namespace Franchise.Application.Services
                 RoyaltyRate = f.Contracts?
                     .FirstOrDefault(c => c.Status == ContractStatus.FullySigned)?.RoyaltyRate,
                 TotalStores = 0 // Cross-service: would need Inventory Service call
+            });
+
+            var result = new PagedResult<FranchiseeListResponse>
+            {
+                Items = items,
+                TotalCount = pagedResult.TotalCount,
+                Page = pagedResult.Page,
+                PageSize = pagedResult.PageSize
+            };
+
+            return ApiResponse<PagedResult<FranchiseeListResponse>>.Success(result);
+        }
+
+        public async Task<ApiResponse<PagedResult<FranchiseeListResponse>>> GetAllFranchiseesAsync(int page = 1, int pageSize = 20)
+        {
+            var filter = new FranchiseeFilterDto
+            {
+                Page = page,
+                PageSize = pageSize
+            };
+
+            var pagedResult = await _franchiseeRepo.GetFranchiseesAsync(filter);
+
+            var items = pagedResult.Items.Select(f => new FranchiseeListResponse
+            {
+                Id = f.Id,
+                FullName = f.FullName,
+                Email = f.Email,
+                Status = f.Status.ToString(),
+                RoyaltyRate = f.Contracts?
+                    .FirstOrDefault(c => c.Status == ContractStatus.FullySigned)?.RoyaltyRate,
+                TotalStores = 0
             });
 
             var result = new PagedResult<FranchiseeListResponse>

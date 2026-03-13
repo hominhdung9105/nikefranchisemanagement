@@ -60,7 +60,7 @@ namespace Franchise.API.Services
                 throw new InvalidOperationException("FrontendUrl is not configured in EmailSettings.");
             }
 
-            var contractSigningLink = $"{_settings.FrontendUrl}/franchisee/contracts/{contractId}/sign";//TODO: chỉ cần link chuyển tới trang xác nhận thôi
+            var contractSigningLink = $"{_settings.FrontendUrl}/contracts/{contractId}";//TODO: chỉ cần link chuyển tới trang xác nhận thôi
 
             var subject = $"Hợp đồng nhượng quyền #{contractCode} đã sẵn sàng";
 

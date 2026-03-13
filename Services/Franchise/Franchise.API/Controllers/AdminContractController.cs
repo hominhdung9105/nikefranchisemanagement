@@ -8,7 +8,7 @@ namespace Franchise.API.Controllers
 {
     [Route("api/admin/franchise/contracts")]
     [ApiController]
-     [Authorize(Roles = "Admin")] // TODO: Enable when JWT auth is configured
+    [Authorize(Roles = "Admin")] // TODO: Enable when JWT auth is configured
     public class AdminContractController : ControllerBase
     {
         private readonly IAdminFranchiseService _service;

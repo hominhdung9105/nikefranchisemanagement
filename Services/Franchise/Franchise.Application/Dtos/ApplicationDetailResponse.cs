@@ -18,5 +18,12 @@ namespace Franchise.Application.Dtos
         public string? RejectReason { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
+        public Guid? FranchiseeId { get; set; }
+        public decimal? ProposedRoyaltyRate { get; set; }
+        public int? ProposedDurationMonths { get; set; }
+        public string? PackageSelectionNote { get; set; }
+        public Guid? PackageSelectionSelectedBy { get; set; }
+        public DateTime? PackageSelectionSelectedAt { get; set; }
+        public DateTime? PackageSelectionCreatedAt { get; set; }
     }
 }

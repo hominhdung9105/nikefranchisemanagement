@@ -23,6 +23,7 @@ namespace Franchise.Application.Interface.Services
 
         // Task 2.6 — Xem danh sách Franchisee
         Task<ApiResponse<PagedResult<FranchiseeListResponse>>> GetFranchiseesAsync(FranchiseeFilterDto filter);
+        Task<ApiResponse<PagedResult<FranchiseeListResponse>>> GetAllFranchiseesAsync(int page = 1, int pageSize = 20);
 
         // Task 2.7 — Admin Dashboard thống kê
         Task<ApiResponse<DashboardResponse>> GetDashboardAsync();
