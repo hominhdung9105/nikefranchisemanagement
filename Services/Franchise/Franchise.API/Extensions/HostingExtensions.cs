@@ -17,6 +17,7 @@ using Shared.Common.Extensions;
 using Shared.EventBus.Abstractions;
 using Shared.EventBus.Extensions;
 using Shared.IntegrationEvents.Events.Orders;
+using Shared.IntegrationEvents.Events.IAM;
 
 namespace Franchise.API.Extensions;
 
@@ -81,6 +82,7 @@ public static class HostingExtensions
         {
             var eventBus = scope.ServiceProvider.GetRequiredService<IEventBus>();
             eventBus.Subscribe<OrderCompletedIntegrationEvent, OrderCompletedIntegrationEventHandler>();
+            eventBus.Subscribe<FranchiseeUserCreatedIntegrationEvent, FranchiseeUserCreatedIntegrationEventHandler>();
             logger.LogInformation("Franchise integration event subscriptions configured.");
         }
         catch (Exception ex)
@@ -113,6 +115,7 @@ public static class HostingExtensions
         services.AddScoped<IFranchisePackageService, FranchisePackageService>();
         services.AddScoped<IPdfGeneratorService, PdfGeneratorService>();
         services.AddScoped<OrderCompletedIntegrationEventHandler>();
+        services.AddScoped<FranchiseeUserCreatedIntegrationEventHandler>();
 
         services.AddHttpClient<IFranchiseIntegrationService, FranchiseIntegrationService>(client =>
         {

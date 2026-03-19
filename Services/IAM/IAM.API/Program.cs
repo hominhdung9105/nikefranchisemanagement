@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using IAM.Application.AutoMapper;
 using IAM.Application.Interfaces.Repositories;
 using IAM.Application.Interfaces.Security;
@@ -15,6 +15,9 @@ using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using Shared.EventBus.Extensions;
 using IAM.API.Middlewares;
+using Shared.EventBus.Abstractions;
+using Shared.IntegrationEvents.Events.Franchise;
+using IAM.Application.IntegrationEventHandlers;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -90,6 +93,7 @@ builder.Services.AddScoped<IEmailService, EmailService>();
 // Event Bus (RabbitMQ)
 var rabbitMqHost = builder.Configuration.GetValue<string>("RabbitMQ:Host") ?? "rabbitmq";
 builder.Services.AddEventBus(rabbitMqHost);
+builder.Services.AddScoped<FranchiseContractSignedIntegrationEventHandler>();
 
 // Register Seeder
 builder.Services.AddScoped<DataSeeder>();
@@ -130,5 +134,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+var eventBus = app.Services.GetRequiredService<IEventBus>();
+eventBus.Subscribe<FranchiseContractSignedIntegrationEvent, FranchiseContractSignedIntegrationEventHandler>();
 
 app.Run();

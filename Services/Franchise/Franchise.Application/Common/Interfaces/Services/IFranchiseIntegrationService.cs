@@ -26,7 +26,6 @@ namespace Franchise.Application.Interface.Services
         Task<ProductVariantDetailsDto?> GetProductVariantDetailsAsync(Guid variantId);
 
         // IAM Service calls
-        Task<(bool IsSuccess, string? Password)> CreateUserAccountAsync(CreateStaffAccountDto request);
         Task<List<StaffInfoDto>> GetStaffByStoresAsync(List<Guid> storeIds, string? role);
         Task<bool> ToggleUserStatusAsync(Guid userId, bool activate);
     }

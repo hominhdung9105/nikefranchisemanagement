@@ -5,6 +5,8 @@ using Franchise.Application.Interface.Services;
 using Franchise.Domain.Entities;
 using Franchise.Domain.Enums;
 using Shared.Common.Dtos;
+using Shared.EventBus.Abstractions;
+using Shared.IntegrationEvents.Events.Franchise;
 using System.Text.Json;
 
 namespace Franchise.Application.Services
@@ -20,7 +22,7 @@ namespace Franchise.Application.Services
         private readonly IPdfGeneratorService _pdfGeneratorService;
         private readonly ICloudinaryService _imageStorageService;
         private readonly IEmailService _emailService;
-        private readonly IFranchiseIntegrationService _integrationService;
+        private readonly IEventBus _eventBus;
 
         public AdminFranchiseService(
             IFranchiseApplicationRepository applicationRepo,
@@ -32,7 +34,7 @@ namespace Franchise.Application.Services
             IPdfGeneratorService pdfGeneratorService,
             ICloudinaryService imageStorageService,
             IEmailService emailService,
-            IFranchiseIntegrationService integrationService)
+            IEventBus eventBus)
         {
             _applicationRepo = applicationRepo;
             _franchiseeRepo = franchiseeRepo;
@@ -43,7 +45,7 @@ namespace Franchise.Application.Services
             _pdfGeneratorService = pdfGeneratorService;
             _imageStorageService = imageStorageService;
             _emailService = emailService;
-            _integrationService = integrationService;
+            _eventBus = eventBus;
         }
 
         // ────────────────────────────────────────────
@@ -591,33 +593,17 @@ namespace Franchise.Application.Services
 
             var franchiseeDetail = contract.Franchisee ?? await _franchiseeRepo.GetFranchiseeByIdAsync(contract.FranchiseeId);
 
-            // Call IAM Service to create Franchisee user account
-            var staffDto = new CreateStaffAccountDto
+            // Publish Event to RabbitMQ so IAM Service can pick it up and create user
+            var contractSignedEvent = new FranchiseContractSignedIntegrationEvent
             {
-                FullName = franchiseeDetail?.FullName ?? "Franchisee",
-                Email = franchiseeDetail?.Email ?? string.Empty,
-                Role = "Franchisee",
-                StoreId = Guid.Empty
+                ContractId = contract.Id,
+                FranchiseeId = contract.FranchiseeId,
+                FranchiseeName = franchiseeDetail?.FullName ?? string.Empty,
+                FranchiseeEmail = franchiseeDetail?.Email ?? string.Empty,
+                SignedAtUtc = DateTime.UtcNow
             };
 
-            var (isCreated, password) = await _integrationService.CreateUserAccountAsync(staffDto);
-            
-            if (isCreated && !string.IsNullOrEmpty(password) && franchiseeDetail != null)
-            {
-                var subject = "Tài khoản đăng nhập hệ thống Quản lý Nhượng quyền";
-                var body = $@"<p>Chúc mừng {franchiseeDetail.FullName} đã chính thức trở thành Đối tác của hệ thống Nike!</p>
-                             <p>Tài khoản để bạn truy cập vào Portal Franchisee:</p>
-                             <ul>
-                                <li>Email truy cập: <strong>{franchiseeDetail.Email}</strong></li>
-                                <li>Mật khẩu tạm thời: <strong>{password}</strong></li>
-                             </ul>
-                             <p>Vui lòng đăng nhập trên hệ thống và thao tác đổi mật khẩu ngay lập tức.</p>";
-                await _emailService.SendAsync(franchiseeDetail.Email, subject, body);
-            }
-            else
-            {
-                Console.WriteLine($"IAM user creation failed for franchisee {contract.FranchiseeId}");
-            }
+            _eventBus.Publish(contractSignedEvent);
 
             return ApiResponse<string>.Success("Contract fully signed successfully");
         }
