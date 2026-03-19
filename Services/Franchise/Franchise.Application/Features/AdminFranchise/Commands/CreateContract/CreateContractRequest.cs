@@ -1,4 +1,4 @@
-namespace Franchise.Application.Features.AdminFranchise.Commands.CreateContract;
+namespace Franchise.Application.Features.AdminFranchise.Commands.CreateContract
 {
     public class CreateContractRequest
     {

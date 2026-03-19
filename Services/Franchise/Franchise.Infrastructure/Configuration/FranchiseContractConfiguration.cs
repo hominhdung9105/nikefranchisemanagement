@@ -15,6 +15,7 @@ namespace Franchise.Infrastructure.Configuration
             builder.Property(x => x.RoyaltyRate).IsRequired().HasColumnType("decimal(5,2)");
             builder.Property(x => x.Region).IsRequired().HasMaxLength(200);
             builder.Property(x => x.ContractFileUrl).HasMaxLength(2000);
+            builder.Property(x => x.SignedContractFileUrl).HasMaxLength(2000);
             builder.Property(x => x.Status).IsRequired().HasConversion<int>();
             builder.Property(x => x.CreatedBy).IsRequired();
 

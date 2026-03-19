@@ -1,3 +1,4 @@
+using Franchise.Application.Common;
 using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Interface.Services;
@@ -88,7 +89,7 @@ public class CreateContractCommandHandler : IRequestHandler<CreateContractComman
             StartDate = dto.StartDate,
             EndDate = dto.StartDate.AddMonths(packageSelection.ProposedDurationMonths),
             Region = application.PreferredRegion,
-            Status = ContractStatus.Drafted,
+            Status = ContractStatus.Sent,
             CreatedBy = request.CreatedBy,
             DurationMonths = packageSelection.ProposedDurationMonths,
             PackageSelectionId = packageSelection.Id, 

@@ -1,4 +1,4 @@
-namespace Franchise.Application.Features.Consultant.Commands.CreateSiteInspection;
+namespace Franchise.Application.Features.Consultant.Commands.CreateSiteInspection
 {
     public class CreateSiteInspectionRequest
     {

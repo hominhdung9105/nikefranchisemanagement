@@ -28,6 +28,7 @@ namespace Franchise.Application.Interface.Services
         // IAM Service calls
         Task<List<StaffInfoDto>> GetStaffByStoresAsync(List<Guid> storeIds, string? role);
         Task<bool> ToggleUserStatusAsync(Guid userId, bool activate);
+        Task<bool> CreateUserAccountAsync(CreateStaffAccountDto request);
     }
 
     // DTOs for integration

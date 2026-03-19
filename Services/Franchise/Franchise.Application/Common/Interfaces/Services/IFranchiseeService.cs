@@ -1,5 +1,8 @@
 using Franchise.Application.Common;
 using Franchise.Application.Features.Common.Dtos;
+using Franchise.Application.Features.Franchisee.Commands.CreateStaff;
+using Franchise.Application.Features.Franchisee.Commands.FranchiseeRejectContract;
+using Franchise.Application.Features.Franchisee.Commands.FranchiseeSignContract;
 using Shared.Common.Dtos;
 
 namespace Franchise.Application.Interface.Services

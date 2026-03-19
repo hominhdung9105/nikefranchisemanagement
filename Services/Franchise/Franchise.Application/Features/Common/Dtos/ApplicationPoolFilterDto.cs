@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Franchise.Application.Features.Common.Dtos;
+namespace Franchise.Application.Features.Common.Dtos
 {
     public class ApplicationPoolFilterDto
     {

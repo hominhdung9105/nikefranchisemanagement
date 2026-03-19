@@ -1,5 +1,6 @@
 using Franchise.Application.Common;
 using Franchise.Application.Features.Common.Dtos;
+using Franchise.Application.Features.Public.Commands.CreateApplication;
 
 namespace Franchise.Application.Interface.Services
 {

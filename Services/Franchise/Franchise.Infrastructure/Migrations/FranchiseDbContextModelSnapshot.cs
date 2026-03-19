@@ -216,6 +216,10 @@ namespace Franchise.Infrastructure.Migrations
                     b.Property<Guid?>("SignedBy")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("SignedContractFileUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime2");
 

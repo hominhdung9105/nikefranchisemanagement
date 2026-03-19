@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Franchise.Application.Features.Consultant.Commands.CreatePackageSelection;
+namespace Franchise.Application.Features.Consultant.Commands.CreatePackageSelection
 {
     public class CreatePackageSelectionRequest
     {

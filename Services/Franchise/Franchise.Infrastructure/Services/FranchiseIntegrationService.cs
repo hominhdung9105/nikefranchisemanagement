@@ -333,6 +333,20 @@ namespace Franchise.Infrastructure.Services
             return new List<StaffInfoDto>();
         }
 
+        public async Task<bool> CreateUserAccountAsync(CreateStaffAccountDto request)
+        {
+            try
+            {
+                var response = await _httpClient.PostAsJsonAsync("/api/user/staff", request);
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error calling IAM Service to create staff account");
+                return false;
+            }
+        }
+
         public async Task<bool> ToggleUserStatusAsync(Guid userId, bool activate)
         {
             try

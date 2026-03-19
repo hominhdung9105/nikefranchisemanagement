@@ -1,4 +1,4 @@
-namespace Franchise.Application.Features.Franchisee.Commands.CreateStaff;
+namespace Franchise.Application.Features.Franchisee.Commands.CreateStaff
 {
     public class CreateStaffRequest
     {

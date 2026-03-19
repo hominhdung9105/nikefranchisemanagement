@@ -1,3 +1,4 @@
+using Franchise.Application.Common;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Interface.Services;
 using Franchise.Domain.Entities;
@@ -45,7 +46,7 @@ public class ApproveApplicationCommandHandler : IRequestHandler<ApproveApplicati
             return ApiResponse<string>.Fail("Application is not in Submitted status. Cannot approve.");
 
         // Create new Franchisee from application data
-        var franchisee = new Franchisee
+        var franchisee = new Franchise.Domain.Entities.Franchisee
         {
             Id = Guid.NewGuid(),
             ApplicationId = application.Id,

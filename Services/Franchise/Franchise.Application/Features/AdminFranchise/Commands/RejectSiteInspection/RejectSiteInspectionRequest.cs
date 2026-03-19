@@ -1,4 +1,4 @@
-namespace Franchise.Application.Features.AdminFranchise.Commands.RejectSiteInspection;
+namespace Franchise.Application.Features.AdminFranchise.Commands.RejectSiteInspection
 {
     public class RejectSiteInspectionRequest
     {

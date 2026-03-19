@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Franchise.Application.Common;
 using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Domain.Entities;

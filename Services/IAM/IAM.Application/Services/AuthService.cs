@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using IAM.Application.Dtos.AuthDtos;
+﻿using IAM.Application.Dtos.AuthDtos;
 using IAM.Application.Exceptions;
 using IAM.Application.Interfaces.Repositories;
 using IAM.Application.Interfaces.Security;
@@ -16,16 +15,13 @@ namespace IAM.Application.Services
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly ITokenService _tokenService;
-        private readonly IMapper _mapper;
 
         public AuthService(
             IUnitOfWork unitOfWork,
-            ITokenService tokenService,
-            IMapper mapper)
+            ITokenService tokenService)
         {
             _unitOfWork = unitOfWork;
             _tokenService = tokenService;
-            _mapper = mapper;
         }
 
         public async Task<TokenResponseDto> LoginAsync(LoginRequestDto request)

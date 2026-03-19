@@ -52,7 +52,7 @@ public class FranchiseContractSignedIntegrationEventHandler : IIntegrationEventH
                 TemporaryPassword = password
             };
 
-            _eventBus.Publish(successEvent);
+            _eventBus.PublishAsync(successEvent);//TODO: add async
         }
         catch (Exception ex)
         {

@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using IAM.Application.AutoMapper;
 using IAM.Application.Interfaces.Repositories;
 using IAM.Application.Interfaces.Security;
 using IAM.Application.Interfaces.Services;
@@ -41,9 +40,6 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<IAMDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("IAMDatabase")));
-
-// AutoMapper
-builder.Services.AddAutoMapper(cfg => { }, typeof(AutoMapperProfile).Assembly);
 
 // Options binding
 builder.Services.Configure<JwtOptions>(

@@ -1,3 +1,4 @@
+using Franchise.Application.Common;
 using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Repositories;
 using MediatR;

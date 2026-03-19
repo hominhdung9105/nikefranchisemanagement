@@ -1,3 +1,4 @@
+using Franchise.Application.Common;
 using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Domain.Enums;
@@ -31,17 +32,23 @@ public class FranchiseeSignContractCommandHandler : IRequestHandler<FranchiseeSi
 
     public async Task<ApiResponse<string>> Handle(FranchiseeSignContractCommand request, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.Dto.SignatureData))
-            return ApiResponse<string>.Fail("Signature data is required");
-
         var contract = await _contractRepo.GetContractByIdAsync(request.ContractId);
         if (contract == null)
             return ApiResponse<string>.Fail("Contract not found");
 
+        if (contract.FranchiseeId != request.FranchiseeId)
+            return ApiResponse<string>.Fail("Contract does not belong to this franchisee");
+
         if (contract.Status != ContractStatus.Sent)
             return ApiResponse<string>.Fail("Contract status is not Sent. Cannot sign.");
 
-        await _contractRepo.UpdateContractSignedByFranchiseeAsync(request.ContractId, request.Dto.SignatureData);
+        // Validate: phải upload file đã ký trước khi xác nhận
+        if (string.IsNullOrEmpty(contract.SignedContractFileUrl))
+            return ApiResponse<string>.Fail("Bạn chưa tải lên file PDF đã ký. Vui lòng hoàn thành bước upload trước khi xác nhận.");
+
+        var updated = await _contractRepo.UpdateContractSignedByFranchiseeAsync(request.ContractId);
+        if (!updated)
+            return ApiResponse<string>.Fail("Không thể cập nhật hợp đồng. Vui lòng thử lại.");
 
         return ApiResponse<string>.Success("Contract signed successfully");
     }

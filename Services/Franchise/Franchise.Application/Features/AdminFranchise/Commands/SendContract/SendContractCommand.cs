@@ -1,3 +1,4 @@
+using Franchise.Application.Common;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Interface.Services;
 using Franchise.Domain.Enums;

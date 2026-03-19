@@ -1,4 +1,4 @@
-namespace Franchise.Application.Features.AdminFranchise.Commands.AdminSignContract;
+namespace Franchise.Application.Features.AdminFranchise.Commands.AdminSignContract
 {
     public class AdminSignContractRequest
     {

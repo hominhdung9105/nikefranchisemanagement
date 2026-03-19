@@ -17,7 +17,8 @@ namespace Franchise.Domain.Entities
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
         public string Region { get; set; } = null!;
-        public string? ContractFileUrl { get; set; }
+        public string? ContractFileUrl { get; set; }       // File PDF gốc hệ thống tạo ra
+        public string? SignedContractFileUrl { get; set; } // File PDF khách hàng đã ký trả lại
 
         public ContractStatus Status { get; set; } = ContractStatus.Drafted;
 

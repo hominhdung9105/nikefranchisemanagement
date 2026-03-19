@@ -142,7 +142,8 @@ namespace Franchise.API.Controllers
         }
 
         /// <summary>
-        /// Upload file PDF đã ký và ghi đè ContractFileUrl theo ContractId.
+        /// Upload file PDF đã ký và lưu vào SignedContractFileUrl (KHÔNG ghi đè ContractFileUrl gốc).
+        /// Chỉ cho phép khi hợp đồng đang ở trạng thái Sent.
         /// </summary>
         [HttpPost("contracts/signed-pdf")]
         [Consumes("multipart/form-data")]
@@ -186,19 +187,26 @@ namespace Franchise.API.Controllers
                 return NotFound(new { message = "Contract not found" });
             }
 
+            // Chỉ cho phép upload khi hợp đồng đang chờ ký (Sent)
+            if (contract.Status != Franchise.Domain.Enums.ContractStatus.Sent)
+            {
+                return Conflict(new { message = "Hợp đồng không ở trạng thái đang chờ ký (Sent). Không thể tải lên file mới." });
+            }
+
             try
             {
                 await using var stream = file.OpenReadStream();
                 var newUrl = await _imageStorage.UploadImageAsync(stream, file.FileName, "application/pdf", cancellationToken);
 
-                contract.ContractFileUrl = newUrl;
+                // ✅ Lưu vào SignedContractFileUrl — KHÔNG ghi đè ContractFileUrl gốc
+                contract.SignedContractFileUrl = newUrl;
                 await _contractRepository.UpdateContractAsync(contract);
 
                 return Ok(new
                 {
                     contractId = contract.Id,
-                    contractFileUrl = newUrl,
-                    message = "Signed PDF uploaded and ContractFileUrl updated successfully"
+                    signedContractFileUrl = newUrl,
+                    message = "Signed PDF uploaded successfully. Bạn có thể xác nhận ký tại bước tiếp theo."
                 });
             }
             catch (Exception ex)

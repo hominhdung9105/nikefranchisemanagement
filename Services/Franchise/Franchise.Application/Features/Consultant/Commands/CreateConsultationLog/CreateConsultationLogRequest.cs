@@ -1,4 +1,4 @@
-namespace Franchise.Application.Features.Consultant.Commands.CreateConsultationLog;
+namespace Franchise.Application.Features.Consultant.Commands.CreateConsultationLog
 {
     public class CreateConsultationLogRequest
     {

@@ -1,3 +1,4 @@
+using Franchise.Application.Common;
 using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Domain.Enums;
@@ -77,7 +78,7 @@ public class AdminSignContractCommandHandler : IRequestHandler<AdminSignContract
             SignedAtUtc = DateTime.UtcNow
         };
 
-        _eventBus.Publish(contractSignedEvent);
+        await _eventBus.PublishAsync(contractSignedEvent);
 
         return ApiResponse<string>.Success("Contract fully signed successfully");
     }

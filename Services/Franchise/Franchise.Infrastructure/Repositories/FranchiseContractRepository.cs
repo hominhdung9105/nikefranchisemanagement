@@ -75,17 +75,18 @@ namespace Franchise.Infrastructure.Repositories
                 .FirstOrDefaultAsync();
         }
 
-        public async Task UpdateContractSignedByFranchiseeAsync(Guid id, string signatureData)
+        public async Task<bool> UpdateContractSignedByFranchiseeAsync(Guid id)
         {
             var contract = await _context.FranchiseContracts.FindAsync(id);
-            if (contract != null)
-            {
-                contract.FranchiseeSignedAt = DateTime.UtcNow;
-                contract.FranchiseeSignatureData = signatureData;
-                contract.Status = ContractStatus.FranchiseeSigned;
-                contract.UpdatedAt = DateTime.UtcNow;
-                await _context.SaveChangesAsync();
-            }
+            if (contract == null) return false;
+            if (string.IsNullOrEmpty(contract.SignedContractFileUrl)) return false;
+
+            contract.FranchiseeSignedAt = DateTime.UtcNow;
+            contract.FranchiseeSignatureData = contract.SignedContractFileUrl; // URL file đã ký là bằng chứng
+            contract.Status = ContractStatus.FranchiseeSigned;
+            contract.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+            return true;
         }
 
         public async Task UpdateContractStatusAsync(Guid id, ContractStatus status, string? rejectReason = null)

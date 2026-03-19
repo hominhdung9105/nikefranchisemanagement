@@ -1,5 +1,8 @@
 using Franchise.Application.Common;
 using Franchise.Application.Features.Common.Dtos;
+using Franchise.Application.Features.Consultant.Commands.CreateConsultationLog;
+using Franchise.Application.Features.Consultant.Commands.CreatePackageSelection;
+using Franchise.Application.Features.Consultant.Commands.CreateSiteInspection;
 using Shared.Common.Dtos;
 
 namespace Franchise.Application.Interface.Services

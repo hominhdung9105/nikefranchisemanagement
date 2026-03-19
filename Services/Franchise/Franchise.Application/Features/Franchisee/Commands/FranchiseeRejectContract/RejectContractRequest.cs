@@ -1,4 +1,4 @@
-namespace Franchise.Application.Features.Franchisee.Commands.FranchiseeRejectContract;
+namespace Franchise.Application.Features.Franchisee.Commands.FranchiseeRejectContract
 {
     public class RejectContractRequest
     {
