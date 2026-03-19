@@ -7,6 +7,10 @@ namespace IAM.Domain.Entities
         // Cross-service reference to Franchise.Franchisees (no physical FK)
         public Guid FranchiseeId { get; set; }
 
+        // Cross-service reference to Inventory.Stores (no physical FK)
+        // Nullable: franchisee có thể chưa có store ngay khi tạo tài khoản
+        public Guid? StoreId { get; set; }
+
         public string FullName { get; set; } = null!;
         public string? PhoneNumber { get; set; }
         public string? NationalId { get; set; }

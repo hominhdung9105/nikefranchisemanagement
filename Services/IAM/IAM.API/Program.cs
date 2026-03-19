@@ -16,6 +16,7 @@ using Shared.EventBus.Extensions;
 using IAM.API.Middlewares;
 using Shared.EventBus.Abstractions;
 using Shared.IntegrationEvents.Events.Franchise;
+using Shared.IntegrationEvents.Events.Inventory;
 using IAM.Application.IntegrationEventHandlers;
 
 
@@ -90,6 +91,7 @@ builder.Services.AddScoped<IEmailService, EmailService>();
 var rabbitMqHost = builder.Configuration.GetValue<string>("RabbitMQ:Host") ?? "rabbitmq";
 builder.Services.AddEventBus(rabbitMqHost);
 builder.Services.AddScoped<FranchiseContractSignedIntegrationEventHandler>();
+builder.Services.AddScoped<StoreCreatedIntegrationEventHandler>();
 
 // Register Seeder
 builder.Services.AddScoped<DataSeeder>();
@@ -133,5 +135,6 @@ app.MapControllers();
 
 var eventBus = app.Services.GetRequiredService<IEventBus>();
 eventBus.Subscribe<FranchiseContractSignedIntegrationEvent, FranchiseContractSignedIntegrationEventHandler>();
+eventBus.Subscribe<StoreCreatedIntegrationEvent, StoreCreatedIntegrationEventHandler>();
 
 app.Run();

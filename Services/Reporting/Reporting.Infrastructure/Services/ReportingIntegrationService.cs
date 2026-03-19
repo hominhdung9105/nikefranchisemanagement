@@ -81,5 +81,98 @@ namespace Reporting.Infrastructure.Services
             public int TotalOrdersToday { get; set; }
             public List<RecentOrderDto> RecentOrders { get; set; } = new();
         }
+
+        // ── Franchisee Dashboard Methods ──────────────────────────────────────
+
+        public async Task<(decimal RevenueToday, decimal RevenueThisWeek, decimal RevenueThisMonth, int TotalOrdersToday, List<RecentOrderDto> RecentOrders)> GetFranchiseeOrderMetricsAsync(Guid franchiseeId)
+        {
+            try
+            {
+                var response = await _httpClient.GetAsync($"/api/orders/franchisee/{franchiseeId}/revenue?period=month");
+                if (response.IsSuccessStatusCode)
+                {
+                    var data = await response.Content.ReadFromJsonAsync<FranchiseeRevenueResponse>();
+                    if (data != null)
+                        return (data.RevenueToday, data.RevenueThisWeek, data.RevenueThisMonth, data.TotalOrdersToday, data.RecentOrders);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to get franchisee order metrics from Order Service.");
+            }
+            return (0m, 0m, 0m, 0, new List<RecentOrderDto>());
+        }
+
+        public async Task<decimal> GetTotalRoyaltyByFranchiseeAsync(Guid franchiseeId)
+        {
+            try
+            {
+                // Royalty data comes from Franchise service via RoyaltyTransaction
+                var response = await _httpClient.GetAsync($"/api/franchisee/royalties/total?franchiseeId={franchiseeId}");
+                if (response.IsSuccessStatusCode)
+                {
+                    var result = await response.Content.ReadFromJsonAsync<RoyaltyTotalResponse>();
+                    if (result != null) return result.TotalAmount;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to get royalty total from Franchise Service.");
+            }
+            return 0m;
+        }
+
+        public async Task<List<LowStockProductDto>> GetAllLowStockByFranchiseeAsync(Guid franchiseeId)
+        {
+            try
+            {
+                // Inventory low-stock summary across all stores of this franchisee
+                var response = await _httpClient.GetAsync($"/api/inventory/franchisee/{franchiseeId}/low-stock");
+                if (response.IsSuccessStatusCode)
+                {
+                    var data = await response.Content.ReadFromJsonAsync<List<LowStockProductDto>>();
+                    if (data != null) return data;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to get low stock list for franchisee from Inventory Service.");
+            }
+            return new List<LowStockProductDto>();
+        }
+
+        // ── Admin Dashboard Methods ───────────────────────────────────────────
+
+        public async Task<List<FranchiseeRoyaltySummaryDto>> GetAdminRoyaltySummaryAsync()
+        {
+            try
+            {
+                var response = await _httpClient.GetAsync("/api/admin/royalties/summary");
+                if (response.IsSuccessStatusCode)
+                {
+                    var data = await response.Content.ReadFromJsonAsync<List<FranchiseeRoyaltySummaryDto>>();
+                    if (data != null) return data;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to get royalty summary from Franchise Service.");
+            }
+            return new List<FranchiseeRoyaltySummaryDto>();
+        }
+
+        private class FranchiseeRevenueResponse
+        {
+            public decimal RevenueToday { get; set; }
+            public decimal RevenueThisWeek { get; set; }
+            public decimal RevenueThisMonth { get; set; }
+            public int TotalOrdersToday { get; set; }
+            public List<RecentOrderDto> RecentOrders { get; set; } = new();
+        }
+
+        private class RoyaltyTotalResponse
+        {
+            public decimal TotalAmount { get; set; }
+        }
     }
 }

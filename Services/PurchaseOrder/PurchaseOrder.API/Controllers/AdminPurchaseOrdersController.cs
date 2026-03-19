@@ -2,12 +2,13 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PurchaseOrder.Application.DTOs;
 using PurchaseOrder.Application.Interface.Services;
+using System.Security.Claims;
 
 namespace PurchaseOrder.API.Controllers
 {
     [ApiController]
     [Route("api/admin/purchase-orders")]
-    // [Authorize(Roles = "Admin")] // Uncomment when authentication is fully integrated
+    [Authorize(Roles = "Admin")]
     public class AdminPurchaseOrdersController : ControllerBase
     {
         private readonly IPurchaseOrderService _purchaseOrderService;
@@ -17,6 +18,9 @@ namespace PurchaseOrder.API.Controllers
             _purchaseOrderService = purchaseOrderService;
         }
 
+        /// <summary>
+        /// Admin xem danh sách tất cả Purchase Order (filter by status, franchisee, store, date).
+        /// </summary>
         [HttpGet]
         public async Task<IActionResult> GetPurchaseOrders([FromQuery] AdminPOFilter filter)
         {
@@ -24,31 +28,55 @@ namespace PurchaseOrder.API.Controllers
             return Ok(result);
         }
 
-        // Test endpoint - Remove in production
-        [HttpPost("test-create")]
-        public async Task<IActionResult> CreateTestPurchaseOrder()
+        /// <summary>
+        /// Admin xem chi tiết một Purchase Order cụ thể.
+        /// </summary>
+        [HttpGet("{id:guid}")]
+        public async Task<IActionResult> GetPurchaseOrderById(Guid id)
         {
-            var createDto = new PurchaseOrder.Application.DTOs.CreatePurchaseOrderDto
-            {
-                FranchiseeId = Guid.NewGuid(),
-                StoreId = Guid.NewGuid(),
-                Note = "Test order for admin approval",
-                Items = new List<PurchaseOrder.Application.DTOs.POItemCreateDto>
-                {
-                    new PurchaseOrder.Application.DTOs.POItemCreateDto
-                    {
-                        ProductVariantId = Guid.NewGuid(),
-                        RequestedQuantity = 10,
-                        UnitPrice = 150.00m
-                    }
-                }
-            };
+            var po = await _purchaseOrderService.GetByIdAsync(id);
+            if (po == null)
+                return NotFound(new { message = $"Purchase Order {id} not found." });
 
-            await _purchaseOrderService.CreatePurchaseOrderAsync(createDto);
-            return Ok(new { message = "Test purchase order created successfully" });
+            return Ok(po);
         }
 
-        [HttpPatch("{id}/reject")]
+        /// <summary>
+        /// Admin duyệt Purchase Order → status: Approved.
+        /// AdminUserId được lấy từ JWT claims.
+        /// </summary>
+        [HttpPatch("{id:guid}/approve")]
+        public async Task<IActionResult> ApprovePurchaseOrder(Guid id, [FromBody] ApprovePurchaseOrderDto request)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            var adminUserId = GetCurrentUserId();
+            if (adminUserId == Guid.Empty)
+                return Unauthorized(new { message = "Cannot identify admin from token." });
+
+            try
+            {
+                var success = await _purchaseOrderService.ApprovePurchaseOrderAsync(id, request, adminUserId);
+                if (!success)
+                    return NotFound(new { message = $"Purchase Order {id} not found." });
+
+                return Ok(new { message = "Purchase Order approved successfully." });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// Admin từ chối Purchase Order → status: Rejected.
+        /// </summary>
+        [HttpPatch("{id:guid}/reject")]
         public async Task<IActionResult> RejectPurchaseOrder(Guid id, [FromBody] RejectPurchaseOrderDto request)
         {
             if (!ModelState.IsValid)
@@ -72,7 +100,10 @@ namespace PurchaseOrder.API.Controllers
             }
         }
 
-        [HttpPatch("{id}/ship")]
+        /// <summary>
+        /// Admin đánh dấu đã gửi hàng → status: Shipped.
+        /// </summary>
+        [HttpPatch("{id:guid}/ship")]
         public async Task<IActionResult> ShipPurchaseOrder(Guid id)
         {
             try
@@ -88,31 +119,14 @@ namespace PurchaseOrder.API.Controllers
                 return Conflict(new { message = ex.Message });
             }
         }
-        [HttpPatch("{id}/approve")]
-        public async Task<IActionResult> ApprovePurchaseOrder(Guid id, [FromBody] ApprovePurchaseOrderDto request)
+
+        // ─── JWT Claim Helpers ───────────────────────────────────────────────
+
+        private Guid GetCurrentUserId()
         {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-
-            try
-            {
-                // In reality, user ID comes from JWT context
-                var adminUserId = Guid.NewGuid(); // Placeholder for development
-
-                var success = await _purchaseOrderService.ApprovePurchaseOrderAsync(id, request, adminUserId);
-                if (!success)
-                    return NotFound(new { message = $"Purchase Order {id} not found." });
-
-                return Ok(new { message = "Purchase Order approved successfully." });
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(new { message = ex.Message });
-            }
+            var value = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                     ?? User.FindFirst("sub")?.Value;
+            return Guid.TryParse(value, out var id) ? id : Guid.Empty;
         }
     }
 }

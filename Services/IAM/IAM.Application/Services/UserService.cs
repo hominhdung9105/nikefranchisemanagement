@@ -5,6 +5,7 @@ using IAM.Application.Interfaces.Repositories;
 using IAM.Application.Interfaces.Services;
 using IAM.Domain.Entities;
 using IAM.Domain.Enums;
+using Microsoft.AspNetCore.Identity;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -130,6 +131,100 @@ namespace IAM.Application.Services
                 Email = u.Email,
                 Status = u.Status.ToString(),
                 StoreId = u.StaffProfile!.StoreId,
+                Position = u.StaffProfile.Position.ToString(),
+                Roles = u.UserRoles.Select(ur => ur.Role.Name).ToList(),
+                CreatedAt = u.CreatedAt
+            }).ToList();
+        }
+
+        /// <summary>
+        /// Franchisee tạo tài khoản nhân viên mới cho store của mình.
+        /// StaffProfile.AssignedBy = franchiseeId (người tạo).
+        /// </summary>
+        public async Task<UserResponseDto> CreateStaffAsync(CreateStaffRequestDto dto)
+        {
+            // Validate username va email chua ton tai
+            var existingByUsername = await _unitOfWork.Auth.IsHaveUserByUsername(dto.Username);
+            if (existingByUsername)
+                throw new ApiException(ResponseError.UserAlreadyExists);
+
+            var existingByEmail = await _unitOfWork.Auth.GetUserByEmail(dto.Email);
+            if (existingByEmail != null)
+                throw new ApiException(ResponseError.UserAlreadyExists);
+
+            // Hash password dung PasswordHasher giong AuthService (Microsoft.AspNetCore.Identity)
+            var hasher = new PasswordHasher<User>();
+            var tempUser = new User { Id = Guid.NewGuid(), Username = dto.Username, Email = dto.Email };
+            var passwordHash = hasher.HashPassword(tempUser, dto.Password);
+
+            var newUser = new User
+            {
+                Id = Guid.NewGuid(),
+                Username = dto.Username,
+                Email = dto.Email,
+                PasswordHash = passwordHash,
+                Status = UserStatus.Active,
+                CreatedAt = DateTime.UtcNow,
+                StaffProfile = new StaffProfile
+                {
+                    StoreId = dto.StoreId,
+                    Position = Enum.TryParse<StaffPosition>(dto.Position, true, out var pos) ? pos : StaffPosition.Staff,
+                    AssignedBy = dto.FranchiseeId,
+                    AssignedAt = DateTime.UtcNow
+                }
+            };
+
+            // Gan roles neu co yeu cau
+            if (dto.RoleIds.Count > 0)
+            {
+                var roles = await _unitOfWork.Roles.GetRolesByIdsAsync(dto.RoleIds);
+                foreach (var role in roles)
+                {
+                    newUser.UserRoles.Add(new UserRole { UserId = newUser.Id, RoleId = role.Id });
+                }
+            }
+
+            await _unitOfWork.Auth.AddUser(newUser);
+            await _unitOfWork.SaveChangesAsync();
+
+            return new UserResponseDto
+            {
+                Id = newUser.Id,
+                Username = newUser.Username,
+                Email = newUser.Email,
+                Status = newUser.Status.ToString(),
+                CreatedAt = newUser.CreatedAt,
+                Roles = newUser.UserRoles.Select(ur => ur.Role?.Name ?? string.Empty).ToList()
+            };
+        }
+
+        /// <summary>
+        /// Lấy danh sách nhân viên theo FranchiseeId.
+        /// Filter dựa trên StaffProfile.AssignedBy = franchiseeId.
+        /// </summary>
+        public async Task<IReadOnlyList<StaffUserResponseDto>> GetStaffByFranchiseeAsync(Guid franchiseeId, string? role = null)
+        {
+            var users = await _unitOfWork.Auth.GetAllUsersAsync();
+
+            var staffUsers = users
+                .Where(u => u.StaffProfile != null && u.StaffProfile.AssignedBy == franchiseeId)
+                .ToList();
+
+            if (!string.IsNullOrWhiteSpace(role))
+            {
+                staffUsers = staffUsers
+                    .Where(u => u.UserRoles.Any(ur => ur.Role.Name.Equals(role, StringComparison.OrdinalIgnoreCase)))
+                    .ToList();
+            }
+
+            return staffUsers.Select(u => new StaffUserResponseDto
+            {
+                UserId = u.Id,
+                Username = u.Username,
+                Email = u.Email,
+                Status = u.Status.ToString(),
+                StoreId = u.StaffProfile!.StoreId,
+                FranchiseeId = u.StaffProfile.AssignedBy,
                 Position = u.StaffProfile.Position.ToString(),
                 Roles = u.UserRoles.Select(ur => ur.Role.Name).ToList(),
                 CreatedAt = u.CreatedAt

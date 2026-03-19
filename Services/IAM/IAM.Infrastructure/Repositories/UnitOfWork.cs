@@ -10,6 +10,7 @@ namespace IAM.Infrastructure.Repositories
         private readonly IAMDbContext _context;
         private IAuthRepository? _auth;
         private IRoleRepository? _roles;
+        private IFranchiseeProfileRepository? _franchiseeProfiles;
 
         public UnitOfWork(IAMDbContext context)
         {
@@ -19,6 +20,9 @@ namespace IAM.Infrastructure.Repositories
         public IAuthRepository Auth => _auth ??= new AuthRepository(_context);
 
         public IRoleRepository Roles => _roles ??= new RoleRepository(_context);
+
+        public IFranchiseeProfileRepository FranchiseeProfiles
+            => _franchiseeProfiles ??= new FranchiseeProfileRepository(_context);
 
         public void Dispose()
         {

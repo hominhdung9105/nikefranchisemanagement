@@ -3,6 +3,8 @@ using Franchise.Application.Interface.Services;
 using Franchise.Infrastructure.Configuration;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using Shared.EventBus.Abstractions;
+using Shared.IntegrationEvents.Events.Franchise;
 
 namespace Franchise.API.Controllers
 {
@@ -28,15 +30,24 @@ namespace Franchise.API.Controllers
 
         private readonly ICloudinaryService _imageStorage;
         private readonly IFranchiseContractRepository _contractRepository;
+        private readonly IFranchiseeRepository _franchiseeRepository;
+        private readonly IFranchiseApplicationRepository _applicationRepository;
+        private readonly IEventBus _eventBus;
         private readonly CloudinarySettings _settings;
 
         public FilesController(
             ICloudinaryService imageStorage,
             IFranchiseContractRepository contractRepository,
+            IFranchiseeRepository franchiseeRepository,
+            IFranchiseApplicationRepository applicationRepository,
+            IEventBus eventBus,
             IOptions<CloudinarySettings> options)
         {
             _imageStorage = imageStorage;
             _contractRepository = contractRepository;
+            _franchiseeRepository = franchiseeRepository;
+            _applicationRepository = applicationRepository;
+            _eventBus = eventBus;
             _settings = options.Value;
         }
 
@@ -142,8 +153,9 @@ namespace Franchise.API.Controllers
         }
 
         /// <summary>
-        /// Upload file PDF đã ký và lưu vào SignedContractFileUrl (KHÔNG ghi đè ContractFileUrl gốc).
+        /// Franchisee upload file PDF đã ký và lưu vào SignedContractFileUrl.
         /// Chỉ cho phép khi hợp đồng đang ở trạng thái Sent.
+        /// Sau khi upload thành công → tự động trigger tạo tài khoản IAM và tạo Store.
         /// </summary>
         [HttpPost("contracts/signed-pdf")]
         [Consumes("multipart/form-data")]
@@ -187,10 +199,14 @@ namespace Franchise.API.Controllers
                 return NotFound(new { message = "Contract not found" });
             }
 
-            // Chỉ cho phép upload khi hợp đồng đang chờ ký (Sent)
+            // Chỉ cho phép upload khi hợp đồng đang ở trạng thái Sent.
+            // FranchiseeSigned trở đi → đã ký, không cho phép upload lại.
             if (contract.Status != Franchise.Domain.Enums.ContractStatus.Sent)
             {
-                return Conflict(new { message = "Hợp đồng không ở trạng thái đang chờ ký (Sent). Không thể tải lên file mới." });
+                var msg = contract.Status == Franchise.Domain.Enums.ContractStatus.FranchiseeSigned
+                    ? "Bạn đã nộp bản ký rồi. Hệ thống không cho phép gửi lại."
+                    : "Hợp đồng không ở trạng thái đang chờ ký (Sent). Không thể tải lên file mới.";
+                return Conflict(new { message = msg });
             }
 
             try
@@ -198,15 +214,61 @@ namespace Franchise.API.Controllers
                 await using var stream = file.OpenReadStream();
                 var newUrl = await _imageStorage.UploadImageAsync(stream, file.FileName, "application/pdf", cancellationToken);
 
-                // ✅ Lưu vào SignedContractFileUrl — KHÔNG ghi đè ContractFileUrl gốc
+                // Lưu SignedContractFileUrl và đổi status → FranchiseeSigned
                 contract.SignedContractFileUrl = newUrl;
+                contract.Status = Franchise.Domain.Enums.ContractStatus.FranchiseeSigned;
                 await _contractRepository.UpdateContractAsync(contract);
+
+                // Lấy thông tin Franchisee
+                var franchisee = contract.Franchisee
+                    ?? await _franchiseeRepository.GetFranchiseeByIdAsync(contract.FranchiseeId);
+
+                if (franchisee != null)
+                {
+                    // Lấy SiteInspection để có Area, AddressLine
+                    var application = franchisee.ApplicationId != Guid.Empty
+                        ? await _applicationRepository.GetApplicationByIdAsync(franchisee.ApplicationId)
+                        : null;
+                    var siteInspection = application != null
+                        ? await _applicationRepository.GetSiteInspectionByApplicationIdAsync(application.Id)
+                        : null;
+
+                    // Event 1: IAM tạo user + UserRole + FranchiseeProfile (có phone, nationalId)
+                    var contractSignedEvent = new FranchiseContractSignedIntegrationEvent
+                    {
+                        ContractId      = contract.Id,
+                        FranchiseeId    = contract.FranchiseeId,
+                        FranchiseeName  = franchisee.FullName,
+                        FranchiseeEmail = franchisee.Email,
+                        PhoneNumber     = franchisee.PhoneNumber,
+                        NationalId      = franchisee.NationalId,
+                        SignedAtUtc     = DateTime.UtcNow
+                    };
+                    await _eventBus.PublishAsync(contractSignedEvent);
+
+                    // Event 2: Inventory tạo Store (có address, area, phone, email)
+                    var storeCreationEvent = new FranchiseStoreCreationRequestedIntegrationEvent
+                    {
+                        ContractId        = contract.Id,
+                        FranchiseeId      = contract.FranchiseeId,
+                        FranchiseeName    = franchisee.FullName,
+                        Region            = contract.Region,
+                        AddressLine       = siteInspection?.AddressLine ?? string.Empty,
+                        City              = siteInspection?.City ?? string.Empty,
+                        Area              = siteInspection?.Area ?? 0,
+                        Phone             = franchisee.PhoneNumber,
+                        Email             = franchisee.Email,
+                        ContractStartDate = contract.StartDate,
+                        ContractEndDate   = contract.EndDate
+                    };
+                    await _eventBus.PublishAsync(storeCreationEvent);
+                }
 
                 return Ok(new
                 {
                     contractId = contract.Id,
                     signedContractFileUrl = newUrl,
-                    message = "Signed PDF uploaded successfully. Bạn có thể xác nhận ký tại bước tiếp theo."
+                    message = "Signed PDF uploaded successfully. Hệ thống đang khởi tạo tài khoản và cửa hàng cho bạn."
                 });
             }
             catch (Exception ex)
@@ -216,6 +278,3 @@ namespace Franchise.API.Controllers
         }
     }
 }
-
-
-

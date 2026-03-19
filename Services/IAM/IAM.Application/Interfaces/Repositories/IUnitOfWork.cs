@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace IAM.Application.Interfaces.Repositories
 {
@@ -6,6 +6,7 @@ namespace IAM.Application.Interfaces.Repositories
     {
         IAuthRepository Auth { get; }
         IRoleRepository Roles { get; }
+        IFranchiseeProfileRepository FranchiseeProfiles { get; }
         Task<int> SaveChangesAsync();
     }
 }

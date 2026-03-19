@@ -74,5 +74,16 @@ namespace Franchise.Infrastructure.Repositories
             return await _context.Franchisees
                 .CountAsync(x => x.Status == status);
         }
+
+        public async Task<bool> UpdateUserIdAsync(Guid franchiseeId, Guid userId)
+        {
+            var franchisee = await _context.Franchisees.FindAsync(franchiseeId);
+            if (franchisee == null) return false;
+
+            franchisee.UserId = userId;
+            franchisee.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+            return true;
+        }
     }
 }

@@ -5,9 +5,13 @@ using Inventory.Infrastructure.Repositories;
 using Inventory.Application.Interface.Repositories;
 using Inventory.Application.Interface.Services;
 using Inventory.Application.Services;
+using Inventory.Application.IntegrationEventHandlers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Security.Cryptography;
+using Shared.EventBus.Extensions;
+using Shared.EventBus.Abstractions;
+using Shared.IntegrationEvents.Events.Franchise;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -83,6 +87,12 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IAdminStoreService, AdminStoreService>();
 
+// ================= Event Bus (RabbitMQ) =================
+
+var rabbitMqHost = builder.Configuration.GetValue<string>("RabbitMQ:Host") ?? "rabbitmq";
+builder.Services.AddEventBus(rabbitMqHost);
+builder.Services.AddScoped<FranchiseStoreCreationRequestedIntegrationEventHandler>();
+
 var app = builder.Build();
 
 // ================= Auto Migration =================
@@ -124,5 +134,8 @@ app.UseCors("AllowAll");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+
+var eventBus = app.Services.GetRequiredService<IEventBus>();
+eventBus.Subscribe<FranchiseStoreCreationRequestedIntegrationEvent, FranchiseStoreCreationRequestedIntegrationEventHandler>();
 
 app.Run();

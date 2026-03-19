@@ -1,4 +1,4 @@
-﻿using IAM.Application.Interfaces.Security;
+using IAM.Application.Interfaces.Security;
 using IAM.Domain.Entities;
 using IAM.Infrastructure.Options;
 using Microsoft.Extensions.Options;
@@ -53,6 +53,12 @@ namespace IAM.Infrastructure.Security
             if (user.FranchiseeProfile != null)
             {
                 claims.Add(new Claim("franchiseeId", user.FranchiseeProfile.FranchiseeId.ToString()));
+
+                // Emit storeId từ FranchiseeProfile nếu có
+                if (user.FranchiseeProfile.StoreId.HasValue)
+                {
+                    claims.Add(new Claim("storeId", user.FranchiseeProfile.StoreId.Value.ToString()));
+                }
             }
 
             // Add Role Claims

@@ -1,9 +1,10 @@
-﻿using IAM.Application.Dtos.RoleDtos;
+using IAM.Application.Dtos.RoleDtos;
 using IAM.Application.Dtos.UserDtos;
 using IAM.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace IAM.API.Controllers
 {
@@ -64,6 +65,62 @@ namespace IAM.API.Controllers
 
             var staff = await _userService.GetStaffByStoresAsync(request.StoreIds, request.Role);
             return Ok(staff);
+        }
+
+        /// <summary>
+        /// Franchisee tạo tài khoản nhân viên (Staff / Manager) cho store của mình.
+        /// FranchiseeId được lấy tự động từ JWT token.
+        /// </summary>
+        [HttpPost("staff")]
+        [Authorize(Roles = "Franchisee")]
+        public async Task<IActionResult> CreateStaff([FromBody] CreateStaffRequestDto request)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            var franchiseeId = GetCurrentFranchiseeId();
+            if (franchiseeId == Guid.Empty)
+                return Unauthorized(new { message = "Cannot identify franchisee from token." });
+
+            // Gán FranchiseeId từ JWT, bỏ qua giá trị client gửi lên
+            request.FranchiseeId = franchiseeId;
+
+            try
+            {
+                var result = await _userService.CreateStaffAsync(request);
+                return Created($"/api/user/{result.Id}", result);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// Lấy danh sách nhân viên thuộc một Franchisee cụ thể.
+        /// Filter dựa trên StaffProfile.AssignedBy (= franchiseeId người tạo).
+        /// </summary>
+        [HttpGet("franchisee/{franchiseeId:guid}/staff")]
+        [Authorize(Roles = "Franchisee,Admin")]
+        public async Task<IActionResult> GetStaffByFranchisee(Guid franchiseeId, [FromQuery] string? role = null)
+        {
+            var staff = await _userService.GetStaffByFranchiseeAsync(franchiseeId, role);
+            return Ok(staff);
+        }
+
+        // ─── JWT Claim Helpers ───────────────────────────────────────────────
+
+        private Guid GetCurrentUserId()
+        {
+            var value = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                     ?? User.FindFirst("sub")?.Value;
+            return Guid.TryParse(value, out var id) ? id : Guid.Empty;
+        }
+
+        private Guid GetCurrentFranchiseeId()
+        {
+            var value = User.FindFirst("franchiseeId")?.Value;
+            return Guid.TryParse(value, out var id) ? id : Guid.Empty;
         }
     }
 }

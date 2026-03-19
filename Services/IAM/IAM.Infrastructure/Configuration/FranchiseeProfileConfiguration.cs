@@ -15,6 +15,9 @@ namespace IAM.Infrastructure.Configuration
             builder.Property(x => x.FranchiseeId)
                 .IsRequired();
 
+            builder.Property(x => x.StoreId)
+                .IsRequired(false);
+
             builder.Property(x => x.FullName)
                 .IsRequired()
                 .HasMaxLength(200);

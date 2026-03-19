@@ -202,6 +202,12 @@ namespace PurchaseOrder.Application.Services
             return true;
         }
 
+        public async Task<PurchaseOrderDto?> GetByIdAsync(Guid id)
+        {
+            var po = await _repository.GetByIdAsync(id);
+            return po == null ? null : MapToDto(po);
+        }
+
         private PurchaseOrderDto MapToDto(POEntity entity)
         {
             return new PurchaseOrderDto
@@ -264,6 +270,64 @@ namespace PurchaseOrder.Application.Services
         private string GeneratePOCode()
         {
             return $"PO-{DateTime.Now:yyMMdd-HHmm}";
+        }
+
+        /// <summary>
+        /// Franchisee hoặc Manager tạo yêu cầu bổ sung hàng (Purchase Order).
+        /// FranchiseeId và StoreId lấy từ JWT claims (truyền vào từ Controller).
+        /// </summary>
+        public async Task<PurchaseOrderDto> CreateByFranchiseeAsync(CreatePurchaseOrderDto dto, Guid franchiseeId, Guid storeId)
+        {
+            var purchaseOrderId = Guid.NewGuid();
+            var purchaseOrder = new POEntity
+            {
+                Id = purchaseOrderId,
+                Code = GeneratePOCode(),
+                FranchiseeId = franchiseeId,
+                StoreId = storeId,
+                Status = PurchaseOrderStatus.Submitted,
+                TotalAmount = dto.Items.Sum(i => i.RequestedQuantity * i.UnitPrice),
+                CreatedAt = DateTime.UtcNow,
+                Note = dto.Note,
+                Items = dto.Items.Select(i => new PurchaseOrder.Domain.Entities.PurchaseOrderItem
+                {
+                    Id = Guid.NewGuid(),
+                    PurchaseOrderId = purchaseOrderId,
+                    ProductVariantId = i.ProductVariantId,
+                    ProductName = i.ProductName,
+                    SKU = i.SKU,
+                    RequestedQuantity = i.RequestedQuantity,
+                    UnitPrice = i.UnitPrice
+                }).ToList()
+            };
+
+            await _repository.AddAsync(purchaseOrder);
+            await _unitOfWork.SaveChangesAsync();
+
+            return MapToDto(purchaseOrder);
+        }
+
+        /// <summary>
+        /// Lấy toàn bộ lịch sử Purchase Order của một Franchisee (filter by status, date, paging).
+        /// </summary>
+        public async Task<PagedResult<PurchaseOrderDto>> GetByFranchiseeAsync(Guid franchiseeId, AdminPOFilter filter)
+        {
+            var result = await _repository.GetPurchaseOrdersAsync(
+                franchiseeId,
+                filter.StoreId,
+                filter.Status,
+                filter.FromDate,
+                filter.ToDate,
+                filter.Page,
+                filter.PageSize);
+
+            return new PagedResult<PurchaseOrderDto>
+            {
+                Items = result.Items.Select(MapToDto),
+                TotalCount = result.TotalCount,
+                Page = filter.Page,
+                PageSize = filter.PageSize
+            };
         }
     }
 }

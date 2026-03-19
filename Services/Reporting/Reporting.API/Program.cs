@@ -18,6 +18,8 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 builder.Services.AddScoped<IManagerDashboardService, ManagerDashboardService>();
+builder.Services.AddScoped<IFranchiseeDashboardService, FranchiseeDashboardService>();
+builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 
 // Configure Gateway HTTP Client (BFF)
 builder.Services.AddHttpClient<IReportingIntegrationService, ReportingIntegrationService>(client =>

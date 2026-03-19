@@ -4,8 +4,6 @@ using Franchise.Application.Interface.Repositories;
 using Franchise.Domain.Enums;
 using MediatR;
 using Shared.Common.Dtos;
-using Shared.EventBus.Abstractions;
-using Shared.IntegrationEvents.Events.Franchise;
 
 namespace Franchise.Application.Features.AdminFranchise.Commands.AdminSignContract;
 
@@ -27,19 +25,13 @@ public class AdminSignContractCommandHandler : IRequestHandler<AdminSignContract
 {
     private readonly IFranchiseContractRepository _contractRepo;
     private readonly IFranchiseApplicationRepository _applicationRepo;
-    private readonly IFranchiseeRepository _franchiseeRepo;
-    private readonly IEventBus _eventBus;
 
     public AdminSignContractCommandHandler(
         IFranchiseContractRepository contractRepo,
-        IFranchiseApplicationRepository applicationRepo,
-        IFranchiseeRepository franchiseeRepo,
-        IEventBus eventBus)
+        IFranchiseApplicationRepository applicationRepo)
     {
         _contractRepo = contractRepo;
         _applicationRepo = applicationRepo;
-        _franchiseeRepo = franchiseeRepo;
-        _eventBus = eventBus;
     }
 
     public async Task<ApiResponse<string>> Handle(AdminSignContractCommand request, CancellationToken cancellationToken)
@@ -65,20 +57,6 @@ public class AdminSignContractCommandHandler : IRequestHandler<AdminSignContract
             contract.Franchisee.ApplicationId,
             ApplicationStatus.Contracted,
             request.AdminId);
-
-        var franchiseeDetail = contract.Franchisee ?? await _franchiseeRepo.GetFranchiseeByIdAsync(contract.FranchiseeId);
-
-        // Publish Event to RabbitMQ so IAM Service can pick it up and create user
-        var contractSignedEvent = new FranchiseContractSignedIntegrationEvent
-        {
-            ContractId = contract.Id,
-            FranchiseeId = contract.FranchiseeId,
-            FranchiseeName = franchiseeDetail?.FullName ?? string.Empty,
-            FranchiseeEmail = franchiseeDetail?.Email ?? string.Empty,
-            SignedAtUtc = DateTime.UtcNow
-        };
-
-        await _eventBus.PublishAsync(contractSignedEvent);
 
         return ApiResponse<string>.Success("Contract fully signed successfully");
     }

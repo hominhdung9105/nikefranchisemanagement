@@ -1,4 +1,4 @@
-﻿using IAM.Application.Dtos.AuthDtos;
+using IAM.Application.Dtos.AuthDtos;
 using IAM.Application.Exceptions;
 using IAM.Application.Interfaces.Repositories;
 using IAM.Application.Interfaces.Security;
@@ -236,7 +236,8 @@ namespace IAM.Application.Services
                     Email = user.Email,
                     Username = user.Username,
                     Role = roleName,
-                    StoreId = user.StaffProfile?.StoreId.ToString(),
+                    StoreId = user.StaffProfile?.StoreId.ToString()
+                          ?? user.FranchiseeProfile?.StoreId?.ToString(),
                     FranchiseeId = user.FranchiseeProfile?.FranchiseeId.ToString()
                 }
             };

@@ -14,5 +14,9 @@ namespace IAM.Application.Interfaces.Services
         Task LockUserAsync(Guid id);
         Task AssignRolesAsync(Guid id, AssignRolesRequestDto request);
         Task<IReadOnlyList<StaffUserResponseDto>> GetStaffByStoresAsync(List<Guid> storeIds, string? role = null);
+
+        // Franchisee quan ly nhan vien
+        Task<UserResponseDto> CreateStaffAsync(CreateStaffRequestDto dto);
+        Task<IReadOnlyList<StaffUserResponseDto>> GetStaffByFranchiseeAsync(Guid franchiseeId, string? role = null);
     }
 }

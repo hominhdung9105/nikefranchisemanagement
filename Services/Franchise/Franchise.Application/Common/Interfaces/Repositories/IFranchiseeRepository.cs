@@ -12,5 +12,6 @@ namespace Franchise.Application.Interface.Repositories
         Task<PagedResult<Franchisee>> GetFranchiseesAsync(FranchiseeFilterDto filter);
         Task<List<Franchisee>> GetAllFranchiseesAsync();
         Task<int> CountByStatusAsync(FranchiseeStatus status);
+        Task<bool> UpdateUserIdAsync(Guid franchiseeId, Guid userId);
     }
 }

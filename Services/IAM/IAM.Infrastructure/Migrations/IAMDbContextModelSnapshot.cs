@@ -46,6 +46,9 @@ namespace IAM.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<Guid?>("StoreId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("UserId");
 
                     b.ToTable("FranchiseeProfiles", (string)null);
