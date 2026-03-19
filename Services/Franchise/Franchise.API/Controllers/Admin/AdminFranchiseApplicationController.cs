@@ -1,10 +1,13 @@
-using Franchise.Application.Dtos;
-using Franchise.Application.Interface.Services;
+using Franchise.Application.Features.Common.Dtos;
 using Franchise.Domain.Enums;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shared.Common.Extensions;
-using System.Security.Claims;
+using Franchise.Application.Features.AdminFranchise.Queries.GetApplications;
+using Franchise.Application.Features.AdminFranchise.Queries.GetApplicationById;
+using Franchise.Application.Features.AdminFranchise.Commands.ApproveApplication;
+using Franchise.Application.Features.AdminFranchise.Commands.RejectApplication;
 
 namespace Franchise.API.Controllers
 {
@@ -13,11 +16,11 @@ namespace Franchise.API.Controllers
     [Authorize(Roles = "Admin")]
     public class AdminFranchiseApplicationController : ControllerBase
     {
-        private readonly IAdminFranchiseService _service;
+        private readonly IMediator _mediator;
 
-        public AdminFranchiseApplicationController(IAdminFranchiseService service)
+        public AdminFranchiseApplicationController(IMediator mediator)
         {
-            _service = service;
+            _mediator = mediator;
         }
 
         /// <summary>
@@ -34,7 +37,7 @@ namespace Franchise.API.Controllers
         }
 
         /// <summary>
-        /// Task 2.1 — Lấy danh sách hồ sơ đăng ký
+        /// Lấy danh sách hồ sơ đăng ký
         /// </summary>
         [HttpGet]
         public async Task<IActionResult> GetApplications(
@@ -53,17 +56,17 @@ namespace Franchise.API.Controllers
                 PageSize = pageSize
             };
 
-            var result = await _service.GetApplicationsAsync(filter);
+            var result = await _mediator.Send(new GetApplicationsQuery(filter));
             return Ok(result);
         }
 
         /// <summary>
-        /// Task 2.2 — Xem chi tiết hồ sơ
+        /// Xem chi tiết hồ sơ
         /// </summary>
         [HttpGet("{id}")]
         public async Task<IActionResult> GetApplicationById(Guid id)
         {
-            var result = await _service.GetApplicationByIdAsync(id);
+            var result = await _mediator.Send(new GetApplicationByIdQuery(id));
             if (!result.Succeeded)
                 return NotFound(result);
 
@@ -71,14 +74,14 @@ namespace Franchise.API.Controllers
         }
 
         /// <summary>
-        /// Task 2.3 — Duyệt hồ sơ (Approve)
+        /// Duyệt hồ sơ (Approve)
         /// </summary>
         [HttpPatch("{id}/approve")]
         public async Task<IActionResult> ApproveApplication(Guid id)
         {
             var reviewedBy = User.GetUserId();
 
-            var result = await _service.ApproveApplicationAsync(id, reviewedBy);
+            var result = await _mediator.Send(new ApproveApplicationCommand(id, reviewedBy));
             if (!result.Succeeded)
             {
                 if (result.Message.Contains("not found"))
@@ -90,14 +93,14 @@ namespace Franchise.API.Controllers
         }
 
         /// <summary>
-        /// Task 2.4 — Từ chối hồ sơ (Reject)
+        /// Từ chối hồ sơ (Reject)
         /// </summary>
         [HttpPatch("{id}/reject")]
         public async Task<IActionResult> RejectApplication(Guid id, [FromBody] RejectApplicationRequest request)
         {
             var reviewedBy = User.GetUserId();
 
-            var result = await _service.RejectApplicationAsync(id, reviewedBy, request);
+            var result = await _mediator.Send(new RejectApplicationCommand(id, reviewedBy, request));
             if (!result.Succeeded)
             {
                 if (result.Message.Contains("not found"))
@@ -111,5 +114,3 @@ namespace Franchise.API.Controllers
         }
     }
 }
-
-

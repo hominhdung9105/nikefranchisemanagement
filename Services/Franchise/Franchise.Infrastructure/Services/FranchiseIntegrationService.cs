@@ -2,7 +2,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Franchise.Application.Interface.Services;
-using Franchise.Application.Dtos;
+using Franchise.Application.Features.Common.Dtos;
 using Shared.Common.Dtos;
 
 namespace Franchise.Infrastructure.Services

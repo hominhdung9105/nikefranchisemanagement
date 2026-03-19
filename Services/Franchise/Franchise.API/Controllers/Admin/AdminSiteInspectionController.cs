@@ -1,9 +1,13 @@
-using Franchise.Application.Dtos;
-using Franchise.Application.Interface.Services;
+using Franchise.Application.Features.Common.Dtos;
 using Franchise.Domain.Enums;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
+using Shared.Common.Extensions;
+using Franchise.Application.Features.AdminFranchise.Queries.GetSiteInspections;
+using Franchise.Application.Features.AdminFranchise.Queries.GetSiteInspectionById;
+using Franchise.Application.Features.AdminFranchise.Commands.ApproveSiteInspection;
+using Franchise.Application.Features.AdminFranchise.Commands.RejectSiteInspection;
 
 namespace Franchise.API.Controllers
 {
@@ -12,15 +16,15 @@ namespace Franchise.API.Controllers
     [Authorize(Roles = "Admin")]
     public class AdminSiteInspectionController : ControllerBase
     {
-        private readonly IAdminFranchiseService _service;
+        private readonly IMediator _mediator;
 
-        public AdminSiteInspectionController(IAdminFranchiseService service)
+        public AdminSiteInspectionController(IMediator mediator)
         {
-            _service = service;
+            _mediator = mediator;
         }
 
         /// <summary>
-        /// Task 2.1 — Danh sách kết quả khảo sát địa điểm
+        /// Danh sách kết quả khảo sát địa điểm
         /// </summary>
         [HttpGet]
         public async Task<IActionResult> GetSiteInspections(
@@ -39,17 +43,17 @@ namespace Franchise.API.Controllers
                 PageSize = pageSize
             };
 
-            var result = await _service.GetSiteInspectionsAsync(filter);
+            var result = await _mediator.Send(new GetSiteInspectionsQuery(filter));
             return Ok(result);
         }
 
         /// <summary>
-        /// Task 2.1 — Chi tiết kết quả khảo sát địa điểm
+        /// Chi tiết kết quả khảo sát địa điểm
         /// </summary>
         [HttpGet("{id}")]
         public async Task<IActionResult> GetSiteInspectionById(Guid id)
         {
-            var result = await _service.GetSiteInspectionByIdAsync(id);
+            var result = await _mediator.Send(new GetSiteInspectionByIdQuery(id));
             if (!result.Succeeded)
             {
                 if (result.Message.Contains("not found", StringComparison.OrdinalIgnoreCase))
@@ -62,16 +66,14 @@ namespace Franchise.API.Controllers
         }
 
         /// <summary>
-        /// Task 2.2 — Admin duyệt địa điểm khảo sát
+        /// Admin duyệt địa điểm khảo sát
         /// </summary>
         [HttpPatch("{id}/approve")]
-        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> ApproveSiteInspection(Guid id, [FromBody] ApproveSiteInspectionRequest request)
         {
-            // TODO: Get actual admin userId from JWT claims
-            var adminId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+            var adminId = User.GetUserId();
 
-            var result = await _service.ApproveSiteInspectionAsync(id, adminId, request);
+            var result = await _mediator.Send(new ApproveSiteInspectionCommand(id, adminId, request));
             if (!result.Succeeded)
             {
                 if (result.Message.Contains("not found"))
@@ -83,16 +85,14 @@ namespace Franchise.API.Controllers
         }
 
         /// <summary>
-        /// Task 2.3 — Admin từ chối địa điểm khảo sát
+        /// Admin từ chối địa điểm khảo sát
         /// </summary>
         [HttpPatch("{id}/reject")]
-        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> RejectSiteInspection(Guid id, [FromBody] RejectSiteInspectionRequest request)
         {
-            // TODO: Get actual admin userId from JWT claims chuatest
-            var adminId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value); // Placeholder until auth is configured
+            var adminId = User.GetUserId();
 
-            var result = await _service.RejectSiteInspectionAsync(id, adminId, request);
+            var result = await _mediator.Send(new RejectSiteInspectionCommand(id, adminId, request));
             if (!result.Succeeded)
             {
                 if (result.Message.Contains("not found"))
@@ -106,5 +106,3 @@ namespace Franchise.API.Controllers
         }
     }
 }
-
-

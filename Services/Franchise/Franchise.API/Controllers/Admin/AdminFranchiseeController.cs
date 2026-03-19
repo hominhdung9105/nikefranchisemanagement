@@ -1,8 +1,9 @@
-using Franchise.Application.Dtos;
-using Franchise.Application.Interface.Services;
+using Franchise.Application.Features.Common.Dtos;
 using Franchise.Domain.Enums;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Franchise.Application.Features.AdminFranchise.Queries.GetFranchisees;
 
 namespace Franchise.API.Controllers
 {
@@ -11,11 +12,11 @@ namespace Franchise.API.Controllers
     [Authorize(Roles = "Admin")]
     public class AdminFranchiseeController : ControllerBase
     {
-        private readonly IAdminFranchiseService _service;
+        private readonly IMediator _mediator;
 
-        public AdminFranchiseeController(IAdminFranchiseService service)
+        public AdminFranchiseeController(IMediator mediator)
         {
-            _service = service;
+            _mediator = mediator;
         }
 
         /// <summary>
@@ -26,12 +27,18 @@ namespace Franchise.API.Controllers
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20)
         {
-            var result = await _service.GetAllFranchiseesAsync(page, pageSize);
+            // GetAll is same as Get filtered without filters, so re-use GetFranchiseesQuery
+            var filter = new FranchiseeFilterDto
+            {
+                Page = page,
+                PageSize = pageSize
+            };
+            var result = await _mediator.Send(new GetFranchiseesQuery(filter));
             return Ok(result);
         }
 
         /// <summary>
-        /// Task 2.6 — Xem danh sách Franchisee
+        /// Xem danh sách Franchisee
         /// </summary>
         [HttpGet]
         public async Task<IActionResult> GetFranchisees(
@@ -48,10 +55,8 @@ namespace Franchise.API.Controllers
                 PageSize = pageSize
             };
 
-            var result = await _service.GetFranchiseesAsync(filter);
+            var result = await _mediator.Send(new GetFranchiseesQuery(filter));
             return Ok(result);
         }
     }
 }
-
-

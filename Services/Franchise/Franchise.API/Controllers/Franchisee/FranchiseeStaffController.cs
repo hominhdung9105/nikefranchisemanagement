@@ -1,7 +1,11 @@
 using Shared.Common.Extensions;
-using Franchise.Application.Dtos;
-using Franchise.Application.Interface.Services;
+using Franchise.Application.Features.Common.Dtos;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using MediatR;
+using Franchise.Application.Features.Franchisee.Commands.CreateStaff;
+using Franchise.Application.Features.Franchisee.Queries.GetFranchiseeStaff;
+using Franchise.Application.Features.Franchisee.Commands.ToggleStaffStatus;
 
 namespace Franchise.API.Controllers
 {
@@ -10,11 +14,11 @@ namespace Franchise.API.Controllers
     [Authorize(Roles = "Franchisee")]
     public class FranchiseeStaffController : ControllerBase
     {
-        private readonly IFranchiseeService _service;
+        private readonly IMediator _mediator;
 
-        public FranchiseeStaffController(IFranchiseeService service)
+        public FranchiseeStaffController(IMediator mediator)
         {
-            _service = service;
+            _mediator = mediator;
         }
 
         /// <summary>
@@ -23,18 +27,15 @@ namespace Franchise.API.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateStaff([FromBody] CreateStaffRequest request)
         {
-            // TODO: Get actual franchisee userId from JWT claims
             var franchiseeId = User.GetUserId();
 
-            var result = await _service.CreateStaffAsync(request, franchiseeId);
+            var result = await _mediator.Send(new CreateStaffCommand(franchiseeId, request));
             if (!result.Succeeded)
             {
-                if (result.Message.Contains("storeId") || result.Message.Contains("belongs"))
-                    return Forbid();
-                if (result.Message.Contains("Operational") || result.Message.Contains("role"))
-                    return BadRequest(result);
-                if (result.Message.Contains("exists") || result.Message.Contains("email"))
-                    return Conflict(result);
+                if (result.Message.Contains("storeId") || result.Message.Contains("belongs")) return Forbid();
+                if (result.Message.Contains("Operational") || result.Message.Contains("role")) return BadRequest(result);
+                if (result.Message.Contains("exists") || result.Message.Contains("email")) return Conflict(result);
+
                 return BadRequest(result);
             }
 
@@ -51,7 +52,6 @@ namespace Franchise.API.Controllers
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20)
         {
-            // TODO: Get actual franchisee userId from JWT claims
             var franchiseeId = User.GetUserId();
 
             var filter = new StaffFilterDto
@@ -62,7 +62,7 @@ namespace Franchise.API.Controllers
                 PageSize = pageSize
             };
 
-            var result = await _service.GetStaffAsync(franchiseeId, filter);
+            var result = await _mediator.Send(new GetFranchiseeStaffQuery(franchiseeId, filter));
             if (!result.Succeeded)
             {
                 return BadRequest(result);
@@ -77,16 +77,14 @@ namespace Franchise.API.Controllers
         [HttpPatch("{userId}/toggle-status")]
         public async Task<IActionResult> ToggleStaffStatus(Guid userId)
         {
-            // TODO: Get actual franchisee userId from JWT claims
             var franchiseeId = User.GetUserId();
 
-            var result = await _service.ToggleStaffStatusAsync(userId, franchiseeId);
+            var result = await _mediator.Send(new ToggleStaffStatusCommand(userId, franchiseeId));
             if (!result.Succeeded)
             {
-                if (result.Message.Contains("belongs") || result.Message.Contains("staff"))
-                    return Forbid();
-                if (result.Message.Contains("yourself"))
-                    return BadRequest(result);
+                if (result.Message.Contains("belongs") || result.Message.Contains("staff")) return Forbid();
+                if (result.Message.Contains("yourself")) return BadRequest(result);
+
                 return BadRequest(result);
             }
 
@@ -94,5 +92,3 @@ namespace Franchise.API.Controllers
         }
     }
 }
-
-

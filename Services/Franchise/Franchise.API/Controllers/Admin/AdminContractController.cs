@@ -1,9 +1,12 @@
 using Shared.Common.Extensions;
-using Franchise.Application.Dtos;
+using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Services;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
+using Franchise.Application.Features.AdminFranchise.Commands.CreateContract;
+using Franchise.Application.Features.AdminFranchise.Commands.SendContract;
+using Franchise.Application.Features.AdminFranchise.Commands.AdminSignContract;
 
 namespace Franchise.API.Controllers
 {
@@ -12,25 +15,24 @@ namespace Franchise.API.Controllers
     [Authorize(Roles = "Admin")]
     public class AdminContractController : ControllerBase
     {
-        private readonly IAdminFranchiseService _service;
+        private readonly IMediator _mediator;
         private readonly IPdfGeneratorService _pdfService;
 
-        public AdminContractController(IAdminFranchiseService service, IPdfGeneratorService pdfService)
+        public AdminContractController(IMediator mediator, IPdfGeneratorService pdfService)
         {
-            _service = service;
+            _mediator = mediator;
             _pdfService = pdfService;
         }
 
         /// <summary>
-        /// Task 2.4 — Tạo hợp đồng
+        /// Tạo hợp đồng
         /// </summary>
         [HttpPost]
         public async Task<IActionResult> CreateContract([FromBody] CreateContractRequest request)
         {
-            // TODO: Get actual admin userId from JWT claims
-            var createdBy = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value); // Placeholder until auth is configured
+            var createdBy = User.GetUserId();
 
-            var result = await _service.CreateContractAsync(request, createdBy);
+            var result = await _mediator.Send(new CreateContractCommand(request, createdBy));
             if (!result.Succeeded)
             {
                 if (result.Message.Contains("not found"))
@@ -44,12 +46,12 @@ namespace Franchise.API.Controllers
         }
 
         /// <summary>
-        /// Task 2.5 — Gửi hợp đồng cho Franchisee ký
+        /// Gửi hợp đồng cho Franchisee ký
         /// </summary>
         [HttpPatch("{id}/send")]
         public async Task<IActionResult> SendContract(Guid id)
         {
-            var result = await _service.SendContractAsync(id);
+            var result = await _mediator.Send(new SendContractCommand(id));
             if (!result.Succeeded)
             {
                 if (result.Message.Contains("not found"))
@@ -61,15 +63,14 @@ namespace Franchise.API.Controllers
         }
 
         /// <summary>
-        /// Task 2.6 — Admin ký hợp đồng (FullySigned)
+        /// Admin ký hợp đồng (FullySigned)
         /// </summary>
         [HttpPatch("{id}/admin-sign")]
         public async Task<IActionResult> AdminSignContract(Guid id, [FromBody] AdminSignContractRequest request)
         {
-            // TODO: Get actual admin userId from JWT claims
             var adminId = User.GetUserId();
 
-            var result = await _service.AdminSignContractAsync(id, adminId, request);
+            var result = await _mediator.Send(new AdminSignContractCommand(id, adminId, request));
             if (!result.Succeeded)
             {
                 if (result.Message.Contains("not found"))
@@ -102,5 +103,3 @@ namespace Franchise.API.Controllers
         }
     }
 }
-
-

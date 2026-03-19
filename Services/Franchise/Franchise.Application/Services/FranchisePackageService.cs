@@ -1,4 +1,4 @@
-using Franchise.Application.DTOs;
+using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Interface.Services;
 using Franchise.Domain.Entities;

@@ -1,5 +1,5 @@
 using Franchise.Application.Common;
-using Franchise.Application.Dtos;
+using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Interface.Services;
 using Franchise.Domain.Entities;

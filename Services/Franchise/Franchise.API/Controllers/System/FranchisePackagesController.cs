@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Franchise.Application.Interface.Services;
-using Franchise.Application.DTOs;
+using Franchise.Application.Features.Common.Dtos;
 
 namespace Franchise.API.Controllers
 {

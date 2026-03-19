@@ -1,7 +1,8 @@
 using Shared.Common.Extensions;
-using Franchise.Application.Interface.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using MediatR;
+using Franchise.Application.Features.Franchisee.Queries.GetFranchiseeDashboardStats;
 
 namespace Franchise.API.Controllers
 {
@@ -10,11 +11,11 @@ namespace Franchise.API.Controllers
     [Authorize(Roles = "Franchisee")]
     public class FranchiseeDashboardController : ControllerBase
     {
-        private readonly IFranchiseeService _service;
+        private readonly IMediator _mediator;
 
-        public FranchiseeDashboardController(IFranchiseeService service)
+        public FranchiseeDashboardController(IMediator mediator)
         {
-            _service = service;
+            _mediator = mediator;
         }
 
         /// <summary>
@@ -23,10 +24,9 @@ namespace Franchise.API.Controllers
         [HttpGet]
         public async Task<IActionResult> GetDashboard()
         {
-            // TODO: Get actual franchisee userId from JWT claims
             var franchiseeId = User.GetUserId();
 
-            var result = await _service.GetDashboardAsync(franchiseeId);
+            var result = await _mediator.Send(new GetFranchiseeDashboardStatsQuery(franchiseeId));
             if (!result.Succeeded)
             {
                 return BadRequest(result);
@@ -36,5 +36,3 @@ namespace Franchise.API.Controllers
         }
     }
 }
-
-

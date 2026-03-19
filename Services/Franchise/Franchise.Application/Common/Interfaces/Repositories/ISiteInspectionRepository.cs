@@ -1,4 +1,4 @@
-using Franchise.Application.Dtos;
+using Franchise.Application.Features.Common.Dtos;
 using Franchise.Domain.Entities;
 using Franchise.Domain.Enums;
 using Shared.Common.Dtos;

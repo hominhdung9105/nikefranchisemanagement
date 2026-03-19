@@ -1,10 +1,11 @@
 using Shared.Common.Extensions;
-using Franchise.Application.Dtos;
-using Franchise.Application.Interface.Services;
+using Franchise.Application.Features.Common.Dtos;
 using Franchise.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using MediatR;
+using Franchise.Application.Features.Consultant.Queries.GetConsultantDashboardStats;
 
 namespace Franchise.API.Controllers
 {
@@ -13,11 +14,11 @@ namespace Franchise.API.Controllers
     [ApiController]
     public class ConsultantDashboardController : ControllerBase
     {
-        private readonly IConsultantFranchiseService _consultantService;
+        private readonly IMediator _mediator;
 
-        public ConsultantDashboardController(IConsultantFranchiseService consultantService)
+        public ConsultantDashboardController(IMediator mediator)
         {
-            _consultantService = consultantService;
+            _mediator = mediator;
         }
 
         /// <summary>
@@ -46,10 +47,8 @@ namespace Franchise.API.Controllers
                 PageSize = pageSize
             };
 
-            var result = await _consultantService.GetDashboardStatsAsync(consultantId, filter);
+            var result = await _mediator.Send(new GetConsultantDashboardStatsQuery(consultantId, filter));
             return Ok(result);
         }
     }
 }
-
-

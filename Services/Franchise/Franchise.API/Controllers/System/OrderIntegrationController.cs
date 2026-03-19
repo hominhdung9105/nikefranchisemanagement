@@ -1,4 +1,4 @@
-using Franchise.Application.Dtos;
+using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Services;
 using Microsoft.AspNetCore.Mvc;
 

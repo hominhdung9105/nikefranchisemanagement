@@ -1,7 +1,10 @@
 using Shared.Common.Extensions;
-using Franchise.Application.Dtos;
-using Franchise.Application.Interface.Services;
+using Franchise.Application.Features.Common.Dtos;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using MediatR;
+using Franchise.Application.Features.Franchisee.Commands.CreatePurchaseOrder;
+using Franchise.Application.Features.Franchisee.Queries.GetFranchiseePurchaseOrders;
 
 namespace Franchise.API.Controllers
 {
@@ -10,11 +13,11 @@ namespace Franchise.API.Controllers
     [Authorize(Roles = "Franchisee")]
     public class FranchiseePurchaseOrderController : ControllerBase
     {
-        private readonly IFranchiseeService _service;
+        private readonly IMediator _mediator;
 
-        public FranchiseePurchaseOrderController(IFranchiseeService service)
+        public FranchiseePurchaseOrderController(IMediator mediator)
         {
-            _service = service;
+            _mediator = mediator;
         }
 
         /// <summary>
@@ -23,16 +26,14 @@ namespace Franchise.API.Controllers
         [HttpPost]
         public async Task<IActionResult> CreatePurchaseOrder([FromBody] CreatePurchaseOrderRequest request)
         {
-            // TODO: Get actual franchisee userId from JWT claims
             var franchiseeId = User.GetUserId();
 
-            var result = await _service.CreatePurchaseOrderAsync(request, franchiseeId);
+            var result = await _mediator.Send(new CreatePurchaseOrderCommand(franchiseeId, request));
             if (!result.Succeeded)
             {
-                if (result.Message.Contains("storeId") || result.Message.Contains("belongs"))
-                    return Forbid();
-                if (result.Message.Contains("Operational") || result.Message.Contains("items") || result.Message.Contains("quantity") || result.Message.Contains("product"))
-                    return BadRequest(result);
+                if (result.Message.Contains("storeId") || result.Message.Contains("belongs")) return Forbid();
+                if (result.Message.Contains("Operational") || result.Message.Contains("items") || result.Message.Contains("quantity") || result.Message.Contains("product")) return BadRequest(result);
+
                 return BadRequest(result);
             }
 
@@ -45,7 +46,6 @@ namespace Franchise.API.Controllers
         [HttpGet]
         public async Task<IActionResult> GetPurchaseOrders([FromQuery] Guid? storeId, [FromQuery] string? status, [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
         {
-            // TODO: Get actual franchisee userId from JWT claims
             var franchiseeId = User.GetUserId();
 
             var filter = new PurchaseOrderFilterDto
@@ -56,7 +56,7 @@ namespace Franchise.API.Controllers
                 PageSize = pageSize
             };
 
-            var result = await _service.GetPurchaseOrdersAsync(franchiseeId, filter);
+            var result = await _mediator.Send(new GetFranchiseePurchaseOrdersQuery(franchiseeId, filter));
             if (!result.Succeeded)
             {
                 return BadRequest(result);
@@ -71,14 +71,13 @@ namespace Franchise.API.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetPurchaseOrderById(Guid id)
         {
-            // TODO: Get actual franchisee userId from JWT claims
             var franchiseeId = User.GetUserId();
 
-            var result = await _service.GetPurchaseOrderByIdAsync(id, franchiseeId);
+            var result = await _mediator.Send(new GetFranchiseePurchaseOrderByIdQuery(id, franchiseeId));
             if (!result.Succeeded)
             {
-                if (result.Message.Contains("not found") || result.Message.Contains("belongs"))
-                    return Forbid();
+                if (result.Message.Contains("not found") || result.Message.Contains("belongs")) return Forbid();
+
                 return BadRequest(result);
             }
 
@@ -86,5 +85,3 @@ namespace Franchise.API.Controllers
         }
     }
 }
-
-

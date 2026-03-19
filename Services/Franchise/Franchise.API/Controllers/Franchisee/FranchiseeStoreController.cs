@@ -1,7 +1,9 @@
 using Shared.Common.Extensions;
-using Franchise.Application.Dtos;
-using Franchise.Application.Interface.Services;
+using Franchise.Application.Features.Common.Dtos;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using MediatR;
+using Franchise.Application.Features.Franchisee.Queries.GetFranchiseeStores;
 
 namespace Franchise.API.Controllers
 {
@@ -10,11 +12,11 @@ namespace Franchise.API.Controllers
     [Authorize(Roles = "Franchisee")]
     public class FranchiseeStoreController : ControllerBase
     {
-        private readonly IFranchiseeService _service;
+        private readonly IMediator _mediator;
 
-        public FranchiseeStoreController(IFranchiseeService service)
+        public FranchiseeStoreController(IMediator mediator)
         {
-            _service = service;
+            _mediator = mediator;
         }
 
         /// <summary>
@@ -27,7 +29,6 @@ namespace Franchise.API.Controllers
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20)
         {
-            // TODO: Get actual franchisee userId from JWT claims
             var franchiseeId = User.GetUserId();
 
             var filter = new StoreFilterDto
@@ -38,7 +39,7 @@ namespace Franchise.API.Controllers
                 PageSize = pageSize
             };
 
-            var result = await _service.GetStoresAsync(franchiseeId, filter);
+            var result = await _mediator.Send(new GetFranchiseeStoresQuery(franchiseeId, filter));
             if (!result.Succeeded)
             {
                 return BadRequest(result);
@@ -48,5 +49,3 @@ namespace Franchise.API.Controllers
         }
     }
 }
-
-

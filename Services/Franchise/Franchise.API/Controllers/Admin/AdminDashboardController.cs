@@ -1,5 +1,7 @@
-using Franchise.Application.Interface.Services;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Franchise.Application.Features.AdminFranchise.Queries.GetDashboard;
 
 namespace Franchise.API.Controllers
 {
@@ -8,11 +10,11 @@ namespace Franchise.API.Controllers
     [Authorize(Roles = "Admin")]
     public class AdminDashboardController : ControllerBase
     {
-        private readonly IAdminFranchiseService _service;
+        private readonly IMediator _mediator;
 
-        public AdminDashboardController(IAdminFranchiseService service)
+        public AdminDashboardController(IMediator mediator)
         {
-            _service = service;
+            _mediator = mediator;
         }
 
         /// <summary>
@@ -21,10 +23,8 @@ namespace Franchise.API.Controllers
         [HttpGet]
         public async Task<IActionResult> GetDashboard()
         {
-            var result = await _service.GetDashboardAsync();
+            var result = await _mediator.Send(new GetDashboardQuery());
             return Ok(result);
         }
     }
 }
-
-

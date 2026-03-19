@@ -104,10 +104,7 @@ public static class HostingExtensions
         services.AddScoped<IPackageSelectionRepository, PackageSelectRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
-        services.AddScoped<IAdminFranchiseService, AdminFranchiseService>();
-        services.AddScoped<IPublicFranchiseService, PublicFranchiseService>();
-        services.AddScoped<IConsultantFranchiseService, ConsultantFranchiseService>();
-        services.AddScoped<IFranchiseeService, FranchiseeService>();
+
         services.AddScoped<IOrderRoyaltyIntegrationService, OrderRoyaltyIntegrationService>();
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<ICloudinaryService, CloudinaryImageStorageService>();
@@ -116,6 +113,11 @@ public static class HostingExtensions
         services.AddScoped<IPdfGeneratorService, PdfGeneratorService>();
         services.AddScoped<OrderCompletedIntegrationEventHandler>();
         services.AddScoped<FranchiseeUserCreatedIntegrationEventHandler>();
+
+        services.AddMediatR(cfg => 
+        {
+            cfg.RegisterServicesFromAssembly(typeof(OrderCompletedIntegrationEventHandler).Assembly);
+        });
 
         services.AddHttpClient<IFranchiseIntegrationService, FranchiseIntegrationService>(client =>
         {
