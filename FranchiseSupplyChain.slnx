@@ -60,6 +60,7 @@
   <Folder Name="/Shared/">
     <Project Path="Shared/Shared.Common/Shared.Common.csproj" />
     <Project Path="Shared/Shared.EventBus/Shared.EventBus.csproj" />
+    <Project Path="Shared/Shared.IntegrationEvents/Shared.IntegrationEvents.csproj" />
   </Folder>
   <Folder Name="/Apigateway/">
     <Project Path="ApiGateways/YarpApiGateway/YarpApiGateway.csproj" />

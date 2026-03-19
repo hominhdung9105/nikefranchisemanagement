@@ -303,7 +303,7 @@ namespace Franchise.Infrastructure.Services
         // IAM Service Calls
         // ═══════════════════════════════════════════════════════════════
 
-        public async Task<bool> CreateUserAccountAsync(CreateStaffAccountDto request)
+        public async Task<(bool IsSuccess, string? Password)> CreateUserAccountAsync(CreateStaffAccountDto request)
         {
             try
             {
@@ -316,12 +316,16 @@ namespace Franchise.Infrastructure.Services
                 };
 
                 var response = await _httpClient.PostAsJsonAsync("/api/auth/register", registerRequest);
-                return response.IsSuccessStatusCode;
+                if (response.IsSuccessStatusCode)
+                {
+                    return (true, registerRequest.Password);
+                }
+                return (false, null);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error calling IAM Service to create user account");
-                return false;
+                return (false, null);
             }
         }
 

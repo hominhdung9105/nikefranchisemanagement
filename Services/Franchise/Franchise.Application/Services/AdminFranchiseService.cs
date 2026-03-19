@@ -18,8 +18,9 @@ namespace Franchise.Application.Services
         private readonly ISiteInspectionRepository _siteInspectionRepo;
         private readonly IPackageSelectionRepository _packageSelectRepo;
         private readonly IPdfGeneratorService _pdfGeneratorService;
-        private readonly IImageStorageService _imageStorageService;
+        private readonly ICloudinaryService _imageStorageService;
         private readonly IEmailService _emailService;
+        private readonly IFranchiseIntegrationService _integrationService;
 
         public AdminFranchiseService(
             IFranchiseApplicationRepository applicationRepo,
@@ -29,8 +30,9 @@ namespace Franchise.Application.Services
             ISiteInspectionRepository siteInspectionRepo,
             IPackageSelectionRepository packageSelectRepo,
             IPdfGeneratorService pdfGeneratorService,
-            IImageStorageService imageStorageService,
-            IEmailService emailService)
+            ICloudinaryService imageStorageService,
+            IEmailService emailService,
+            IFranchiseIntegrationService integrationService)
         {
             _applicationRepo = applicationRepo;
             _franchiseeRepo = franchiseeRepo;
@@ -41,6 +43,7 @@ namespace Franchise.Application.Services
             _pdfGeneratorService = pdfGeneratorService;
             _imageStorageService = imageStorageService;
             _emailService = emailService;
+            _integrationService = integrationService;
         }
 
         // ────────────────────────────────────────────
@@ -143,7 +146,10 @@ namespace Franchise.Application.Services
             // Update application status → Approved
             await _applicationRepo.UpdateApplicationStatusAsync(id, ApplicationStatus.ApprovedApplication, reviewedBy);
 
-            // TODO: Send email notification to applicant about approval
+            await _emailService.SendAsync(
+                application.Email,
+                "Đơn đăng ký Nhượng quyền đã được duyệt sơ bộ!",
+                $"<p>Chào {application.FullName},</p><p>Hồ sơ của bạn đã được Admin phê duyệt bước sơ bộ. Vui lòng chờ Consultant liên hệ để xác nhận lịch hẹn (Site Inspection)!</p>");
 
             return ApiResponse<string>.Success("Application approved successfully");
         }
@@ -165,7 +171,10 @@ namespace Franchise.Application.Services
 
             await _applicationRepo.UpdateApplicationStatusAsync(id, ApplicationStatus.RejectedApplication, reviewedBy, request.RejectReason);
 
-            // TODO: Send email notification to applicant about rejection with reason
+            await _emailService.SendAsync(
+                application.Email,
+                "Thông báo từ hệ thống Nhượng quyền (Franchise)",
+                $"<p>Chào {application.FullName},</p><p>Rất tiếc hồ sơ của bạn tạm thời chưa phù hợp. Lý do được ghi chú: <strong>{request.RejectReason}</strong></p>");
 
             return ApiResponse<string>.Success("Application rejected successfully");
         }
@@ -423,7 +432,14 @@ namespace Franchise.Application.Services
                 ApplicationStatus.SurveyApproved,
                 adminId);
 
-            // TODO: Notify Consultant + send email to applicant
+            var currApp = inspection.Application;
+            if (currApp != null && !string.IsNullOrEmpty(currApp.Email))
+            {
+                await _emailService.SendAsync(
+                    currApp.Email,
+                    "Kết quả khảo sát mặt bằng đạt chuẩn",
+                    $"<p>Chào {currApp.FullName},</p><p>Địa điểm khảo sát của bạn đã được phê duyệt thành công. Vui lòng đăng nhập hệ thống cùng Consultant để chốt Gói Phí Nhượng Quyền mong muốn.</p>");
+            }
 
             return ApiResponse<string>.Success("Site inspection approved successfully");
         }
@@ -452,7 +468,14 @@ namespace Franchise.Application.Services
                 ApplicationStatus.SurveyRejected,
                 adminId);
 
-            // TODO: Notify Consultant to follow up with applicant
+            var currApp = inspection.Application;
+            if (currApp != null && !string.IsNullOrEmpty(currApp.Email))
+            {
+                await _emailService.SendAsync(
+                    currApp.Email,
+                    "Kết quả khảo sát mặt bằng",
+                    $"<p>Chào {currApp.FullName},</p><p>Chúng tôi rất tiếc khi phải báo mặt bằng đăng ký của bạn không đạt chỉ tiêu. Lý do hệ thống nêu rõ: <strong>{request.AdminReviewNote}</strong></p>");
+            }
 
             return ApiResponse<string>.Success("Site inspection rejected successfully");
         }
@@ -522,7 +545,19 @@ namespace Franchise.Application.Services
             contract.Status = ContractStatus.Sent;
             await _contractRepo.UpdateContractAsync(contract);
 
-            // TODO: Send email to Franchisee with signing link
+            var cF = contract.Franchisee ?? await _franchiseeRepo.GetFranchiseeByIdAsync(contract.FranchiseeId);
+            if (cF != null && !string.IsNullOrEmpty(cF.Email))
+            {
+                await _emailService.SendContractNotificationAsync(
+                    cF.Email,
+                    cF.FullName,
+                    contract.Code,
+                    contract.RoyaltyRate,
+                    contract.StartDate,
+                    contract.EndDate,
+                    contract.Region,
+                    contract.Id);
+            }
 
             return ApiResponse<string>.Success("Contract sent to franchisee successfully");
         }
@@ -554,8 +589,35 @@ namespace Franchise.Application.Services
                 ApplicationStatus.Contracted,
                 adminId);
 
-            // TODO: Cross-service — call IAM Service to create Franchisee user account
-            // TODO: Send email to Franchisee with login credentials
+            var franchiseeDetail = contract.Franchisee ?? await _franchiseeRepo.GetFranchiseeByIdAsync(contract.FranchiseeId);
+
+            // Call IAM Service to create Franchisee user account
+            var staffDto = new CreateStaffAccountDto
+            {
+                FullName = franchiseeDetail?.FullName ?? "Franchisee",
+                Email = franchiseeDetail?.Email ?? string.Empty,
+                Role = "Franchisee",
+                StoreId = Guid.Empty
+            };
+
+            var (isCreated, password) = await _integrationService.CreateUserAccountAsync(staffDto);
+            
+            if (isCreated && !string.IsNullOrEmpty(password) && franchiseeDetail != null)
+            {
+                var subject = "Tài khoản đăng nhập hệ thống Quản lý Nhượng quyền";
+                var body = $@"<p>Chúc mừng {franchiseeDetail.FullName} đã chính thức trở thành Đối tác của hệ thống Nike!</p>
+                             <p>Tài khoản để bạn truy cập vào Portal Franchisee:</p>
+                             <ul>
+                                <li>Email truy cập: <strong>{franchiseeDetail.Email}</strong></li>
+                                <li>Mật khẩu tạm thời: <strong>{password}</strong></li>
+                             </ul>
+                             <p>Vui lòng đăng nhập trên hệ thống và thao tác đổi mật khẩu ngay lập tức.</p>";
+                await _emailService.SendAsync(franchiseeDetail.Email, subject, body);
+            }
+            else
+            {
+                Console.WriteLine($"IAM user creation failed for franchisee {contract.FranchiseeId}");
+            }
 
             return ApiResponse<string>.Success("Contract fully signed successfully");
         }
