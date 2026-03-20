@@ -11,14 +11,13 @@ namespace IAM.Application.Dtos.UserDtos
         public string Username { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
-        public Guid StoreId { get; set; }
+        public Guid? StoreId { get; set; }
         public Guid FranchiseeId { get; set; }
 
-        /// <summary>VD: "Staff", "Manager"</summary>
         public string Position { get; set; } = "Staff";
 
-        /// <summary>RoleIds để gán quyền ngay khi tạo</summary>
-        public List<Guid> RoleIds { get; set; } = new();
+        /// <summary>Role để gán quyền ngay khi tạo</summary>
+        public string Role { get; set; } = "Staff";
     }
 
     public class StaffUserResponseDto

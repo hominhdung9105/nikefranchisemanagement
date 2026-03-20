@@ -167,18 +167,19 @@ namespace IAM.Application.Services
                 CreatedAt = DateTime.UtcNow,
                 StaffProfile = new StaffProfile
                 {
-                    StoreId = dto.StoreId,
+                    StoreId = dto.StoreId ?? Guid.Empty,
                     Position = Enum.TryParse<StaffPosition>(dto.Position, true, out var pos) ? pos : StaffPosition.Staff,
                     AssignedBy = dto.FranchiseeId,
                     AssignedAt = DateTime.UtcNow
                 }
             };
 
-            // Gan roles neu co yeu cau
-            if (dto.RoleIds.Count > 0)
+            // Gan role user
+            if (!string.IsNullOrWhiteSpace(dto.Role))
             {
-                var roles = await _unitOfWork.Roles.GetRolesByIdsAsync(dto.RoleIds);
-                foreach (var role in roles)
+                var roleName = dto.Role.Trim();
+                var role = await _unitOfWork.Roles.GetRoleByNameAsync(roleName);
+                if (role != null)
                 {
                     newUser.UserRoles.Add(new UserRole { UserId = newUser.Id, RoleId = role.Id });
                 }

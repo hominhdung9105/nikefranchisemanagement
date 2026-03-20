@@ -337,7 +337,25 @@ namespace Franchise.Infrastructure.Services
         {
             try
             {
-                var response = await _httpClient.PostAsJsonAsync("/api/user/staff", request);
+                var usernameBase = request.Email.Split('@')[0];
+                var randomSuffix = new Random().Next(1000, 9999).ToString();
+                
+                var payload = new
+                {
+                    Username = $"{usernameBase}{randomSuffix}",
+                    Email = request.Email,
+                    Password = GenerateTemporaryPassword(),
+                    StoreId = request.StoreId,
+                    Role = request.Role,
+                    Position = request.Role
+                };
+
+                var response = await _httpClient.PostAsJsonAsync("/api/user/staff", payload);
+                if (!response.IsSuccessStatusCode)
+                {
+                    var errorContent = await response.Content.ReadAsStringAsync();
+                    _logger.LogWarning("Failed to create staff account in IAM: {StatusCode} - {Error}", response.StatusCode, errorContent);
+                }
                 return response.IsSuccessStatusCode;
             }
             catch (Exception ex)

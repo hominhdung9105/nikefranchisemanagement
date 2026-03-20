@@ -82,8 +82,13 @@ namespace IAM.API.Controllers
             if (franchiseeId == Guid.Empty)
                 return Unauthorized(new { message = "Cannot identify franchisee from token." });
 
-            // Gán FranchiseeId từ JWT, bỏ qua giá trị client gửi lên
+            var storeIdClaim = User.FindFirst("storeId")?.Value;
+            if (string.IsNullOrEmpty(storeIdClaim) || !Guid.TryParse(storeIdClaim, out var storeId))
+                return Unauthorized(new { message = "Cannot identify store from token." });
+
+            // Gán FranchiseeId và StoreId từ JWT, bỏ qua giá trị client gửi lên
             request.FranchiseeId = franchiseeId;
+            request.StoreId = storeId;
 
             try
             {
