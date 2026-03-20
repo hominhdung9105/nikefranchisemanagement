@@ -6,7 +6,7 @@ using Franchise.Application.Features.Franchisee.Queries.GetFranchiseeDashboardSt
 
 namespace Franchise.API.Controllers
 {
-    [Route("api/franchisee/dashboard")]
+    [Route("api/franchisee/franchise/dashboard")]
     [ApiController]
     [Authorize(Roles = "Franchisee")]
     public class FranchiseeDashboardController : ControllerBase

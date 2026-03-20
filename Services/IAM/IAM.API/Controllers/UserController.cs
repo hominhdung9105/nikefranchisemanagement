@@ -68,6 +68,17 @@ namespace IAM.API.Controllers
         }
 
         /// <summary>
+        /// Consultant (or Admin/Franchisee) get all staff and managers of a specific store.
+        /// </summary>
+        [HttpGet("store/{storeId:guid}/staff")]
+        [Authorize(Roles = "Admin,Franchisee")]
+        public async Task<IActionResult> GetStaffByStore(Guid storeId, [FromQuery] string? role = null)
+        {
+            var staff = await _userService.GetStaffByStoresAsync(new List<Guid> { storeId }, role);
+            return Ok(staff);
+        }
+
+        /// <summary>
         /// Franchisee tạo tài khoản nhân viên (Staff / Manager) cho store của mình.
         /// FranchiseeId được lấy tự động từ JWT token.
         /// </summary>
