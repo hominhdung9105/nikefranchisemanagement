@@ -1,6 +1,7 @@
 using Inventory.Application.DTOs;
 using Inventory.Application.Interface.Services;
 using Inventory.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Inventory.API.Controllers
