@@ -19,13 +19,14 @@ namespace Franchise.Infrastructure.Repositories
 
         public async Task<PagedResult<SiteInspection>> GetSiteInspectionsAsync(SiteInspectionFilterDto filter)
         {
-            // Default to Pending if no status provided
-            //var status = filter.Status ?? InspectionStatus.Pending;
-
             var query = _context.SiteInspections
                 .Include(si => si.Application)
-                //.Where(si => si.Status == status)
                 .AsQueryable();
+
+            if (filter.Status.HasValue)
+            {
+                query = query.Where(si => si.Status == filter.Status.Value);
+            }
 
             if (!string.IsNullOrWhiteSpace(filter.Region))
                 query = query.Where(si => si.Region.Contains(filter.Region));

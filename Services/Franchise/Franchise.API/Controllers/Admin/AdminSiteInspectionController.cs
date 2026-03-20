@@ -48,6 +48,22 @@ namespace Franchise.API.Controllers
         }
 
         /// <summary>
+        /// Lấy danh sách các trạng thái InspectionStatus
+        /// </summary>
+        [HttpGet("statuses")]
+        public IActionResult GetInspectionStatuses()
+        {
+            var statuses = Enum.GetValues(typeof(InspectionStatus))
+                               .Cast<InspectionStatus>()
+                               .Select(s => new {
+                                   Value = (int)s,
+                                   Name = s.ToString()
+                               })
+                               .ToList();
+            return Ok(statuses);
+        }
+
+        /// <summary>
         /// Chi tiết kết quả khảo sát địa điểm
         /// </summary>
         [HttpGet("{id}")]
