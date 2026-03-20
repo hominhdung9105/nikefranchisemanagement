@@ -4,6 +4,9 @@ using Inventory.Application.Interface.Services;
 using Inventory.Domain.Entities;
 using Inventory.Domain.Enums;
 
+using Inventory.Application.Services;
+using Shared.Common.Dtos;
+
 namespace Inventory.Application.Services
 {
     public class AdminStoreService : IAdminStoreService
@@ -200,13 +203,13 @@ namespace Inventory.Application.Services
         }
 
         // ────────────────────────────────────────────────────────────────
-        // Get all stores for admin
+        // Search all stores for admin with pagination
         // ────────────────────────────────────────────────────────────────
-        public async Task<OperationResult<List<StoreResponse>>> GetAllStoresAsync()
+        public async Task<OperationResult<PagedResult<StoreResponse>>> SearchStoresAsync(AdminStoreSearchRequest request)
         {
-            var stores = await _storeRepo.GetAllAsync();
+            var pagedStores = await _storeRepo.SearchStoresAsync(request);
 
-            var response = stores.Select(store => new StoreResponse
+            var items = pagedStores.Items.Select(store => new StoreResponse
             {
                 Id = store.Id,
                 FranchiseeId = store.FranchiseeId,
@@ -222,7 +225,45 @@ namespace Inventory.Application.Services
                 CreatedAt = store.CreatedAt
             }).ToList();
 
-            return OperationResult<List<StoreResponse>>.Ok(response);
+            var result = new PagedResult<StoreResponse>
+            {
+                Items = items,
+                TotalCount = pagedStores.TotalCount,
+                Page = pagedStores.Page,
+                PageSize = pagedStores.PageSize
+            };
+
+            return OperationResult<PagedResult<StoreResponse>>.Ok(result);
+        }
+
+        // ────────────────────────────────────────────────────────────────
+        // Get store by ID for admin
+        // ────────────────────────────────────────────────────────────────
+        public async Task<OperationResult<StoreResponse>> GetStoreByIdAsync(Guid storeId)
+        {
+            var store = await _storeRepo.GetByIdAsync(storeId);
+            if (store == null)
+            {
+                return OperationResult<StoreResponse>.Fail("Store not found");
+            }
+
+            var response = new StoreResponse
+            {
+                Id = store.Id,
+                FranchiseeId = store.FranchiseeId,
+                ContractId = store.ContractId,
+                Name = store.Name,
+                AddressLine = store.AddressLine,
+                City = store.City,
+                Region = store.Region,
+                Area = store.Area,
+                Phone = store.Phone,
+                Email = store.Email,
+                Status = store.Status.ToString(),
+                CreatedAt = store.CreatedAt
+            };
+
+            return OperationResult<StoreResponse>.Ok(response);
         }
     }
 }

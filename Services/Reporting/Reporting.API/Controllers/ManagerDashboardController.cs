@@ -6,7 +6,7 @@ namespace Reporting.API.Controllers
 {
     [ApiController]
     [Route("api/manager/dashboard")]
-    // [Authorize(Roles = "Manager")]
+    [Authorize(Roles = "Manager")]
     public class ManagerDashboardController : ControllerBase
     {
         private readonly IManagerDashboardService _dashboardService;
@@ -19,8 +19,8 @@ namespace Reporting.API.Controllers
         [HttpGet]
         public async Task<IActionResult> GetDashboard()
         {
-            // Extract storeId from JWT claims
-            var storeId = Guid.NewGuid(); // Placeholder for actual User StoreId
+            if (!Guid.TryParse(User.FindFirst("storeId")?.Value, out var storeId))
+                return Unauthorized(new { message = "Cannot identify store from token." });
 
             var stats = await _dashboardService.GetDashboardStatsAsync(storeId);
             return Ok(stats);

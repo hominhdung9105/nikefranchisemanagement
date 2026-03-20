@@ -6,7 +6,7 @@ namespace Reporting.API.Controllers
 {
     [ApiController]
     [Route("api/franchisee/dashboard")]
-    // [Authorize(Roles = "Franchisee")]
+    [Authorize(Roles = "Franchisee")]
     public class FranchiseeDashboardController : ControllerBase
     {
         private readonly IFranchiseeDashboardService _dashboardService;
@@ -23,8 +23,8 @@ namespace Reporting.API.Controllers
         [HttpGet]
         public async Task<IActionResult> GetDashboard()
         {
-            // TODO: Lấy franchiseeId từ JWT claims khi auth được tích hợp
-            var franchiseeId = Guid.Empty; // Placeholder
+            // Lấy franchiseeId từ JWT claims
+            Guid.TryParse(User.FindFirst("franchiseeId")?.Value, out var franchiseeId);
 
             if (franchiseeId == Guid.Empty)
                 return Unauthorized(new { message = "Cannot identify franchisee from token." });

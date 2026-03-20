@@ -6,6 +6,8 @@ using Inventory.Infrastructure.Persistence;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Shared.Common.Dtos;
+using Inventory.Application.DTOs;
 
 namespace Inventory.Infrastructure.Repositories
 {
@@ -97,6 +99,46 @@ namespace Inventory.Infrastructure.Repositories
         {
             return await _context.Stores
                 .FirstOrDefaultAsync(s => s.Id == storeId);
+        }
+
+        public async Task<PagedResult<Store>> SearchStoresAsync(AdminStoreSearchRequest request)
+        {
+            var query = _context.Stores.AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(request.SearchTerm))
+            {
+                var search = request.SearchTerm.ToLower();
+                query = query.Where(s => 
+                    s.Name.ToLower().Contains(search) || 
+                    s.AddressLine.ToLower().Contains(search) || 
+                    s.City.ToLower().Contains(search));
+            }
+
+            if (request.Status.HasValue)
+            {
+                query = query.Where(s => s.Status == request.Status.Value);
+            }
+
+            if (request.FranchiseeId.HasValue)
+            {
+                query = query.Where(s => s.FranchiseeId == request.FranchiseeId.Value);
+            }
+
+            var totalCount = await query.CountAsync();
+
+            var items = await query
+                .OrderByDescending(s => s.CreatedAt)
+                .Skip((request.PageIndex - 1) * request.PageSize)
+                .Take(request.PageSize)
+                .ToListAsync();
+
+            return new PagedResult<Store>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                Page = request.PageIndex,
+                PageSize = request.PageSize
+            };
         }
     }
 }

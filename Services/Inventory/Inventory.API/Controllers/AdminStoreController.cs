@@ -7,7 +7,7 @@ namespace Inventory.API.Controllers
 {
     [ApiController]
     [Route("api/admin/stores")]
-    // [Authorize(Roles = "Admin")] // TODO: Enable when JWT auth is configured
+    [Authorize(Roles = "Admin")]
     public class AdminStoreController : ControllerBase
     {
         private readonly IAdminStoreService _service;
@@ -18,12 +18,12 @@ namespace Inventory.API.Controllers
         }
 
         /// <summary>
-        /// Admin lấy danh sách tất cả các stores
+        /// Admin lấy danh sách tất cả các stores có tìm kiếm, phân trang
         /// </summary>
         [HttpGet]
-        public async Task<IActionResult> GetAllStores()
+        public async Task<IActionResult> GetStores([FromQuery] AdminStoreSearchRequest request)
         {
-            var result = await _service.GetAllStoresAsync();
+            var result = await _service.SearchStoresAsync(request);
             return Ok(result);
         }
 
@@ -33,8 +33,8 @@ namespace Inventory.API.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateStore([FromBody] CreateStoreRequest request)
         {
-            // TODO: Get actual admin userId from JWT claims
-            var adminId = Guid.Empty; // Placeholder until auth is configured
+            // Get actual admin userId from JWT claims
+            Guid.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var adminId);
 
             var result = await _service.CreateStoreAsync(request, adminId);
             if (!result.Succeeded)
@@ -54,8 +54,8 @@ namespace Inventory.API.Controllers
         [HttpPatch("{id}/status")]
         public async Task<IActionResult> UpdateStoreStatus(Guid id, [FromBody] UpdateStoreStatusRequest request)
         {
-            // TODO: Get actual admin userId from JWT claims
-            var adminId = Guid.Empty; // Placeholder until auth is configured
+            // Get actual admin userId from JWT claims
+            Guid.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var adminId);
 
             var result = await _service.UpdateStoreStatusAsync(id, request, adminId);
             if (!result.Succeeded)
@@ -97,6 +97,24 @@ namespace Inventory.API.Controllers
         public async Task<IActionResult> ValidateStoreOwnership(Guid storeId, [FromQuery] Guid franchiseeId)
         {
             var result = await _service.ValidateStoreOwnershipAsync(storeId, franchiseeId);
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Get store details by ID
+        /// </summary>
+        [HttpGet("{storeId:guid}")]
+        public async Task<IActionResult> GetStoreById(Guid storeId)
+        {
+            var result = await _service.GetStoreByIdAsync(storeId);
+            if (!result.Succeeded)
+            {
+                if (result.Message.Contains("not found", StringComparison.OrdinalIgnoreCase))
+                {
+                    return NotFound(result);
+                }
+                return BadRequest(result);
+            }
             return Ok(result);
         }
     }

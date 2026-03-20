@@ -1,4 +1,5 @@
 using Inventory.Application.DTOs;
+using Shared.Common.Dtos;
 
 namespace Inventory.Application.Interface.Services
 {
@@ -19,7 +20,10 @@ namespace Inventory.Application.Interface.Services
         /// <summary>Validate store ownership by franchisee</summary>
         Task<OperationResult<StoreValidationResponse>> ValidateStoreOwnershipAsync(Guid storeId, Guid franchiseeId);
 
-        /// <summary>Get all stores for admin</summary>
-        Task<OperationResult<List<StoreResponse>>> GetAllStoresAsync();
+        /// <summary>Get all stores with filter and pagination for admin</summary>
+        Task<OperationResult<PagedResult<StoreResponse>>> SearchStoresAsync(AdminStoreSearchRequest request);
+
+        /// <summary>Get store by id for admin</summary>
+        Task<OperationResult<StoreResponse>> GetStoreByIdAsync(Guid storeId);
     }
 }

@@ -24,12 +24,15 @@ namespace Franchise.API.Controllers
         /// </summary>
         [HttpGet("all")]
         public async Task<IActionResult> GetAllFranchisees(
+            [FromQuery] FranchiseeStatus? status,
+            [FromQuery] string? search,
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20)
         {
-            // GetAll is same as Get filtered without filters, so re-use GetFranchiseesQuery
             var filter = new FranchiseeFilterDto
             {
+                Status = status,
+                Search = search,
                 Page = page,
                 PageSize = pageSize
             };

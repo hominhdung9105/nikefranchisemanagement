@@ -1,6 +1,8 @@
 using Inventory.Domain.Entities;
 using System;
 using System.Collections.Generic;
+using Shared.Common.Dtos;
+using Inventory.Application.DTOs;
 
 namespace Inventory.Application.Interface.Repositories
 {
@@ -19,5 +21,6 @@ namespace Inventory.Application.Interface.Repositories
         Task<int> CountOperationalByFranchiseeAsync(Guid franchiseeId);
         Task<bool> ValidateStoreOwnershipAsync(Guid storeId, Guid franchiseeId);
         Task<Store?> GetStoreWithStatusAsync(Guid storeId);
+        Task<PagedResult<Store>> SearchStoresAsync(AdminStoreSearchRequest request);
     }
 }

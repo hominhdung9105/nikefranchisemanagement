@@ -7,7 +7,7 @@ namespace Order.API.Controllers
 {
     [ApiController]
     [Route("api/orders")]
-    // [Authorize(Roles = "Staff")]
+    [Authorize(Roles = "Staff")]
     public class OrdersController : ControllerBase
     {
         private readonly IOrderService _orderService;
@@ -53,10 +53,10 @@ namespace Order.API.Controllers
 
             try
             {
-                // In reality, these are extracted from JWT Claims (Auth Payload)
-                var staffId = Guid.NewGuid(); // Placeholder StaffId
-                var storeId = Guid.NewGuid(); // Placeholder StoreId
-                var franchiseeId = Guid.NewGuid(); // Placeholder FranchiseeId
+                // Extract from JWT Claims
+                Guid.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var staffId);
+                Guid.TryParse(User.FindFirst("storeId")?.Value, out var storeId);
+                Guid.TryParse(User.FindFirst("franchiseeId")?.Value, out var franchiseeId);
 
                 var response = await _orderService.CreateOrderAsync(request, storeId, franchiseeId, staffId);
                 return Created($"/api/orders/{response.OrderId}", response);
