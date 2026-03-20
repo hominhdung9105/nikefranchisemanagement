@@ -198,5 +198,31 @@ namespace Inventory.Application.Services
 
             return OperationResult<StoreValidationResponse>.Ok(response);
         }
+
+        // ────────────────────────────────────────────────────────────────
+        // Get all stores for admin
+        // ────────────────────────────────────────────────────────────────
+        public async Task<OperationResult<List<StoreResponse>>> GetAllStoresAsync()
+        {
+            var stores = await _storeRepo.GetAllAsync();
+
+            var response = stores.Select(store => new StoreResponse
+            {
+                Id = store.Id,
+                FranchiseeId = store.FranchiseeId,
+                ContractId = store.ContractId,
+                Name = store.Name,
+                AddressLine = store.AddressLine,
+                City = store.City,
+                Region = store.Region,
+                Area = store.Area,
+                Phone = store.Phone,
+                Email = store.Email,
+                Status = store.Status.ToString(),
+                CreatedAt = store.CreatedAt
+            }).ToList();
+
+            return OperationResult<List<StoreResponse>>.Ok(response);
+        }
     }
 }

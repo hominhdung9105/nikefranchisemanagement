@@ -18,6 +18,16 @@ namespace Inventory.API.Controllers
         }
 
         /// <summary>
+        /// Admin lấy danh sách tất cả các stores
+        /// </summary>
+        [HttpGet]
+        public async Task<IActionResult> GetAllStores()
+        {
+            var result = await _service.GetAllStoresAsync();
+            return Ok(result);
+        }
+
+        /// <summary>
         /// Task 2.7 — Admin tạo Store mới (sau khi hợp đồng FullySigned)
         /// </summary>
         [HttpPost]

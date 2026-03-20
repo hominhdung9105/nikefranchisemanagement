@@ -18,5 +18,8 @@ namespace Inventory.Application.Interface.Services
 
         /// <summary>Validate store ownership by franchisee</summary>
         Task<OperationResult<StoreValidationResponse>> ValidateStoreOwnershipAsync(Guid storeId, Guid franchiseeId);
+
+        /// <summary>Get all stores for admin</summary>
+        Task<OperationResult<List<StoreResponse>>> GetAllStoresAsync();
     }
 }
