@@ -45,7 +45,8 @@ namespace IAM.Infrastructure.Security
                 // Sử dụng tên chuỗi trực tiếp để JWT payload đúng chuẩn tên bạn muốn
                 new Claim("userId", user.Id.ToString()),
                 new Claim("email", user.Email ?? string.Empty),
-                new Claim("username", user.Username ?? string.Empty)
+                new Claim("username", user.Username ?? string.Empty),
+                new Claim(ClaimTypes.Role, user.Role.Name)
             };
 
             // 2. Xử lý logic trích xuất storeId duy nhất và an toàn
