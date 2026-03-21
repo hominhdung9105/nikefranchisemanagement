@@ -294,6 +294,8 @@ services:
       - RabbitMQ__Password=${RABBITMQ_PASSWORD}
     ports:
       - "5009:8080"
+    volumes:
+      - ./env/iam/public.pem:/app/keys/public.pem:ro
     depends_on:
       sqlserver:
         condition: service_healthy
