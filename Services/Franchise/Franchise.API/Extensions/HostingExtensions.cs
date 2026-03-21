@@ -111,7 +111,7 @@ public static class HostingExtensions
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<ICloudinaryService, CloudinaryImageStorageService>();
         services.AddScoped<IImageStorageService, CloudinaryImageStorageService>();
-        //services.AddScoped<IFranchisePackageService, FranchisePackageService>();
+        services.AddScoped<IFranchisePackageService, FranchisePackageService>();
         services.AddScoped<IPdfGeneratorService, PdfGeneratorService>();
         services.AddScoped<OrderCompletedIntegrationEventHandler>();
         services.AddScoped<FranchiseeUserCreatedIntegrationEventHandler>();
