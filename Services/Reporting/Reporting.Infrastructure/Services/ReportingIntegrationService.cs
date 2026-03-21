@@ -1,7 +1,7 @@
 using System.Net.Http.Json;
 using Microsoft.Extensions.Logging;
-using Reporting.Application.DTOs;
-using Reporting.Application.Interface.Services;
+using Reporting.Application.Common.Interfaces.Services;
+using Reporting.Application.Features.Common.Dtos;
 
 namespace Reporting.Infrastructure.Services
 {

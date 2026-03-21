@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Reporting.Application.Interface.Services;
+using Reporting.Application.Common.Interfaces.Services;
 
 namespace Reporting.API.Controllers
 {

@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore.Storage;
-using Reporting.Application.Interface.Repositories;
+using Reporting.Application.Common.Interfaces.Repositories;
 using Reporting.Infrastructure.Persistence;
 using System;
 
