@@ -2,8 +2,11 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Franchise.Application.Interface.Services;
+using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Features.Common.Dtos;
 using Shared.Common.Dtos;
+using Shared.EventBus.Abstractions;
+using Shared.IntegrationEvents.Events.Franchise;
 
 namespace Franchise.Infrastructure.Services
 {
@@ -11,11 +14,19 @@ namespace Franchise.Infrastructure.Services
     {
         private readonly HttpClient _httpClient;
         private readonly ILogger<FranchiseIntegrationService> _logger;
+        private readonly IEventBus _eventBus;
+        private readonly IFranchiseeRepository _franchiseeRepo;
 
-        public FranchiseIntegrationService(HttpClient httpClient, ILogger<FranchiseIntegrationService> logger)
+        public FranchiseIntegrationService(
+            HttpClient httpClient,
+            ILogger<FranchiseIntegrationService> logger,
+            IEventBus eventBus,
+            IFranchiseeRepository franchiseeRepo)
         {
-            _httpClient = httpClient;
-            _logger = logger;
+            _httpClient     = httpClient;
+            _logger         = logger;
+            _eventBus       = eventBus;
+            _franchiseeRepo = franchiseeRepo;
         }
 
         // ═══════════════════════════════════════════════════════════════
@@ -379,11 +390,42 @@ namespace Franchise.Infrastructure.Services
                 return false;
             }
         }
-        //TODO: Check later if we need to implement this method to call IAM service to provision franchisee account when contract is signed. For now, we will just log the event.
-        public Task ProvisionFranchiseeAccountAsync(Guid franchiseeId, Guid contractId)
+        public async Task ProvisionFranchiseeAccountAsync(Guid franchiseeId, Guid contractId)
         {
-            _logger.LogInformation("Franchisee account provisioning trigger received. FranchiseeId: {FranchiseeId}, ContractId: {ContractId}", franchiseeId, contractId);
-            return Task.CompletedTask;
+            try
+            {
+                var franchisee = await _franchiseeRepo.GetFranchiseeByIdAsync(franchiseeId);
+                if (franchisee == null)
+                {
+                    _logger.LogError(
+                        "ProvisionFranchiseeAccount: Franchisee {FranchiseeId} not found — cannot publish event.",
+                        franchiseeId);
+                    return;
+                }
+
+                var integrationEvent = new FranchiseContractSignedIntegrationEvent
+                {
+                    ContractId      = contractId,
+                    FranchiseeId    = franchiseeId,
+                    FranchiseeName  = franchisee.FullName,
+                    FranchiseeEmail = franchisee.Email,
+                    PhoneNumber     = franchisee.PhoneNumber,
+                    NationalId      = franchisee.NationalId,
+                    SignedAtUtc     = DateTime.UtcNow
+                };
+
+                await _eventBus.PublishAsync(integrationEvent);
+
+                _logger.LogInformation(
+                    "Published FranchiseContractSignedIntegrationEvent for FranchiseeId={FranchiseeId}, ContractId={ContractId}",
+                    franchiseeId, contractId);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex,
+                    "Failed to publish FranchiseContractSignedIntegrationEvent for FranchiseeId={FranchiseeId}, ContractId={ContractId}",
+                    franchiseeId, contractId);
+            }
         }
 
         // ═══════════════════════════════════════════════════════════════

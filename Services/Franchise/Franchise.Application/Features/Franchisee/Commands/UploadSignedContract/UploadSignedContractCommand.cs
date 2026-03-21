@@ -19,7 +19,7 @@ public class UploadSignedContractCommand : IRequest<ApiResponse<string>>
     {
         File         = file;
         ContractId   = contractId;
-        FranchiseeId = franchiseeId;
+        //FranchiseeId = franchiseeId; TODO: Sẽ mở rộng sau
     }
 }
 
@@ -55,8 +55,8 @@ public class UploadSignedContractCommandHandler : IRequestHandler<UploadSignedCo
         if (contract == null)
             throw new ApiException(ResponseError.ContractNotFound);
 
-        if (contract.FranchiseeId != request.FranchiseeId)
-            throw new ApiException(ResponseError.ContractNotBelongToFranchisee);
+        //if (contract.FranchiseeId != request.FranchiseeId)
+        //    throw new ApiException(ResponseError.ContractNotBelongToFranchisee);
 
         if (contract.Status == ContractStatus.FranchiseeSigned)
             throw new ApiException(ResponseError.ContractAlreadySigned);

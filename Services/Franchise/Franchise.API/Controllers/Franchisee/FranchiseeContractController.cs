@@ -36,6 +36,7 @@ namespace Franchise.API.Controllers
         /// </summary>
         [HttpPost("signed-pdf")]
         [Consumes("multipart/form-data")]
+        [AllowAnonymous]
         public async Task<IActionResult> UploadSignedPdf([FromForm] Guid contractId, IFormFile file)
             => Ok(await _mediator.Send(new UploadSignedContractCommand(file, contractId, User.GetUserId())));
 
