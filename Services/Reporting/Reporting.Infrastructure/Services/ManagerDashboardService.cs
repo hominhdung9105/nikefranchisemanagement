@@ -1,5 +1,6 @@
 using Reporting.Application.Common.Interfaces.Services;
 using Reporting.Application.Features.Common.Dtos;
+using Shared.Common;
 
 namespace Reporting.Infrastructure.Services;
 
@@ -10,7 +11,7 @@ public class ManagerDashboardService : IManagerDashboardService
     public ManagerDashboardService(IReportingIntegrationService integrationService)
         => _integrationService = integrationService;
 
-    public async Task<ManagerDashboardDto> GetDashboardStatsAsync(Guid storeId)
+    public async Task<ApiResponse<ManagerDashboardDto>> GetDashboardStatsAsync(Guid storeId)
     {
         var orderMetricsTask = _integrationService.GetStoreOrderMetricsAsync(storeId);
         var inventoryTask    = _integrationService.GetLowStockProductsAsync(storeId);
@@ -22,7 +23,7 @@ public class ManagerDashboardService : IManagerDashboardService
         var lowStock   = inventoryTask.Result;
         var pendingPOs = poTask.Result;
 
-        return new ManagerDashboardDto
+        var dto = new ManagerDashboardDto
         {
             RevenueToday     = orders.Item1,
             RevenueThisWeek  = orders.Item2,
@@ -32,5 +33,7 @@ public class ManagerDashboardService : IManagerDashboardService
             LowStockProducts = lowStock,
             PendingPOs       = pendingPOs
         };
+
+        return ApiResponse<ManagerDashboardDto>.Success(dto);
     }
 }

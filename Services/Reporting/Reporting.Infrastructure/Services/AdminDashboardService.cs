@@ -1,5 +1,6 @@
 using Reporting.Application.Common.Interfaces.Services;
 using Reporting.Application.Features.Common.Dtos;
+using Shared.Common;
 
 namespace Reporting.Infrastructure.Services;
 
@@ -10,20 +11,22 @@ public class AdminDashboardService : IAdminDashboardService
     public AdminDashboardService(IReportingIntegrationService integrationService)
         => _integrationService = integrationService;
 
-    public async Task<AdminDashboardDto> GetDashboardAsync()
+    public async Task<ApiResponse<AdminDashboardDto>> GetDashboardAsync()
     {
         var breakdowns = await _integrationService.GetAdminRoyaltySummaryAsync();
 
         var totalThisMonth = breakdowns.Sum(b => b.RoyaltyThisMonth);
         var totalAllTime   = breakdowns.Sum(b => b.RoyaltyTotal);
 
-        return new AdminDashboardDto
+        var dto = new AdminDashboardDto
         {
             TotalRoyaltyThisMonth = totalThisMonth,
-            TotalRoyaltyThisYear  = totalAllTime, // TODO: tách year khi Franchise service expose endpoint riêng
+            TotalRoyaltyThisYear  = totalAllTime,
             TotalRoyaltyAllTime   = totalAllTime,
             ActiveFranchiseeCount = breakdowns.Count,
             FranchiseeBreakdowns  = breakdowns
         };
+
+        return ApiResponse<AdminDashboardDto>.Success(dto);
     }
 }

@@ -27,5 +27,17 @@ namespace Shared.Common.Extensions
 
             return Guid.Empty;
         }
+
+        public static Guid GetFranchiseeId(this ClaimsPrincipal principal)
+        {
+            if (principal == null)
+                throw new ArgumentNullException(nameof(principal));
+
+            var claim = principal.FindFirst("franchiseeId");
+            if (claim != null && Guid.TryParse(claim.Value, out var franchiseeId))
+                return franchiseeId;
+
+            return Guid.Empty;
+        }
     }
 }

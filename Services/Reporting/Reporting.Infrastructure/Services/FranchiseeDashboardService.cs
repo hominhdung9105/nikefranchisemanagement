@@ -1,5 +1,6 @@
 using Reporting.Application.Common.Interfaces.Services;
 using Reporting.Application.Features.Common.Dtos;
+using Shared.Common;
 
 namespace Reporting.Infrastructure.Services;
 
@@ -10,7 +11,7 @@ public class FranchiseeDashboardService : IFranchiseeDashboardService
     public FranchiseeDashboardService(IReportingIntegrationService integrationService)
         => _integrationService = integrationService;
 
-    public async Task<FranchiseeDashboardDto> GetDashboardAsync(Guid franchiseeId)
+    public async Task<ApiResponse<FranchiseeDashboardDto>> GetDashboardAsync(Guid franchiseeId)
     {
         var orderMetricsTask = _integrationService.GetFranchiseeOrderMetricsAsync(franchiseeId);
         var royaltyTask      = _integrationService.GetTotalRoyaltyByFranchiseeAsync(franchiseeId);
@@ -22,7 +23,7 @@ public class FranchiseeDashboardService : IFranchiseeDashboardService
         var totalRoyalty = royaltyTask.Result;
         var lowStock     = lowStockTask.Result;
 
-        return new FranchiseeDashboardDto
+        var dto = new FranchiseeDashboardDto
         {
             RevenueToday         = metrics.RevenueToday,
             RevenueThisWeek      = metrics.RevenueThisWeek,
@@ -30,8 +31,10 @@ public class FranchiseeDashboardService : IFranchiseeDashboardService
             TotalOrdersToday     = metrics.TotalOrdersToday,
             RecentOrders         = metrics.RecentOrders,
             TotalRoyaltyPaid     = totalRoyalty,
-            RoyaltyPaidThisMonth = 0m, // TODO: tách royalty theo tháng
+            RoyaltyPaidThisMonth = 0m,
             LowStockProducts     = lowStock
         };
+
+        return ApiResponse<FranchiseeDashboardDto>.Success(dto);
     }
 }

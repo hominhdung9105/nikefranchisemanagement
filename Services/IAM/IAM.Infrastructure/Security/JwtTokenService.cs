@@ -50,6 +50,7 @@ namespace IAM.Infrastructure.Security
 
             // 2. Xử lý logic trích xuất storeId duy nhất và an toàn
             string storeId = null;
+            string franchiseeId = null;
 
             if (user.StaffProfile != null)
             {
@@ -58,14 +59,20 @@ namespace IAM.Infrastructure.Security
             }
             else if (user.FranchiseeProfile != null && user.FranchiseeProfile.StoreId.HasValue)
             {
-                // Nếu không phải Staff, lấy storeId từ FranchiseeProfile (nếu có)
+                // Nếu không phải Staff, lấy storeId,franchiseeId từ FranchiseeProfile (nếu có)
                 storeId = user.FranchiseeProfile.StoreId.Value.ToString();
+                franchiseeId = user.FranchiseeProfile.FranchiseeId.ToString();
             }
 
             // 3. Thêm storeId vào claims nếu tìm thấy
             if (!string.IsNullOrEmpty(storeId))
             {
                 claims.Add(new Claim("storeId", storeId));
+            }
+
+            if (!string.IsNullOrEmpty(franchiseeId))
+            {
+                claims.Add(new Claim("franchiseeId", franchiseeId));
             }
 
             // 4. Thêm roles vào claims

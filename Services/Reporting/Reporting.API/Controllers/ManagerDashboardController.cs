@@ -1,29 +1,29 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Reporting.Application.Common.Interfaces.Services;
+using Shared.Common.Exceptions;
+using Shared.Common.Extensions;
 
-namespace Reporting.API.Controllers
+namespace Reporting.API.Controllers;
+
+[ApiController]
+[Route("api/manager/dashboard")]
+[Authorize(Roles = "Manager")]
+public class ManagerDashboardController : ControllerBase
 {
-    [ApiController]
-    [Route("api/manager/dashboard")]
-    [Authorize(Roles = "Manager")]
-    public class ManagerDashboardController : ControllerBase
+    private readonly IManagerDashboardService _dashboardService;
+
+    public ManagerDashboardController(IManagerDashboardService dashboardService)
+        => _dashboardService = dashboardService;
+
+    /// <summary>Manager — dashboard doanh thu store, sản phẩm low-stock và PO pending.</summary>
+    [HttpGet]
+    public async Task<IActionResult> GetDashboard()
     {
-        private readonly IManagerDashboardService _dashboardService;
+        var storeId = User.GetStoreId();
+        if (storeId == Guid.Empty)
+            throw new ApiException(ResponseError.Unauthorized);
 
-        public ManagerDashboardController(IManagerDashboardService dashboardService)
-        {
-            _dashboardService = dashboardService;
-        }
-
-        [HttpGet]
-        public async Task<IActionResult> GetDashboard()
-        {
-            if (!Guid.TryParse(User.FindFirst("storeId")?.Value, out var storeId))
-                return Unauthorized(new { message = "Cannot identify store from token." });
-
-            var stats = await _dashboardService.GetDashboardStatsAsync(storeId);
-            return Ok(stats);
-        }
+        return Ok(await _dashboardService.GetDashboardStatsAsync(storeId));
     }
 }
