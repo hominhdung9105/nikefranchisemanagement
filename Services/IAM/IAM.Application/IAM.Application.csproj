@@ -7,18 +7,22 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="Features\Common\Dtos\PermissionDtos\**" />
+    <EmbeddedResource Remove="Features\Common\Dtos\PermissionDtos\**" />
+    <None Remove="Features\Common\Dtos\PermissionDtos\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Shared.Common\Shared.Common.csproj" />
     <ProjectReference Include="..\..\..\Shared\Shared.IntegrationEvents\Shared.IntegrationEvents.csproj" />
     <ProjectReference Include="..\IAM.Domain\IAM.Domain.csproj" />
     <ProjectReference Include="..\..\..\Shared\Shared.EventBus\Shared.EventBus.csproj" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="MediatR" Version="12.4.1" />
     <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.2" />
     <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.2" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Dtos\PermissionDtos\" />
   </ItemGroup>
 
 </Project>

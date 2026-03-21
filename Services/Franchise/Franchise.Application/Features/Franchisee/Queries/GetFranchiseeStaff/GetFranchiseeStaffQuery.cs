@@ -1,8 +1,9 @@
-using Franchise.Application.Common;
+using Shared.Common;
 using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Services;
 using MediatR;
 using Shared.Common.Dtos;
+using Shared.Common.Exceptions;
 
 namespace Franchise.Application.Features.Franchisee.Queries.GetFranchiseeStaff;
 
@@ -41,7 +42,7 @@ public class GetFranchiseeStaffQueryHandler : IRequestHandler<GetFranchiseeStaff
         if (request.Filter.StoreId.HasValue)
         {
             if (!storeIds.Contains(request.Filter.StoreId.Value))
-                return ApiResponse<PagedResult<FranchiseeStaffResponse>>.Fail("StoreId does not belong to franchisee");
+                return ApiResponse<PagedResult<FranchiseeStaffResponse>>.Fail(ResponseError.StoreNotBelongToFranchisee);
             storeIds = new List<Guid> { request.Filter.StoreId.Value };
         }
 

@@ -1,10 +1,10 @@
-using Franchise.Application.Common;
+using Shared.Common;
 using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Interface.Services;
 using Franchise.Domain.Enums;
 using MediatR;
-using Shared.Common.Dtos;
+using Shared.Common.Exceptions;
 
 namespace Franchise.Application.Features.AdminFranchise.Commands.RejectApplication;
 
@@ -17,8 +17,8 @@ public class RejectApplicationCommand : IRequest<ApiResponse<string>>
     public RejectApplicationCommand(Guid applicationId, Guid reviewedBy, RejectApplicationRequest dto)
     {
         ApplicationId = applicationId;
-        ReviewedBy = reviewedBy;
-        Dto = dto;
+        ReviewedBy    = reviewedBy;
+        Dto           = dto;
     }
 }
 
@@ -32,22 +32,24 @@ public class RejectApplicationCommandHandler : IRequestHandler<RejectApplication
         IEmailService emailService)
     {
         _applicationRepo = applicationRepo;
-        _emailService = emailService;
+        _emailService    = emailService;
     }
 
     public async Task<ApiResponse<string>> Handle(RejectApplicationCommand request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Dto.RejectReason))
-            return ApiResponse<string>.Fail("Reject reason is required");
+            throw new ApiException(ResponseError.RejectReasonRequired);
 
         var application = await _applicationRepo.GetApplicationByIdAsync(request.ApplicationId);
         if (application == null)
-            return ApiResponse<string>.Fail("Application not found");
+            throw new ApiException(ResponseError.ApplicationNotFound);
 
         if (application.Status != ApplicationStatus.Submitted)
-            return ApiResponse<string>.Fail("Application is not in Submitted status. Cannot reject.");
+            throw new ApiException(ResponseError.ApplicationNotSubmittedForRejection);
 
-        await _applicationRepo.UpdateApplicationStatusAsync(request.ApplicationId, ApplicationStatus.RejectedApplication, request.ReviewedBy, request.Dto.RejectReason);
+        await _applicationRepo.UpdateApplicationStatusAsync(
+            request.ApplicationId, ApplicationStatus.RejectedApplication,
+            request.ReviewedBy, request.Dto.RejectReason);
 
         await _emailService.SendAsync(
             application.Email,

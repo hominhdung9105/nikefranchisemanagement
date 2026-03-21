@@ -1,9 +1,8 @@
-using Franchise.Application.Common;
-using Franchise.Application.Features.Common.Dtos;
+using Shared.Common;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Domain.Enums;
 using MediatR;
-using Shared.Common.Dtos;
+using Shared.Common.Exceptions;
 
 namespace Franchise.Application.Features.Franchisee.Commands.FranchiseeSignContract;
 
@@ -15,9 +14,9 @@ public class FranchiseeSignContractCommand : IRequest<ApiResponse<string>>
 
     public FranchiseeSignContractCommand(Guid contractId, Guid franchiseeId, SignContractRequest dto)
     {
-        ContractId = contractId;
+        ContractId   = contractId;
         FranchiseeId = franchiseeId;
-        Dto = dto;
+        Dto          = dto;
     }
 }
 
@@ -26,29 +25,26 @@ public class FranchiseeSignContractCommandHandler : IRequestHandler<FranchiseeSi
     private readonly IFranchiseContractRepository _contractRepo;
 
     public FranchiseeSignContractCommandHandler(IFranchiseContractRepository contractRepo)
-    {
-        _contractRepo = contractRepo;
-    }
+        => _contractRepo = contractRepo;
 
     public async Task<ApiResponse<string>> Handle(FranchiseeSignContractCommand request, CancellationToken cancellationToken)
     {
         var contract = await _contractRepo.GetContractByIdAsync(request.ContractId);
         if (contract == null)
-            return ApiResponse<string>.Fail("Contract not found");
+            throw new ApiException(ResponseError.ContractNotFound);
 
         if (contract.FranchiseeId != request.FranchiseeId)
-            return ApiResponse<string>.Fail("Contract does not belong to this franchisee");
+            throw new ApiException(ResponseError.ContractNotBelongToFranchisee);
 
         if (contract.Status != ContractStatus.Sent)
-            return ApiResponse<string>.Fail("Contract status is not Sent. Cannot sign.");
+            throw new ApiException(ResponseError.ContractNotInSentStatus);
 
-        // Validate: phải upload file đã ký trước khi xác nhận
         if (string.IsNullOrEmpty(contract.SignedContractFileUrl))
-            return ApiResponse<string>.Fail("Bạn chưa tải lên file PDF đã ký. Vui lòng hoàn thành bước upload trước khi xác nhận.");
+            throw new ApiException(ResponseError.SignedPdfRequired);
 
         var updated = await _contractRepo.UpdateContractSignedByFranchiseeAsync(request.ContractId);
         if (!updated)
-            return ApiResponse<string>.Fail("Không thể cập nhật hợp đồng. Vui lòng thử lại.");
+            throw new ApiException(ResponseError.ContractUpdateFailed);
 
         return ApiResponse<string>.Success("Contract signed successfully");
     }

@@ -1,6 +1,6 @@
-using IAM.Application.Interfaces.Security;
+using IAM.Application.Common.Interfaces.Security;
 using IAM.Domain.Entities;
-using IAM.Infrastructure.Options;
+using IAM.Infrastructure.Settings;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System;
@@ -37,36 +37,38 @@ namespace IAM.Infrastructure.Security
 
         public string GenerateAccessToken(User user)
         {
+            if (user == null) throw new ArgumentNullException(nameof(user));
+
+            // 1. Thêm các claims cơ bản
             var claims = new List<Claim>
             {
-                new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-                new(JwtRegisteredClaimNames.Email, user.Email),
-                new(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new(ClaimTypes.Name, user.Username)
+                // Sử dụng tên chuỗi trực tiếp để JWT payload đúng chuẩn tên bạn muốn
+                new Claim("userId", user.Id.ToString()),
+                new Claim("email", user.Email ?? string.Empty),
+                new Claim("username", user.Username ?? string.Empty)
             };
+
+            // 2. Xử lý logic trích xuất storeId duy nhất và an toàn
+            string storeId = null;
 
             if (user.StaffProfile != null)
             {
-                claims.Add(new Claim("storeId", user.StaffProfile.StoreId.ToString()));
+                // Ưu tiên lấy storeId từ StaffProfile
+                storeId = user.StaffProfile.StoreId.ToString();
             }
-
-            if (user.FranchiseeProfile != null)
+            else if (user.FranchiseeProfile != null && user.FranchiseeProfile.StoreId.HasValue)
             {
-                claims.Add(new Claim("franchiseeId", user.FranchiseeProfile.FranchiseeId.ToString()));
-
-                // Emit storeId từ FranchiseeProfile nếu có
-                if (user.FranchiseeProfile.StoreId.HasValue)
-                {
-                    claims.Add(new Claim("storeId", user.FranchiseeProfile.StoreId.Value.ToString()));
-                }
+                // Nếu không phải Staff, lấy storeId từ FranchiseeProfile (nếu có)
+                storeId = user.FranchiseeProfile.StoreId.Value.ToString();
             }
 
-            // Add Role Claims
-            foreach (var userRole in user.UserRoles)
+            // 3. Thêm storeId vào claims nếu tìm thấy
+            if (!string.IsNullOrEmpty(storeId))
             {
-                claims.Add(new Claim(ClaimTypes.Role, userRole.Role.Name));
+                claims.Add(new Claim("storeId", storeId));
             }
 
+            // 4. Khởi tạo và ký Token
             var token = new JwtSecurityToken(
                 issuer: _options.Issuer,
                 audience: _options.Audience,

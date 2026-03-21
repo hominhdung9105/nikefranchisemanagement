@@ -1,4 +1,4 @@
-using IAM.Application.Interfaces.Repositories;
+using IAM.Application.Common.Interfaces.Repositories;
 using IAM.Infrastructure.Persistence;
 using System;
 using System.Threading.Tasks;

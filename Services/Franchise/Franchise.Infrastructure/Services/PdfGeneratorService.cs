@@ -1,11 +1,11 @@
 using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Interface.Services;
-using Franchise.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
+using Shared.Common.Exceptions;
 
 namespace Franchise.Infrastructure.Services
 {
@@ -108,15 +108,15 @@ namespace Franchise.Infrastructure.Services
         {
             var contract = await _contractRepo.GetContractByIdAsync(contractId);
             if (contract == null)
-                throw FranchiseErrors.ContractNotFoundById(contractId);
+                throw new ApiException(ResponseError.ContractNotFound);
 
             var franchisee = await _franchiseeRepo.GetFranchiseeByIdAsync(contract.FranchiseeId);
             if (franchisee == null)
-                throw FranchiseErrors.FranchiseeNotFoundById(contract.FranchiseeId);
+                throw new ApiException(ResponseError.FranchiseeNotFound);
 
             var application = await _applicationRepo.GetApplicationByIdAsync(franchisee.ApplicationId);
             if (application == null)
-                throw FranchiseErrors.ApplicationNotFoundById(franchisee.ApplicationId);
+                throw new ApiException(ResponseError.ApplicationNotFound);
 
             // Get site inspection if exists
             var inspection = await _siteInspectionRepo.GetByApplicationIdAsync(franchisee.ApplicationId);

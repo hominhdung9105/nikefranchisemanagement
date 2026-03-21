@@ -1,4 +1,4 @@
-using Franchise.Application.Common;
+using Shared.Common;
 using Franchise.Application.Features.Common.Dtos;
 
 namespace Franchise.Application.Interface.Services

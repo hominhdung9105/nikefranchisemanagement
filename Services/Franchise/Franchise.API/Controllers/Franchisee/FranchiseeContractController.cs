@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using MediatR;
 using Franchise.Application.Features.Franchisee.Commands.FranchiseeSignContract;
 using Franchise.Application.Features.Franchisee.Commands.FranchiseeRejectContract;
+using Franchise.Application.Features.Franchisee.Commands.UploadSignedContract;
 using Franchise.Application.Features.Franchisee.Queries.GetFranchiseeContracts;
 
 namespace Franchise.API.Controllers
@@ -16,56 +17,29 @@ namespace Franchise.API.Controllers
     {
         private readonly IMediator _mediator;
 
-        public FranchiseeContractController(IMediator mediator)
-        {
-            _mediator = mediator;
-        }
+        public FranchiseeContractController(IMediator mediator) => _mediator = mediator;
 
-        /// <summary>
-        /// Task 3.1 — Franchisee ký hợp đồng số
-        /// </summary>
+        /// <summary>Task 3.1 — Franchisee ký hợp đồng số</summary>
         [HttpPatch("{id}/sign")]
         public async Task<IActionResult> SignContract(Guid id, [FromBody] SignContractRequest request)
-        {
-            var franchiseeId = User.GetUserId();
+            => Ok(await _mediator.Send(new FranchiseeSignContractCommand(id, User.GetUserId(), request)));
 
-            var result = await _mediator.Send(new FranchiseeSignContractCommand(id, franchiseeId, request));
-            if (!result.Succeeded)
-            {
-                if (result.Message.Contains("not found") || result.Message.Contains("belongs")) return Forbid();
-                if (result.Message.Contains("status")) return Conflict(result);
-                if (result.Message.Contains("signature")) return BadRequest(result);
-
-                return BadRequest(result);
-            }
-
-            return Ok(result);
-        }
-
-        /// <summary>
-        /// Task 3.2 — Franchisee từ chối hợp đồng
-        /// </summary>
+        /// <summary>Task 3.2 — Franchisee từ chối hợp đồng</summary>
         [HttpPatch("{id}/reject")]
         public async Task<IActionResult> RejectContract(Guid id, [FromBody] RejectContractRequest request)
-        {
-            var franchiseeId = User.GetUserId();
-
-            var result = await _mediator.Send(new FranchiseeRejectContractCommand(id, franchiseeId, request));
-            if (!result.Succeeded)
-            {
-                if (result.Message.Contains("not found") || result.Message.Contains("belongs")) return Forbid();
-                if (result.Message.Contains("status")) return Conflict(result);
-                if (result.Message.Contains("reason")) return BadRequest(result);
-
-                return BadRequest(result);
-            }
-
-            return Ok(result);
-        }
+            => Ok(await _mediator.Send(new FranchiseeRejectContractCommand(id, User.GetUserId(), request)));
 
         /// <summary>
-        /// Task 3.9 — Franchisee xem hợp đồng (list)
+        /// Franchisee upload file PDF đã ký.
+        /// Chỉ cho phép khi hợp đồng đang ở trạng thái Sent.
+        /// Sau khi upload → tự động trigger tạo tài khoản IAM và tạo Store.
         /// </summary>
+        [HttpPost("signed-pdf")]
+        [Consumes("multipart/form-data")]
+        public async Task<IActionResult> UploadSignedPdf([FromForm] Guid contractId, IFormFile file)
+            => Ok(await _mediator.Send(new UploadSignedContractCommand(file, contractId, User.GetUserId())));
+
+        /// <summary>Task 3.9 — Franchisee xem hợp đồng (list)</summary>
         [HttpGet]
         public async Task<IActionResult> GetContracts(
             [FromQuery] string? status,
@@ -73,60 +47,19 @@ namespace Franchise.API.Controllers
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20)
         {
-            var franchiseeId = User.GetUserId();
-
-            var filter = new ContractFilterDto
-            {
-                Status = status,
-                Search = search,
-                Page = page,
-                PageSize = pageSize
-            };
-
-            var result = await _mediator.Send(new GetFranchiseeContractsQuery(franchiseeId, filter));
-            if (!result.Succeeded)
-            {
-                return BadRequest(result);
-            }
-
-            return Ok(result);
+            var filter = new ContractFilterDto { Status = status, Search = search, Page = page, PageSize = pageSize };
+            return Ok(await _mediator.Send(new GetFranchiseeContractsQuery(User.GetUserId(), filter)));
         }
 
-        /// <summary>
-        /// Task 3.9 — Franchisee xem hợp đồng (detail)
-        /// </summary>
+        /// <summary>Task 3.9 — Franchisee xem hợp đồng (detail)</summary>
         [HttpGet("{id}")]
         public async Task<IActionResult> GetContractById(Guid id)
-        {
-            var franchiseeId = User.GetUserId();
+            => Ok(await _mediator.Send(new GetFranchiseeContractByIdQuery(id, User.GetUserId())));
 
-            var result = await _mediator.Send(new GetFranchiseeContractByIdQuery(id, franchiseeId));
-            if (!result.Succeeded)
-            {
-                if (result.Message.Contains("not found") || result.Message.Contains("belongs")) return Forbid();
-
-                return BadRequest(result);
-            }
-
-            return Ok(result);
-        }
-
-        /// <summary>
-        /// Lấy contractFileUrl theo ContractId
-        /// </summary>
+        /// <summary>Lấy contractFileUrl theo ContractId</summary>
         [AllowAnonymous]
         [HttpGet("{id}/file-url")]
         public async Task<IActionResult> GetContractFileUrlById(Guid id)
-        {
-            var result = await _mediator.Send(new GetFranchiseeContractFileUrlByIdQuery(id));
-            if (!result.Succeeded)
-            {
-                if (result.Message.Contains("not found")) return NotFound(result);
-
-                return BadRequest(result);
-            }
-
-            return Ok(result);
-        }
+            => Ok(await _mediator.Send(new GetFranchiseeContractFileUrlByIdQuery(id)));
     }
 }

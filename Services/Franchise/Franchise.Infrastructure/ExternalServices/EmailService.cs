@@ -1,5 +1,5 @@
 using Franchise.Application.Interface.Services;
-using Franchise.Infrastructure.Configuration;
+using Franchise.Infrastructure.Settings;
 using Microsoft.Extensions.Options;
 using System.Net;
 using System.Net.Mail;

@@ -12,7 +12,7 @@ public class GlobalResponseMiddleware
 
     public GlobalResponseMiddleware(RequestDelegate next, ILogger<GlobalResponseMiddleware> logger)
     {
-        _next = next;
+        _next   = next;
         _logger = logger;
     }
 
@@ -24,50 +24,40 @@ public class GlobalResponseMiddleware
         }
         catch (ApiException ex)
         {
-            _logger.LogWarning(ex, "ApiException handled with status {HttpStatus} and code {CustomCode}", ex.HttpStatus, ex.CustomCode);
-            await WriteErrorAsync(context, ex.HttpStatus, ex.CustomCode, ex.Message);
+            var attr = ex.Error.GetAttr();
+            _logger.LogWarning(ex, "ApiException [{Code}] {Message}", attr.Code, attr.Message);
+            await WriteErrorAsync(context, attr.HttpStatus, attr.Code, attr.Message);
         }
         catch (JsonException ex)
         {
             _logger.LogWarning(ex, "Invalid JSON payload");
-            await WriteErrorAsync(context, StatusCodes.Status400BadRequest, 4000, "Invalid JSON payload.");
+            await WriteErrorAsync(context, StatusCodes.Status400BadRequest,
+                ResponseError.InvalidJsonFormat.GetAttr().Code,
+                ResponseError.InvalidJsonFormat.GetAttr().Message);
         }
         catch (BadHttpRequestException ex)
         {
             _logger.LogWarning(ex, "Malformed HTTP request");
-            await WriteErrorAsync(context, StatusCodes.Status400BadRequest, 4001, "Malformed request payload.");
+            await WriteErrorAsync(context, StatusCodes.Status400BadRequest, 2000, "Malformed request payload.");
         }
     }
 
-    private static async Task WriteErrorAsync(HttpContext context, int httpStatus, int customCode, string message)
+    private static async Task WriteErrorAsync(HttpContext context, int httpStatus, int code, string message)
     {
-        if (context.Response.HasStarted)
-        {
-            return;
-        }
+        if (context.Response.HasStarted) return;
 
         context.Response.Clear();
-        context.Response.StatusCode = httpStatus;
+        context.Response.StatusCode  = httpStatus;
         context.Response.ContentType = "application/json";
 
         var payload = new ApiResponse<object>
         {
             Succeeded = false,
-            Message = message,
-            Data = new
-            {
-                HttpStatus = httpStatus,
-                CustomCode = customCode
-            }
+            Code      = code,
+            Message   = message,
+            Data      = new { HttpStatus = httpStatus, ErrorCode = code }
         };
 
         await context.Response.WriteAsJsonAsync(payload);
-    }
-
-    private sealed class ApiResponse<T>
-    {
-        public bool Succeeded { get; set; }
-        public string Message { get; set; } = string.Empty;
-        public T? Data { get; set; }
     }
 }

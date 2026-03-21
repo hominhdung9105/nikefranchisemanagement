@@ -1,8 +1,9 @@
-using Franchise.Application.Common;
+using Shared.Common;
 using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Services;
 using MediatR;
 using Shared.Common.Dtos;
+using Shared.Common.Exceptions;
 
 namespace Franchise.Application.Features.Franchisee.Queries.GetFranchiseePurchaseOrders;
 
@@ -85,13 +86,13 @@ public class GetFranchiseePurchaseOrderByIdQueryHandler : IRequestHandler<GetFra
     {
         var po = await _integrationService.GetPurchaseOrderByIdAsync(request.Id);
         if (po == null)
-            return ApiResponse<FranchiseePurchaseOrderResponse>.Fail("Purchase order not found");
+            return ApiResponse<FranchiseePurchaseOrderResponse>.Fail(ResponseError.PurchaseOrderNotFound);
 
         var stores = await _integrationService.GetStoresByFranchiseeAsync(request.FranchiseeId);
         var storeIds = stores.Select(s => s.Id).ToList();
 
         if (!storeIds.Contains(po.StoreId))
-            return ApiResponse<FranchiseePurchaseOrderResponse>.Fail("Purchase order not found or does not belong to current franchisee");
+            return ApiResponse<FranchiseePurchaseOrderResponse>.Fail(ResponseError.StoreNotBelongToFranchisee);
 
         var response = new FranchiseePurchaseOrderResponse
         {

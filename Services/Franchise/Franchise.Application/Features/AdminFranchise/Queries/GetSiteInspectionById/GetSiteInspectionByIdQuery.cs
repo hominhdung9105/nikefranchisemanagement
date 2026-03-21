@@ -1,8 +1,9 @@
-using Franchise.Application.Common;
+using Shared.Common;
 using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Repositories;
 using MediatR;
 using Shared.Common.Dtos;
+using Shared.Common.Exceptions;
 using System.Text.Json;
 
 namespace Franchise.Application.Features.AdminFranchise.Queries.GetSiteInspectionById;
@@ -30,7 +31,7 @@ public class GetSiteInspectionByIdQueryHandler : IRequestHandler<GetSiteInspecti
     {
         var inspection = await _siteInspectionRepo.GetByIdAsync(request.Id);
         if (inspection == null)
-            return ApiResponse<SiteInspectionDetailResponse>.Fail("Site inspection not found");
+            return ApiResponse<SiteInspectionDetailResponse>.Fail(ResponseError.SiteInspectionNotFound);
 
         List<string> images;
         try

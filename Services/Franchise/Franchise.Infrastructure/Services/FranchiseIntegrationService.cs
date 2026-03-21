@@ -379,6 +379,12 @@ namespace Franchise.Infrastructure.Services
                 return false;
             }
         }
+        //TODO: Check later if we need to implement this method to call IAM service to provision franchisee account when contract is signed. For now, we will just log the event.
+        public Task ProvisionFranchiseeAccountAsync(Guid franchiseeId, Guid contractId)
+        {
+            _logger.LogInformation("Franchisee account provisioning trigger received. FranchiseeId: {FranchiseeId}, ContractId: {ContractId}", franchiseeId, contractId);
+            return Task.CompletedTask;
+        }
 
         // ═══════════════════════════════════════════════════════════════
         // Helper Methods

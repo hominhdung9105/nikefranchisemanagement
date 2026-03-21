@@ -1,9 +1,9 @@
-using Franchise.Application.Common;
+using Shared.Common;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Interface.Services;
 using Franchise.Domain.Enums;
 using MediatR;
-using Shared.Common.Dtos;
+using Shared.Common.Exceptions;
 
 namespace Franchise.Application.Features.Consultant.Commands.AssignApplication;
 
@@ -15,7 +15,7 @@ public class AssignApplicationCommand : IRequest<ApiResponse<string>>
     public AssignApplicationCommand(Guid applicationId, Guid consultantId)
     {
         ApplicationId = applicationId;
-        ConsultantId = consultantId;
+        ConsultantId  = consultantId;
     }
 }
 
@@ -29,34 +29,31 @@ public class AssignApplicationCommandHandler : IRequestHandler<AssignApplication
         IEmailService emailService)
     {
         _applicationRepo = applicationRepo;
-        _emailService = emailService;
+        _emailService    = emailService;
     }
 
     public async Task<ApiResponse<string>> Handle(AssignApplicationCommand request, CancellationToken cancellationToken)
     {
         var application = await _applicationRepo.GetApplicationByIdAsync(request.ApplicationId);
         if (application == null)
-            return ApiResponse<string>.Fail("Application not found");
+            throw new ApiException(ResponseError.ApplicationNotFound);
 
         if (application.Status != ApplicationStatus.ApprovedApplication)
-            return ApiResponse<string>.Fail("Application is not in ApprovedApplication status. Cannot assign.");
+            throw new ApiException(ResponseError.ApplicationNotApprovedForAssignment);
 
         if (application.AssignedConsultantId.HasValue)
-            return ApiResponse<string>.Fail("Application already has a consultant assigned.");
+            throw new ApiException(ResponseError.ConsultantAlreadyAssigned);
 
-        var assignedAt = DateTime.UtcNow;
-        var success = await _applicationRepo.TryAssignConsultantAsync(request.ApplicationId, request.ConsultantId, assignedAt);
+        var success = await _applicationRepo.TryAssignConsultantAsync(request.ApplicationId, request.ConsultantId, DateTime.UtcNow);
         if (!success)
-            return ApiResponse<string>.Fail("Fail assign to consultant");
+            throw new ApiException(ResponseError.AssignConsultantFailed);
 
-        var subject = "[Franchise] Hồ sơ của bạn đang được tư vấn";
         var body =
             $"<p>Chào {application.FullName},</p>" +
-            $"<p>Hồ sơ franchise với mã <strong>{application.Code}</strong> " +
-            $"đã được một Consultant tiếp nhận và đang được xử lý.</p>" +
-            "<p>Chúng tôi sẽ sớm liên hệ với bạn để trao đổi chi tiết.</p>";
+            $"<p>Hồ sơ <strong>{application.Code}</strong> đã được một Consultant tiếp nhận.</p>" +
+            "<p>Chúng tôi sẽ sớm liên hệ với bạn.</p>";
 
-        await _emailService.SendAsync(application.Email, subject, body);
+        await _emailService.SendAsync(application.Email, "[Franchise] Hồ sơ đang được tư vấn", body);
 
         return ApiResponse<string>.Success("Application assigned successfully");
     }

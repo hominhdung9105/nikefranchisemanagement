@@ -1,0 +1,271 @@
+namespace Shared.Common.Exceptions;
+
+/// <summary>
+/// Tập hợp TẤT CẢ mã lỗi của hệ thống.
+/// Mỗi value có [ResponseErrorAttr(message, httpStatus, errorCode)].
+/// Dùng: throw new ApiException(ResponseError.ContractNotFound);
+/// </summary>
+public enum ResponseError
+{
+    // ══════════════════════════════════════════════════════════════════════════
+    // 1xxx — Auth / Token
+    // ══════════════════════════════════════════════════════════════════════════
+
+    [ResponseErrorAttr("Authentication required.", 401, 1010)]
+    Unauthorized,
+
+    [ResponseErrorAttr("Invalid credentials.", 401, 1011)]
+    InvalidCredentials,
+
+    [ResponseErrorAttr("Token has expired.", 401, 1012)]
+    TokenExpired,
+
+    [ResponseErrorAttr("You do not have permission to perform this action.", 403, 1030)]
+    Forbidden,
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 2xxx — Validation (400)
+    // ══════════════════════════════════════════════════════════════════════════
+
+    [ResponseErrorAttr("Invalid JSON payload.", 400, 2000)]
+    InvalidJsonFormat,
+
+    [ResponseErrorAttr("Reject reason is required.", 400, 2001)]
+    RejectReasonRequired,
+
+    [ResponseErrorAttr("Signature data is required.", 400, 2002)]
+    SignatureDataRequired,
+
+    [ResponseErrorAttr("Admin review note is required.", 400, 2003)]
+    AdminReviewNoteRequired,
+
+    [ResponseErrorAttr("Contact method is required.", 400, 2004)]
+    ContactMethodRequired,
+
+    [ResponseErrorAttr("Summary is required.", 400, 2005)]
+    SummaryRequired,
+
+    [ResponseErrorAttr("Appointment date must be in the future.", 400, 2006)]
+    AppointmentDateMustBeFuture,
+
+    [ResponseErrorAttr("PackageId is required.", 400, 2007)]
+    PackageIdRequired,
+
+    [ResponseErrorAttr("ProposedRoyaltyRate must be between 5 and 20.", 400, 2008)]
+    InvalidRoyaltyRate,
+
+    [ResponseErrorAttr("ProposedDurationMonths must be greater than 0.", 400, 2009)]
+    InvalidDurationMonths,
+
+    [ResponseErrorAttr("Role must be either 'Manager' or 'Staff'.", 400, 2010)]
+    InvalidStaffRole,
+
+    [ResponseErrorAttr("Purchase order items cannot be empty.", 400, 2011)]
+    PurchaseOrderItemsEmpty,
+
+    [ResponseErrorAttr("Requested quantity must be greater than 0.", 400, 2012)]
+    InvalidItemQuantity,
+
+    [ResponseErrorAttr("Area must be greater than 0.", 400, 2013)]
+    AreaMustBePositive,
+
+    [ResponseErrorAttr("Inspection images must not be empty.", 400, 2014)]
+    ImagesRequired,
+
+    [ResponseErrorAttr("AddressLine, City, and Region are required.", 400, 2015)]
+    AddressFieldsRequired,
+
+    [ResponseErrorAttr("Signed PDF file is required.", 400, 2016)]
+    SignedPdfRequired,
+
+    [ResponseErrorAttr("Only PDF files are allowed.", 400, 2017)]
+    OnlyPdfAllowed,
+
+    [ResponseErrorAttr("Cannot deactivate yourself.", 400, 2018)]
+    CannotDeactivateYourself,
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 3xxx — 403 Forbidden (Ownership)
+    // ══════════════════════════════════════════════════════════════════════════
+
+    [ResponseErrorAttr("Contract does not belong to this franchisee.", 403, 3001)]
+    ContractNotBelongToFranchisee,
+
+    [ResponseErrorAttr("Application does not belong to the current consultant.", 403, 3002)]
+    ApplicationNotBelongToConsultant,
+
+    [ResponseErrorAttr("Store does not belong to the current franchisee.", 403, 3003)]
+    StoreNotBelongToFranchisee,
+
+    [ResponseErrorAttr("User does not belong to franchisee's staff.", 403, 3004)]
+    UserNotFranchiseeStaff,
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 4xxx — 404 Not Found
+    // ══════════════════════════════════════════════════════════════════════════
+
+    [ResponseErrorAttr("Contract not found.", 404, 4001)]
+    ContractNotFound,
+
+    [ResponseErrorAttr("Franchise application not found.", 404, 4002)]
+    ApplicationNotFound,
+
+    [ResponseErrorAttr("Franchisee not found.", 404, 4003)]
+    FranchiseeNotFound,
+
+    [ResponseErrorAttr("Package selection not found for this application.", 404, 4004)]
+    PackageSelectionNotFound,
+
+    [ResponseErrorAttr("Site inspection not found.", 404, 4005)]
+    SiteInspectionNotFound,
+
+    [ResponseErrorAttr("Package not found.", 404, 4006)]
+    PackageNotFound,
+
+    [ResponseErrorAttr("Contract file URL not found.", 404, 4007)]
+    ContractFileUrlNotFound,
+
+    [ResponseErrorAttr("Purchase order not found.", 404, 4008)]
+    PurchaseOrderNotFound,
+
+    [ResponseErrorAttr("No stores found for franchisee.", 404, 4009)]
+    NoStoresFound,
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 5xxx — 409 Conflict / Wrong Status
+    // ══════════════════════════════════════════════════════════════════════════
+
+    [ResponseErrorAttr("Email already exists.", 409, 5001)]
+    EmailAlreadyExists,
+
+    [ResponseErrorAttr("Contract must be in 'Sent' status to proceed.", 409, 5002)]
+    ContractNotInSentStatus,
+
+    [ResponseErrorAttr("Contract must be in 'FranchiseeSigned' status before admin can sign.", 409, 5003)]
+    ContractNotInFranchiseeSignedStatus,
+
+    [ResponseErrorAttr("Application is not in 'Submitted' status. Cannot approve.", 409, 5004)]
+    ApplicationNotSubmitted,
+
+    [ResponseErrorAttr("Application is not in 'Submitted' status. Cannot reject.", 409, 5005)]
+    ApplicationNotSubmittedForRejection,
+
+    [ResponseErrorAttr("Application is not in 'ApprovedApplication' status. Cannot assign.", 409, 5006)]
+    ApplicationNotApprovedForAssignment,
+
+    [ResponseErrorAttr("Application is not in 'Assigned' status. Cannot create consultation log.", 409, 5007)]
+    ApplicationNotAssigned,
+
+    [ResponseErrorAttr("Application is not in 'AppointmentScheduled' status. Cannot submit site inspection.", 409, 5008)]
+    ApplicationNotAppointmentScheduled,
+
+    [ResponseErrorAttr("Application is not in 'SurveyApproved' status. Cannot select package.", 409, 5009)]
+    ApplicationNotSurveyApproved,
+
+    [ResponseErrorAttr("Site inspection is not in 'Pending' status.", 409, 5010)]
+    SiteInspectionNotPending,
+
+    [ResponseErrorAttr("SiteInspection already exists for this application.", 409, 5011)]
+    SiteInspectionAlreadyExists,
+
+    [ResponseErrorAttr("PackageSelection already exists for this application.", 409, 5012)]
+    PackageSelectionAlreadyExists,
+
+    [ResponseErrorAttr("Application already has a consultant assigned.", 409, 5013)]
+    ConsultantAlreadyAssigned,
+
+    [ResponseErrorAttr("Franchisee is not Active.", 409, 5014)]
+    FranchiseeNotActive,
+
+    [ResponseErrorAttr("Franchisee already has an active contract.", 409, 5015)]
+    FranchiseeActiveContractExists,
+
+    [ResponseErrorAttr("Package is not active.", 409, 5016)]
+    PackageNotActive,
+
+    [ResponseErrorAttr("Hợp đồng đang ở trạng thái FranchiseeSigned. Không thể tải lên lại.", 409, 5017)]
+    ContractAlreadySigned,
+
+    [ResponseErrorAttr("Hợp đồng không ở trạng thái Sent. Không thể tải lên file mới.", 409, 5018)]
+    ContractInvalidStatusForUpload,
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 6xxx — 422 Unprocessable Entity (Business Rule Violations)
+    // ══════════════════════════════════════════════════════════════════════════
+
+    [ResponseErrorAttr("Site area is smaller than the package's minimum required area.", 422, 6001)]
+    AreaBelowPackageMinimum,
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 7xxx — 5xx Server / External Service
+    // ══════════════════════════════════════════════════════════════════════════
+
+    [ResponseErrorAttr("An unexpected error occurred.", 500, 7000)]
+    InternalError,
+
+    [ResponseErrorAttr("Contract update failed. Please try again.", 500, 7001)]
+    ContractUpdateFailed,
+
+    [ResponseErrorAttr("File upload failed. Please try again.", 502, 7002)]
+    UploadFailed,
+
+    [ResponseErrorAttr("Failed to create staff account.", 502, 7003)]
+    StaffCreationFailed,
+
+    [ResponseErrorAttr("Failed to toggle user status.", 502, 7004)]
+    StaffToggleFailed,
+
+    [ResponseErrorAttr("Failed to assign consultant.", 502, 7005)]
+    AssignConsultantFailed,
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 8xxx — IAM: Authentication / Users / Roles
+    // ══════════════════════════════════════════════════════════════════════════
+
+    [ResponseErrorAttr("Invalid username or password.", 401, 8001)]
+    InvalidAccount,
+
+    [ResponseErrorAttr("Invalid or expired refresh token.", 401, 8002)]
+    InvalidRefreshToken,
+
+    [ResponseErrorAttr("Account is locked. Please try again later.", 403, 8003)]
+    AccountLocked,
+
+    [ResponseErrorAttr("Account is inactive.", 403, 8004)]
+    AccountInactive,
+
+    [ResponseErrorAttr("User not found.", 404, 8010)]
+    UserNotFound,
+
+    [ResponseErrorAttr("User already exists.", 409, 8011)]
+    UserAlreadyExists,
+
+    [ResponseErrorAttr("Role not found.", 404, 8020)]
+    RoleNotFound,
+
+    [ResponseErrorAttr("Current password is incorrect.", 400, 8030)]
+    InvalidCurrentPassword,
+
+    [ResponseErrorAttr("New password must be different from current password.", 400, 8031)]
+    NewPasswordSameAsOld,
+
+    [ResponseErrorAttr("Password must be at least 8 characters, contain uppercase and a digit.", 400, 8032)]
+    InvalidPasswordPolicy,
+}
+
+[AttributeUsage(AttributeTargets.Field)]
+public class ResponseErrorAttr(string message, int httpStatus, int code) : Attribute
+{
+    public string Message  { get; } = message;
+    public int HttpStatus  { get; } = httpStatus;
+    public int Code        { get; } = code;
+}
+
+public static class ResponseErrorExtensions
+{
+    public static ResponseErrorAttr GetAttr(this ResponseError error)
+    {
+        var memberInfo = typeof(ResponseError).GetField(error.ToString())!;
+        return (ResponseErrorAttr)Attribute.GetCustomAttribute(memberInfo, typeof(ResponseErrorAttr))!;
+    }
+}

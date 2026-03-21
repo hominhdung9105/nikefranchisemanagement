@@ -1,4 +1,4 @@
-using IAM.Application.Interfaces.Repositories;
+using IAM.Application.Common.Interfaces.Repositories;
 using IAM.Domain.Entities;
 using IAM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;

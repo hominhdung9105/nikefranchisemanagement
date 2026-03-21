@@ -2,15 +2,14 @@ using System.Security.Cryptography;
 using Franchise.Application.IntegrationEventHandlers;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Interface.Services;
-using Franchise.Application.Services;
-using Franchise.Infrastructure.Configuration;
+//using Franchise.Application.Services;
+using Franchise.Infrastructure.Settings;
 using Franchise.Infrastructure.ExternalServices;
 using Franchise.Infrastructure.Persistence;
 using Franchise.Infrastructure.Repositories;
 using Franchise.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using Shared.Common.Extensions;
@@ -105,11 +104,11 @@ public static class HostingExtensions
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 
-        services.AddScoped<IOrderRoyaltyIntegrationService, OrderRoyaltyIntegrationService>();
+        //services.AddScoped<IOrderRoyaltyIntegrationService, OrderRoyaltyIntegrationService>();
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<ICloudinaryService, CloudinaryImageStorageService>();
         services.AddScoped<IImageStorageService, CloudinaryImageStorageService>();
-        services.AddScoped<IFranchisePackageService, FranchisePackageService>();
+        //services.AddScoped<IFranchisePackageService, FranchisePackageService>();
         services.AddScoped<IPdfGeneratorService, PdfGeneratorService>();
         services.AddScoped<OrderCompletedIntegrationEventHandler>();
         services.AddScoped<FranchiseeUserCreatedIntegrationEventHandler>();

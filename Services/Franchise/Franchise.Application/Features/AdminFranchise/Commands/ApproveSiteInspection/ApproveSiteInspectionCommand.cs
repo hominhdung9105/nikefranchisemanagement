@@ -1,10 +1,10 @@
-using Franchise.Application.Common;
+using Shared.Common;
 using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Interface.Services;
 using Franchise.Domain.Enums;
 using MediatR;
-using Shared.Common.Dtos;
+using Shared.Common.Exceptions;
 
 namespace Franchise.Application.Features.AdminFranchise.Commands.ApproveSiteInspection;
 
@@ -17,8 +17,8 @@ public class ApproveSiteInspectionCommand : IRequest<ApiResponse<string>>
     public ApproveSiteInspectionCommand(Guid inspectionId, Guid adminId, ApproveSiteInspectionRequest dto)
     {
         InspectionId = inspectionId;
-        AdminId = adminId;
-        Dto = dto;
+        AdminId      = adminId;
+        Dto          = dto;
     }
 }
 
@@ -34,27 +34,21 @@ public class ApproveSiteInspectionCommandHandler : IRequestHandler<ApproveSiteIn
         IEmailService emailService)
     {
         _siteInspectionRepo = siteInspectionRepo;
-        _applicationRepo = applicationRepo;
-        _emailService = emailService;
+        _applicationRepo    = applicationRepo;
+        _emailService       = emailService;
     }
 
     public async Task<ApiResponse<string>> Handle(ApproveSiteInspectionCommand request, CancellationToken cancellationToken)
     {
         var inspection = await _siteInspectionRepo.GetByIdAsync(request.InspectionId);
         if (inspection == null)
-            return ApiResponse<string>.Fail("Site inspection not found");
+            throw new ApiException(ResponseError.SiteInspectionNotFound);
 
         if (inspection.Status != InspectionStatus.Pending)
-            return ApiResponse<string>.Fail("Site inspection is not in Pending status");
+            throw new ApiException(ResponseError.SiteInspectionNotPending);
 
-        // Update inspection status
         await _siteInspectionRepo.UpdateStatusAsync(request.InspectionId, InspectionStatus.ApprovedByAdmin, request.AdminId, request.Dto.Note);
-
-        // Update application status → SurveyApproved
-        await _applicationRepo.UpdateApplicationStatusAsync(
-            inspection.ApplicationId,
-            ApplicationStatus.SurveyApproved,
-            request.AdminId);
+        await _applicationRepo.UpdateApplicationStatusAsync(inspection.ApplicationId, ApplicationStatus.SurveyApproved, request.AdminId);
 
         var currApp = inspection.Application;
         if (currApp != null && !string.IsNullOrEmpty(currApp.Email))
@@ -62,7 +56,7 @@ public class ApproveSiteInspectionCommandHandler : IRequestHandler<ApproveSiteIn
             await _emailService.SendAsync(
                 currApp.Email,
                 "Kết quả khảo sát mặt bằng đạt chuẩn",
-                $"<p>Chào {currApp.FullName},</p><p>Địa điểm khảo sát của bạn đã được phê duyệt thành công. Vui lòng đăng nhập hệ thống cùng Consultant để chốt Gói Phí Nhượng Quyền mong muốn.</p>");
+                $"<p>Chào {currApp.FullName},</p><p>Địa điểm khảo sát của bạn đã được phê duyệt thành công.</p>");
         }
 
         return ApiResponse<string>.Success("Site inspection approved successfully");

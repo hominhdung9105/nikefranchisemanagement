@@ -1,8 +1,8 @@
-using Franchise.Application.Common;
+using Shared.Common;
 using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Services;
 using MediatR;
-using Shared.Common.Dtos;
+using Shared.Common.Exceptions;
 
 namespace Franchise.Application.Features.Franchisee.Commands.ToggleStaffStatus;
 
@@ -13,7 +13,7 @@ public class ToggleStaffStatusCommand : IRequest<ApiResponse<ToggleStaffStatusRe
 
     public ToggleStaffStatusCommand(Guid userId, Guid franchiseeId)
     {
-        UserId = userId;
+        UserId       = userId;
         FranchiseeId = franchiseeId;
     }
 }
@@ -23,39 +23,35 @@ public class ToggleStaffStatusCommandHandler : IRequestHandler<ToggleStaffStatus
     private readonly IFranchiseIntegrationService _integrationService;
 
     public ToggleStaffStatusCommandHandler(IFranchiseIntegrationService integrationService)
-    {
-        _integrationService = integrationService;
-    }
+        => _integrationService = integrationService;
 
     public async Task<ApiResponse<ToggleStaffStatusResponse>> Handle(ToggleStaffStatusCommand request, CancellationToken cancellationToken)
     {
-        var stores = await _integrationService.GetStoresByFranchiseeAsync(request.FranchiseeId);
+        var stores   = await _integrationService.GetStoresByFranchiseeAsync(request.FranchiseeId);
         var storeIds = stores.Select(s => s.Id).ToList();
 
         if (!storeIds.Any())
-            return ApiResponse<ToggleStaffStatusResponse>.Fail("No stores found for franchisee");
+            throw new ApiException(ResponseError.NoStoresFound);
 
         var staffList = await _integrationService.GetStaffByStoresAsync(storeIds, null);
-        var staff = staffList.FirstOrDefault(s => s.UserId == request.UserId);
+        var staff     = staffList.FirstOrDefault(s => s.UserId == request.UserId);
 
         if (staff == null)
-            return ApiResponse<ToggleStaffStatusResponse>.Fail("User does not belong to franchisee's staff");
+            throw new ApiException(ResponseError.UserNotFranchiseeStaff);
 
         if (request.UserId == request.FranchiseeId)
-            return ApiResponse<ToggleStaffStatusResponse>.Fail("Cannot deactivate yourself");
+            throw new ApiException(ResponseError.CannotDeactivateYourself);
 
         var activate = staff.Status.Equals("Inactive", StringComparison.OrdinalIgnoreCase);
-        var success = await _integrationService.ToggleUserStatusAsync(request.UserId, activate);
+        var success  = await _integrationService.ToggleUserStatusAsync(request.UserId, activate);
 
         if (!success)
-            return ApiResponse<ToggleStaffStatusResponse>.Fail("Failed to toggle user status");
+            throw new ApiException(ResponseError.StaffToggleFailed);
 
-        var response = new ToggleStaffStatusResponse
+        return ApiResponse<ToggleStaffStatusResponse>.Success(new ToggleStaffStatusResponse
         {
-            UserId = request.UserId,
+            UserId    = request.UserId,
             NewStatus = activate ? "Active" : "Inactive"
-        };
-
-        return ApiResponse<ToggleStaffStatusResponse>.Success(response);
+        });
     }
 }

@@ -1,10 +1,10 @@
-using Franchise.Application.Common;
+using Shared.Common;
 using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Domain.Entities;
 using Franchise.Domain.Enums;
 using MediatR;
-using Shared.Common.Dtos;
+using Shared.Common.Exceptions;
 
 namespace Franchise.Application.Features.Consultant.Commands.CreatePackageSelection;
 
@@ -17,8 +17,8 @@ public class CreatePackageSelectionCommand : IRequest<ApiResponse<string>>
     public CreatePackageSelectionCommand(Guid applicationId, Guid consultantId, CreatePackageSelectionRequest dto)
     {
         ApplicationId = applicationId;
-        ConsultantId = consultantId;
-        Dto = dto;
+        ConsultantId  = consultantId;
+        Dto           = dto;
     }
 }
 
@@ -27,56 +27,54 @@ public class CreatePackageSelectionCommandHandler : IRequestHandler<CreatePackag
     private readonly IFranchiseApplicationRepository _applicationRepo;
 
     public CreatePackageSelectionCommandHandler(IFranchiseApplicationRepository applicationRepo)
-    {
-        _applicationRepo = applicationRepo;
-    }
+        => _applicationRepo = applicationRepo;
 
     public async Task<ApiResponse<string>> Handle(CreatePackageSelectionCommand request, CancellationToken cancellationToken)
     {
         if (request.Dto.PackageId == Guid.Empty)
-            return ApiResponse<string>.Fail("PackageId is required");
+            throw new ApiException(ResponseError.PackageIdRequired);
 
         if (request.Dto.ProposedRoyaltyRate < 5 || request.Dto.ProposedRoyaltyRate > 20)
-            return ApiResponse<string>.Fail("ProposedRoyaltyRate must be between 5 and 20");
+            throw new ApiException(ResponseError.InvalidRoyaltyRate);
 
         if (request.Dto.ProposedDurationMonths <= 0)
-            return ApiResponse<string>.Fail("ProposedDurationMonths must be greater than 0");
+            throw new ApiException(ResponseError.InvalidDurationMonths);
 
         var application = await _applicationRepo.GetApplicationByIdAsync(request.ApplicationId);
         if (application == null)
-            return ApiResponse<string>.Fail("Application not found");
+            throw new ApiException(ResponseError.ApplicationNotFound);
 
         if (application.AssignedConsultantId != request.ConsultantId)
-            return ApiResponse<string>.Fail("Application does not belong to the current consultant");
+            throw new ApiException(ResponseError.ApplicationNotBelongToConsultant);
 
         if (application.Status != ApplicationStatus.SurveyApproved)
-            return ApiResponse<string>.Fail("Application is not in SurveyApproved status. Cannot select package.");
+            throw new ApiException(ResponseError.ApplicationNotSurveyApproved);
 
         var package = await _applicationRepo.GetPackageByIdAsync(request.Dto.PackageId);
         if (package == null)
-            return ApiResponse<string>.Fail("Package not found");
+            throw new ApiException(ResponseError.PackageNotFound);
 
         if (!package.IsActive)
-            return ApiResponse<string>.Fail("Package is not active");
+            throw new ApiException(ResponseError.PackageNotActive);
 
         var inspection = await _applicationRepo.GetSiteInspectionByApplicationIdAsync(request.ApplicationId);
         if (inspection == null)
-            return ApiResponse<string>.Fail("SiteInspection not found for this application");
+            throw new ApiException(ResponseError.SiteInspectionNotFound);
 
         if (inspection.Area < package.MinArea)
-            return ApiResponse<string>.Fail($"Diện tích mặt bằng ({inspection.Area}) nhỏ hơn MinArea của gói ({package.MinArea}).");
+            throw new ApiException(ResponseError.AreaBelowPackageMinimum);
 
         var selection = new PackageSelection
         {
-            Id = Guid.NewGuid(),
-            ApplicationId = request.ApplicationId,
-            PackageId = request.Dto.PackageId,
-            ProposedRoyaltyRate = request.Dto.ProposedRoyaltyRate,
+            Id                     = Guid.NewGuid(),
+            ApplicationId          = request.ApplicationId,
+            PackageId              = request.Dto.PackageId,
+            ProposedRoyaltyRate    = request.Dto.ProposedRoyaltyRate,
             ProposedDurationMonths = request.Dto.ProposedDurationMonths,
-            Notes = request.Dto.Notes?.Trim(),
-            SelectedBy = request.ConsultantId,
-            SelectedAt = DateTime.UtcNow,
-            CreatedAt = DateTime.UtcNow
+            Notes                  = request.Dto.Notes?.Trim(),
+            SelectedBy             = request.ConsultantId,
+            SelectedAt             = DateTime.UtcNow,
+            CreatedAt              = DateTime.UtcNow
         };
 
         try
@@ -85,7 +83,7 @@ public class CreatePackageSelectionCommandHandler : IRequestHandler<CreatePackag
         }
         catch
         {
-            return ApiResponse<string>.Fail("PackageSelection already exists for this application");
+            throw new ApiException(ResponseError.PackageSelectionAlreadyExists);
         }
 
         await _applicationRepo.UpdateApplicationStatusAsync(request.ApplicationId, ApplicationStatus.PackageSelected);

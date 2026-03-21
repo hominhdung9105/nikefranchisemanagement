@@ -1,9 +1,10 @@
-using Franchise.Application.Common;
+using Shared.Common;
 using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Domain.Entities;
 using MediatR;
 using Shared.Common.Dtos;
+using Shared.Common.Exceptions;
 
 namespace Franchise.Application.Features.Franchisee.Queries.GetFranchiseeContracts;
 
@@ -24,9 +25,7 @@ public class GetFranchiseeContractsQueryHandler : IRequestHandler<GetFranchiseeC
     private readonly IFranchiseContractRepository _contractRepo;
 
     public GetFranchiseeContractsQueryHandler(IFranchiseContractRepository contractRepo)
-    {
-        _contractRepo = contractRepo;
-    }
+        => _contractRepo = contractRepo;
 
     public async Task<ApiResponse<PagedResult<FranchiseeContractResponse>>> Handle(GetFranchiseeContractsQuery request, CancellationToken cancellationToken)
     {
@@ -35,9 +34,7 @@ public class GetFranchiseeContractsQueryHandler : IRequestHandler<GetFranchiseeC
         IEnumerable<FranchiseContract> query = contracts;
 
         if (!string.IsNullOrWhiteSpace(request.Filter.Status))
-        {
             query = query.Where(c => c.Status.ToString().Equals(request.Filter.Status, StringComparison.OrdinalIgnoreCase));
-        }
 
         if (!string.IsNullOrWhiteSpace(request.Filter.Search))
         {
@@ -47,13 +44,13 @@ public class GetFranchiseeContractsQueryHandler : IRequestHandler<GetFranchiseeC
 
         var projected = query.Select(contract => new FranchiseeContractResponse
         {
-            Id = contract.Id,
-            Code = contract.Code,
+            Id          = contract.Id,
+            Code        = contract.Code,
             PackageName = contract.PackageSelection?.Package?.Name ?? string.Empty,
             RoyaltyRate = contract.RoyaltyRate,
-            StartDate = contract.StartDate,
-            EndDate = contract.EndDate,
-            Status = contract.Status.ToString()
+            StartDate   = contract.StartDate,
+            EndDate     = contract.EndDate,
+            Status      = contract.Status.ToString()
         });
 
         var paged = ApplyPagination(projected, request.Filter.Page, request.Filter.PageSize);
@@ -62,36 +59,22 @@ public class GetFranchiseeContractsQueryHandler : IRequestHandler<GetFranchiseeC
 
     private static PagedResult<T> ApplyPagination<T>(IEnumerable<T> source, int page, int pageSize)
     {
-        var normalizedPage = page <= 0 ? 1 : page;
-        var normalizedPageSize = pageSize <= 0 ? 20 : pageSize;
-
-        var totalCount = source.Count();
-        var items = source
-            .Skip((normalizedPage - 1) * normalizedPageSize)
-            .Take(normalizedPageSize)
-            .ToList();
-
-        return new PagedResult<T>
-        {
-            Items = items,
-            TotalCount = totalCount,
-            Page = normalizedPage,
-            PageSize = normalizedPageSize
-        };
+        var p  = page     <= 0 ? 1  : page;
+        var ps = pageSize <= 0 ? 20 : pageSize;
+        var total = source.Count();
+        var items = source.Skip((p - 1) * ps).Take(ps).ToList();
+        return new PagedResult<T> { Items = items, TotalCount = total, Page = p, PageSize = ps };
     }
 }
 
-// GetContractByIdQuery
+// ── GetContractByIdQuery ──────────────────────────────────────────────────────
+
 public class GetFranchiseeContractByIdQuery : IRequest<ApiResponse<FranchiseeContractResponse>>
 {
     public Guid Id { get; set; }
     public Guid FranchiseeId { get; set; }
 
-    public GetFranchiseeContractByIdQuery(Guid id, Guid franchiseeId)
-    {
-        Id = id;
-        FranchiseeId = franchiseeId;
-    }
+    public GetFranchiseeContractByIdQuery(Guid id, Guid franchiseeId) { Id = id; FranchiseeId = franchiseeId; }
 }
 
 public class GetFranchiseeContractByIdQueryHandler : IRequestHandler<GetFranchiseeContractByIdQuery, ApiResponse<FranchiseeContractResponse>>
@@ -99,40 +82,35 @@ public class GetFranchiseeContractByIdQueryHandler : IRequestHandler<GetFranchis
     private readonly IFranchiseContractRepository _contractRepo;
 
     public GetFranchiseeContractByIdQueryHandler(IFranchiseContractRepository contractRepo)
-    {
-        _contractRepo = contractRepo;
-    }
+        => _contractRepo = contractRepo;
 
     public async Task<ApiResponse<FranchiseeContractResponse>> Handle(GetFranchiseeContractByIdQuery request, CancellationToken cancellationToken)
     {
         var contract = await _contractRepo.GetContractByIdAsync(request.Id);
         if (contract == null)
-            return ApiResponse<FranchiseeContractResponse>.Fail("Contract not found");
+            throw new ApiException(ResponseError.ContractNotFound);
 
         var response = new FranchiseeContractResponse
         {
-            Id = contract.Id,
-            Code = contract.Code,
+            Id          = contract.Id,
+            Code        = contract.Code,
             PackageName = contract.PackageSelection?.Package?.Name ?? string.Empty,
             RoyaltyRate = contract.RoyaltyRate,
-            StartDate = contract.StartDate,
-            EndDate = contract.EndDate,
-            Status = contract.Status.ToString()
+            StartDate   = contract.StartDate,
+            EndDate     = contract.EndDate,
+            Status      = contract.Status.ToString()
         };
 
         return ApiResponse<FranchiseeContractResponse>.Success(response);
     }
 }
 
-// GetContractFileUrlQuery
+// ── GetContractFileUrlQuery ───────────────────────────────────────────────────
+
 public class GetFranchiseeContractFileUrlByIdQuery : IRequest<ApiResponse<string>>
 {
     public Guid Id { get; set; }
-
-    public GetFranchiseeContractFileUrlByIdQuery(Guid id)
-    {
-        Id = id;
-    }
+    public GetFranchiseeContractFileUrlByIdQuery(Guid id) => Id = id;
 }
 
 public class GetFranchiseeContractFileUrlByIdQueryHandler : IRequestHandler<GetFranchiseeContractFileUrlByIdQuery, ApiResponse<string>>
@@ -140,18 +118,16 @@ public class GetFranchiseeContractFileUrlByIdQueryHandler : IRequestHandler<GetF
     private readonly IFranchiseContractRepository _contractRepo;
 
     public GetFranchiseeContractFileUrlByIdQueryHandler(IFranchiseContractRepository contractRepo)
-    {
-        _contractRepo = contractRepo;
-    }
+        => _contractRepo = contractRepo;
 
     public async Task<ApiResponse<string>> Handle(GetFranchiseeContractFileUrlByIdQuery request, CancellationToken cancellationToken)
     {
         var contract = await _contractRepo.GetContractByIdAsync(request.Id);
         if (contract == null)
-            return ApiResponse<string>.Fail("Contract not found");
+            throw new ApiException(ResponseError.ContractNotFound);
 
         if (string.IsNullOrWhiteSpace(contract.ContractFileUrl))
-            return ApiResponse<string>.Fail("Contract file url not found");
+            throw new ApiException(ResponseError.ContractFileUrlNotFound);
 
         return ApiResponse<string>.Success(contract.ContractFileUrl);
     }

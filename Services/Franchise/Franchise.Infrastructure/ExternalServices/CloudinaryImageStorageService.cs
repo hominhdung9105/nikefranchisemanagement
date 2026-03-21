@@ -1,7 +1,7 @@
 using CloudinaryDotNet;
 using CloudinaryDotNet.Actions;
 using Franchise.Application.Interface.Services;
-using Franchise.Infrastructure.Configuration;
+using Franchise.Infrastructure.Settings;
 using Microsoft.Extensions.Options;
 
 namespace Franchise.Infrastructure.ExternalServices;

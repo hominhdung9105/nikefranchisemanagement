@@ -1,4 +1,4 @@
-using IAM.Application.Interfaces.Repositories;
+using IAM.Application.Common.Interfaces.Repositories;
 using Microsoft.Extensions.Logging;
 using Shared.EventBus.Abstractions;
 using Shared.IntegrationEvents.Events.Inventory;

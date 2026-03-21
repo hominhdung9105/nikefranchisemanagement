@@ -29,6 +29,7 @@ namespace Franchise.Application.Interface.Services
         Task<List<StaffInfoDto>> GetStaffByStoresAsync(List<Guid> storeIds, string? role);
         Task<bool> ToggleUserStatusAsync(Guid userId, bool activate);
         Task<bool> CreateUserAccountAsync(CreateStaffAccountDto request);
+        Task ProvisionFranchiseeAccountAsync(Guid franchiseeId, Guid contractId);//TODO: Check later
     }
 
     // DTOs for integration

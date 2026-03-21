@@ -1,9 +1,8 @@
-using Franchise.Application.Common;
-using Franchise.Application.Features.Common.Dtos;
+using Shared.Common;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Domain.Enums;
 using MediatR;
-using Shared.Common.Dtos;
+using Shared.Common.Exceptions;
 
 namespace Franchise.Application.Features.Franchisee.Commands.FranchiseeRejectContract;
 
@@ -15,9 +14,9 @@ public class FranchiseeRejectContractCommand : IRequest<ApiResponse<string>>
 
     public FranchiseeRejectContractCommand(Guid contractId, Guid franchiseeId, RejectContractRequest dto)
     {
-        ContractId = contractId;
+        ContractId   = contractId;
         FranchiseeId = franchiseeId;
-        Dto = dto;
+        Dto          = dto;
     }
 }
 
@@ -26,21 +25,19 @@ public class FranchiseeRejectContractCommandHandler : IRequestHandler<Franchisee
     private readonly IFranchiseContractRepository _contractRepo;
 
     public FranchiseeRejectContractCommandHandler(IFranchiseContractRepository contractRepo)
-    {
-        _contractRepo = contractRepo;
-    }
+        => _contractRepo = contractRepo;
 
     public async Task<ApiResponse<string>> Handle(FranchiseeRejectContractCommand request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Dto.RejectReason))
-            return ApiResponse<string>.Fail("Reject reason is required");
+            throw new ApiException(ResponseError.RejectReasonRequired);
 
         var contract = await _contractRepo.GetContractByIdAsync(request.ContractId);
         if (contract == null)
-            return ApiResponse<string>.Fail("Contract not found");
+            throw new ApiException(ResponseError.ContractNotFound);
 
         if (contract.Status != ContractStatus.Sent)
-            return ApiResponse<string>.Fail("Contract status is not Sent. Cannot reject.");
+            throw new ApiException(ResponseError.ContractNotInSentStatus);
 
         await _contractRepo.UpdateContractStatusAsync(request.ContractId, ContractStatus.Rejected, request.Dto.RejectReason);
 

@@ -1,0 +1,169 @@
+using System.Security.Cryptography;
+using IAM.Application.Common.Interfaces.Repositories;
+using IAM.Application.Common.Interfaces.Security;
+using IAM.Application.Features.Auth.Commands.Login;
+using IAM.Application.IntegrationEventHandlers;
+using IAM.Infrastructure.Settings;
+using IAM.Infrastructure.Persistence;
+using IAM.Infrastructure.Repositories;
+using IAM.Infrastructure.Security;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Scalar.AspNetCore;
+using Shared.Common.Extensions;
+using Shared.EventBus.Abstractions;
+using Shared.EventBus.Extensions;
+using Shared.IntegrationEvents.Events.Franchise;
+using Shared.IntegrationEvents.Events.Inventory;
+
+namespace IAM.API.Extensions;
+
+public static class HostingExtensions
+{
+    public static WebApplicationBuilder AddIAMHosting(this WebApplicationBuilder builder)
+    {
+        builder.Services.AddCors(options =>
+            options.AddPolicy("AllowAll", policy =>
+                policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()));
+
+        builder.Services.AddControllers();
+        builder.Services.AddOpenApi();
+
+        builder.Services.AddDbContext<IAMDbContext>(options =>
+            options.UseSqlServer(builder.Configuration.GetConnectionString("IAMDatabase")));
+
+        ConfigureOptions(builder.Services, builder.Configuration);
+        ConfigureSecurity(builder.Services, builder.Configuration);
+        ConfigureDependencies(builder.Services, builder.Configuration);
+        ConfigureEventBus(builder.Services, builder.Configuration);
+
+        return builder;
+    }
+
+    public static async Task<WebApplication> ConfigureIAMPipelineAsync(this WebApplication app)
+    {
+        await ApplyMigrationsAndSeedAsync(app);
+
+        if (app.Environment.IsDevelopment())
+        {
+            app.MapOpenApi();
+            app.MapScalarApiReference();
+        }
+
+        if (!app.Environment.IsDevelopment())
+            app.UseHttpsRedirection();
+
+        app.UseCors("AllowAll");
+        app.UseGlobalResponseMiddleware();
+
+        app.UseAuthentication();
+        app.UseAuthorization();
+
+        app.MapControllers();
+        app.UseIAMEventSubscriptions();
+
+        return app;
+    }
+
+    public static WebApplication UseIAMEventSubscriptions(this WebApplication app)
+    {
+        using var scope  = app.Services.CreateScope();
+        var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>()
+                          .CreateLogger("IAMEventSubscriptions");
+        try
+        {
+            var eventBus = scope.ServiceProvider.GetRequiredService<IEventBus>();
+            eventBus.Subscribe<FranchiseContractSignedIntegrationEvent, FranchiseContractSignedIntegrationEventHandler>();
+            eventBus.Subscribe<StoreCreatedIntegrationEvent, StoreCreatedIntegrationEventHandler>();
+            logger.LogInformation("IAM integration event subscriptions configured.");
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to configure IAM integration event subscriptions at startup.");
+        }
+
+        return app;
+    }
+
+    // ── Private helpers ───────────────────────────────────────────────────────
+
+    private static void ConfigureOptions(IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<JwtOptions>(configuration.GetSection("JwtConfig"));
+        services.Configure<IAM.Infrastructure.Settings.EmailSettings>(configuration.GetSection("EmailSettings"));
+    }
+
+    private static void ConfigureSecurity(IServiceCollection services, IConfiguration configuration)
+    {
+        var jwtSection    = configuration.GetSection("JwtConfig");
+        var publicKeyPath = jwtSection["PublicKeyPath"];
+
+        if (string.IsNullOrEmpty(publicKeyPath))
+            throw new Exception("JwtConfig:PublicKeyPath is not configured.");
+
+        if (!File.Exists(publicKeyPath))
+            throw new Exception($"Public key not found at: {publicKeyPath}");
+
+        var rsa = RSA.Create();
+        rsa.ImportFromPem(File.ReadAllText(publicKeyPath));
+
+        services.AddAuthentication(options =>
+        {
+            options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+            options.DefaultChallengeScheme    = JwtBearerDefaults.AuthenticationScheme;
+        })
+        .AddJwtBearer(options =>
+        {
+            options.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateIssuer           = true,
+                ValidateAudience         = true,
+                ValidateLifetime         = true,
+                ValidateIssuerSigningKey = true,
+                ValidIssuer              = jwtSection["Issuer"],
+                ValidAudience            = jwtSection["Audience"],
+                IssuerSigningKey         = new RsaSecurityKey(rsa)
+            };
+        });
+
+        services.AddAuthorization();
+    }
+
+    private static void ConfigureDependencies(IServiceCollection services, IConfiguration configuration)
+    {
+        // Infrastructure
+        services.AddScoped<ITokenService, JwtTokenService>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        // Integration event handlers
+        services.AddScoped<FranchiseContractSignedIntegrationEventHandler>();
+        services.AddScoped<StoreCreatedIntegrationEventHandler>();
+
+        // Seeder
+        services.AddScoped<DataSeeder>();
+
+        // MediatR — scan IAM.Application assembly
+        services.AddMediatR(cfg =>
+            cfg.RegisterServicesFromAssembly(typeof(LoginCommand).Assembly));
+    }
+
+    private static void ConfigureEventBus(IServiceCollection services, IConfiguration configuration)
+    {
+        var rabbitMqHost = configuration.GetValue<string>("RabbitMQ:Host") ?? "rabbitmq";
+        services.AddEventBus(rabbitMqHost);
+    }
+
+    private static async Task ApplyMigrationsAndSeedAsync(WebApplication app)
+    {
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IAMDbContext>();
+        await db.Database.MigrateAsync();
+
+        if (app.Environment.IsDevelopment())
+        {
+            var seeder = scope.ServiceProvider.GetRequiredService<DataSeeder>();
+            await seeder.SeedAsync();
+        }
+    }
+}

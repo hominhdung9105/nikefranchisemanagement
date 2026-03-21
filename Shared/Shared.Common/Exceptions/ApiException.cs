@@ -2,13 +2,10 @@ namespace Shared.Common.Exceptions;
 
 public class ApiException : Exception
 {
-    public int HttpStatus { get; }
-    public int CustomCode { get; }
+    public ResponseError Error { get; }
 
-    public ApiException(string message, int httpStatus = 400, int customCode = 0)
-        : base(message)
+    public ApiException(ResponseError error) : base(error.GetAttr().Message)
     {
-        HttpStatus = httpStatus;
-        CustomCode = customCode;
+        Error = error;
     }
 }
