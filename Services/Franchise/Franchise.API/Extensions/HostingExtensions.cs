@@ -66,6 +66,9 @@ public static class HostingExtensions
         app.UseCors("AllowAll");
         app.UseGlobalResponseMiddleware();
 
+        app.UseAuthentication();
+        app.UseAuthorization();
+
         app.MapControllers();
         app.UseFranchiseEventSubscriptions();
 
