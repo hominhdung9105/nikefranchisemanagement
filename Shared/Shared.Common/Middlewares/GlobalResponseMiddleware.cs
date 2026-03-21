@@ -55,7 +55,7 @@ public class GlobalResponseMiddleware
             Succeeded = false,
             Code      = code,
             Message   = message,
-            Data      = new { HttpStatus = httpStatus, ErrorCode = code }
+            // Data      = new { HttpStatus = httpStatus, ErrorCode = code }
         };
 
         await context.Response.WriteAsJsonAsync(payload);
