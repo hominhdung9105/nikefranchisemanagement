@@ -45,8 +45,7 @@ namespace IAM.Infrastructure.Security
                 // Sử dụng tên chuỗi trực tiếp để JWT payload đúng chuẩn tên bạn muốn
                 new Claim("userId", user.Id.ToString()),
                 new Claim("email", user.Email ?? string.Empty),
-                new Claim("username", user.Username ?? string.Empty),
-                new Claim(ClaimTypes.Role, user.Role.Name)
+                new Claim("username", user.Username ?? string.Empty)
             };
 
             // 2. Xử lý logic trích xuất storeId duy nhất và an toàn
@@ -69,7 +68,13 @@ namespace IAM.Infrastructure.Security
                 claims.Add(new Claim("storeId", storeId));
             }
 
-            // 4. Khởi tạo và ký Token
+            // 4. Thêm roles vào claims
+            foreach (var userRole in user.UserRoles)
+            {
+                claims.Add(new Claim(ClaimTypes.Role, userRole.Role.Name));
+            }
+
+            // 5. Khởi tạo và ký Token
             var token = new JwtSecurityToken(
                 issuer: _options.Issuer,
                 audience: _options.Audience,
