@@ -152,8 +152,6 @@ namespace Franchise.Infrastructure.Services
         {
             try
             {
-                var response = await _httpClient.GetAsync($"/api/admin/stores/franchisee/{Guid.Empty}"); // Need specific endpoint
-                // For now, we get store by ID and check status
                 var storeResponse = await _httpClient.GetAsync($"/api/admin/stores/{storeId}");
                 if (storeResponse.IsSuccessStatusCode)
                 {

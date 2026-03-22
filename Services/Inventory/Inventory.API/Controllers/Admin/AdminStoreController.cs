@@ -57,7 +57,8 @@ public class AdminStoreController : ControllerBase
     public async Task<IActionResult> ValidateStoreOwnership(Guid storeId, [FromQuery] Guid franchiseeId)
         => Ok(await _mediator.Send(new ValidateStoreOwnershipQuery(storeId, franchiseeId)));
 
-    /// <summary>Lấy chi tiết store theo ID</summary>
+    /// <summary>Lấy chi tiết store theo ID — internal call từ Franchise service</summary>
+    [AllowAnonymous]
     [HttpGet("{storeId:guid}")]
     public async Task<IActionResult> GetStoreById(Guid storeId)
         => Ok(await _mediator.Send(new GetStoreByIdQuery(storeId)));
