@@ -6,6 +6,8 @@ using IAM.Application.IntegrationEventHandlers;
 using IAM.Infrastructure.Settings;
 using IAM.Infrastructure.Persistence;
 using IAM.Infrastructure.Repositories;
+using IAM.Application.Common.Interfaces.Services;
+using IAM.Infrastructure.Services;
 using IAM.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -135,6 +137,7 @@ public static class HostingExtensions
     private static void ConfigureDependencies(IServiceCollection services, IConfiguration configuration)
     {
         // Infrastructure
+        services.AddScoped<IIamEmailService, IamEmailService>();
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 

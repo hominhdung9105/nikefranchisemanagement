@@ -10,11 +10,13 @@ namespace Franchise.Application.Features.Franchisee.Commands.CreateStaff;
 public class CreateStaffCommand : IRequest<ApiResponse<string>>
 {
     public Guid FranchiseeId { get; set; }
+    public Guid StoreId      { get; set; }   // lấy từ JWT claim
     public CreateStaffRequest Dto { get; set; }
 
-    public CreateStaffCommand(Guid franchiseeId, CreateStaffRequest dto)
+    public CreateStaffCommand(Guid franchiseeId, Guid storeId, CreateStaffRequest dto)
     {
         FranchiseeId = franchiseeId;
+        StoreId      = storeId;
         Dto          = dto;
     }
 }
@@ -31,12 +33,13 @@ public class CreateStaffCommandHandler : IRequestHandler<CreateStaffCommand, Api
         if (request.Dto.Role != "Manager" && request.Dto.Role != "Staff")
             throw new ApiException(ResponseError.InvalidStaffRole);
 
-        // Publish event → IAM service sẽ tự tạo user account bất đồng bộ
-        // Không gọi HTTP nữa → không bị block, không depend vào Inventory validation
+        if (request.StoreId == Guid.Empty)
+            throw new ApiException(ResponseError.StoreNotBelongToFranchisee);
+
         await _eventBus.PublishAsync(new StaffAccountCreationRequestedIntegrationEvent
         {
             FranchiseeId = request.FranchiseeId,
-            StoreId      = request.Dto.StoreId,
+            StoreId      = request.StoreId,
             FullName     = request.Dto.FullName,
             Email        = request.Dto.Email,
             Role         = request.Dto.Role

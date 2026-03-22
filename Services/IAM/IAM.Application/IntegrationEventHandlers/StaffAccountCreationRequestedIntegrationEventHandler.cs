@@ -1,3 +1,4 @@
+using IAM.Application.Common.Interfaces.Services;
 using IAM.Application.Features.Common.Dtos.UserDtos;
 using IAM.Application.Features.User.Commands.CreateStaff;
 using MediatR;
@@ -9,20 +10,23 @@ namespace IAM.Application.IntegrationEventHandlers;
 
 /// <summary>
 /// Nhận event từ Franchise service khi franchisee yêu cầu tạo staff/manager account.
-/// Tạo User + StaffProfile (position = Staff/Manager) trong IAM DB.
+/// Tạo User + StaffProfile trong IAM DB rồi gửi email chào mừng.
 /// </summary>
 public class StaffAccountCreationRequestedIntegrationEventHandler
     : IIntegrationEventHandler<StaffAccountCreationRequestedIntegrationEvent>
 {
     private readonly IMediator _mediator;
+    private readonly IIamEmailService _emailService;
     private readonly ILogger<StaffAccountCreationRequestedIntegrationEventHandler> _logger;
 
     public StaffAccountCreationRequestedIntegrationEventHandler(
         IMediator mediator,
+        IIamEmailService emailService,
         ILogger<StaffAccountCreationRequestedIntegrationEventHandler> logger)
     {
-        _mediator = mediator;
-        _logger   = logger;
+        _mediator     = mediator;
+        _emailService = emailService;
+        _logger       = logger;
     }
 
     public async Task Handle(StaffAccountCreationRequestedIntegrationEvent @event)
@@ -36,7 +40,7 @@ public class StaffAccountCreationRequestedIntegrationEventHandler
             var username = @event.Email.Split('@')[0];
             var password = GenerateTemporaryPassword();
 
-            // IAM CreateStaffCommand tạo User + StaffProfile cùng 1 lần (atomic)
+            // Tạo User + StaffProfile trong IAM DB (atomic)
             var dto = new CreateStaffRequestDto
             {
                 Username     = username,
@@ -44,8 +48,7 @@ public class StaffAccountCreationRequestedIntegrationEventHandler
                 Password     = password,
                 StoreId      = @event.StoreId,
                 FranchiseeId = @event.FranchiseeId,
-                // Position map từ Role: "Manager" → Manager, "Staff" → Staff
-                Position     = @event.Role,
+                Position     = @event.Role,   // "Manager" | "Staff"
                 Role         = @event.Role
             };
 
@@ -54,8 +57,15 @@ public class StaffAccountCreationRequestedIntegrationEventHandler
             if (response?.Succeeded == true)
             {
                 _logger.LogInformation(
-                    "Staff account + StaffProfile created. UserId={UserId}, Email={Email}, Role={Role}, StoreId={StoreId}",
-                    response.Data?.Id, @event.Email, @event.Role, @event.StoreId);
+                    "Staff account + StaffProfile created. UserId={UserId}, Email={Email}, Role={Role}",
+                    response.Data?.Id, @event.Email, @event.Role);
+
+                // Gửi email chào mừng với mật khẩu tạm thời
+                await _emailService.SendWelcomeEmailAsync(
+                    toEmail:           @event.Email,
+                    fullName:          @event.FullName,
+                    username:          username,
+                    temporaryPassword: password);
             }
             else
             {
