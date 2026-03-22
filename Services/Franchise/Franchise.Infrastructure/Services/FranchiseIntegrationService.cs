@@ -16,17 +16,23 @@ namespace Franchise.Infrastructure.Services
         private readonly ILogger<FranchiseIntegrationService> _logger;
         private readonly IEventBus _eventBus;
         private readonly IFranchiseeRepository _franchiseeRepo;
+        private readonly IFranchiseContractRepository _contractRepo;
+        private readonly ISiteInspectionRepository _siteInspectionRepo;
 
         public FranchiseIntegrationService(
             HttpClient httpClient,
             ILogger<FranchiseIntegrationService> logger,
             IEventBus eventBus,
-            IFranchiseeRepository franchiseeRepo)
+            IFranchiseeRepository franchiseeRepo,
+            IFranchiseContractRepository contractRepo,
+            ISiteInspectionRepository siteInspectionRepo)
         {
-            _httpClient     = httpClient;
-            _logger         = logger;
-            _eventBus       = eventBus;
-            _franchiseeRepo = franchiseeRepo;
+            _httpClient         = httpClient;
+            _logger             = logger;
+            _eventBus           = eventBus;
+            _franchiseeRepo     = franchiseeRepo;
+            _contractRepo       = contractRepo;
+            _siteInspectionRepo = siteInspectionRepo;
         }
 
         // ═══════════════════════════════════════════════════════════════
@@ -403,6 +409,24 @@ namespace Franchise.Infrastructure.Services
                     return;
                 }
 
+                var contract = await _contractRepo.GetContractByIdAsync(contractId);
+                if (contract == null)
+                {
+                    _logger.LogError(
+                        "ProvisionFranchiseeAccount: Contract {ContractId} not found — cannot publish event.",
+                        contractId);
+                    return;
+                }
+
+                var inspection = await _siteInspectionRepo.GetByApplicationIdAsync(franchisee.ApplicationId);
+                if (inspection == null)
+                {
+                    _logger.LogError(
+                        "ProvisionFranchiseeAccount: SiteInspection for Application {ApplicationId} not found — cannot publish store creation event.",
+                        franchisee.ApplicationId);
+                    return;
+                }
+
                 var integrationEvent = new FranchiseContractSignedIntegrationEvent
                 {
                     ContractId      = contractId,
@@ -419,11 +443,33 @@ namespace Franchise.Infrastructure.Services
                 _logger.LogInformation(
                     "Published FranchiseContractSignedIntegrationEvent for FranchiseeId={FranchiseeId}, ContractId={ContractId}",
                     franchiseeId, contractId);
+
+                // Publish store creation event
+                var storeEvent = new FranchiseStoreCreationRequestedIntegrationEvent
+                {
+                    ContractId = contractId,
+                    FranchiseeId = franchiseeId,
+                    FranchiseeName = franchisee.FullName,
+                    Region = contract.Region,
+                    AddressLine = inspection.AddressLine,
+                    City = inspection.City,
+                    Area = inspection.Area,
+                    Phone = franchisee.PhoneNumber,
+                    Email = franchisee.Email,
+                    ContractStartDate = contract.StartDate,
+                    ContractEndDate = contract.EndDate
+                };
+
+                await _eventBus.PublishAsync(storeEvent);
+
+                _logger.LogInformation(
+                    "Published FranchiseStoreCreationRequestedIntegrationEvent for FranchiseeId={FranchiseeId}, ContractId={ContractId}",
+                    franchiseeId, contractId);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex,
-                    "Failed to publish FranchiseContractSignedIntegrationEvent for FranchiseeId={FranchiseeId}, ContractId={ContractId}",
+                    "Failed to publish events for FranchiseeId={FranchiseeId}, ContractId={ContractId}",
                     franchiseeId, contractId);
             }
         }
