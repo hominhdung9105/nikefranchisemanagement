@@ -289,6 +289,9 @@ services:
       - ASPNETCORE_URLS=http://+:8080
       - ConnectionStrings__ReportingDatabase=${REPORTING_DB_CONNECTION}
       - JwtConfig__PublicKeyPath=/app/keys/public.pem
+      - JwtConfig__Issuer=${JWT_ISSUER}
+      - JwtConfig__Audience=${JWT_AUDIENCE}
+      - ServiceUrls__ApiGateway=http://api-gateway:8080
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
@@ -302,6 +305,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      api-gateway:
+        condition: service_started
     networks:
       - nike-network
     restart: on-failure
