@@ -43,6 +43,26 @@ namespace Franchise.API.Controllers
         }
 
         /// <summary>
+        /// Task 3.5 — Franchisee sửa tài khoản Manager / Staff
+        /// </summary>
+        [HttpPut("{userId:guid}")]
+        public async Task<IActionResult> UpdateStaff(Guid userId, [FromBody] Franchise.Application.Features.Franchisee.Commands.UpdateStaff.UpdateStaffRequest request)
+        {
+            var franchiseeId = User.GetUserId();
+
+            var result = await _mediator.Send(new Franchise.Application.Features.Franchisee.Commands.UpdateStaff.UpdateStaffCommand(franchiseeId, userId, request));
+            if (!result.Succeeded)
+            {
+                if (result.Message.Contains("storeId") || result.Message.Contains("belongs") || result.Message.Contains("not found")) return Forbid();
+                if (result.Message.Contains("Operational") || result.Message.Contains("role")) return BadRequest(result);
+
+                return BadRequest(result);
+            }
+
+            return Ok(result);
+        }
+
+        /// <summary>
         /// Task 3.6 — Franchisee xem danh sách nhân sự
         /// </summary>
         [HttpGet]

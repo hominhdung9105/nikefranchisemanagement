@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore.Storage;
-using Inventory.Application.Interface.Repositories;
+using Inventory.Application.Common.Interfaces;
 using Inventory.Infrastructure.Persistence;
 using System;
 

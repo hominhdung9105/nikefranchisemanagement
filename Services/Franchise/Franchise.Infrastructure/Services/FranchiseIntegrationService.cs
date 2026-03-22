@@ -396,6 +396,33 @@ namespace Franchise.Infrastructure.Services
                 return false;
             }
         }
+
+        public async Task<bool> UpdateUserAccountAsync(Guid userId, UpdateStaffAccountDto request)
+        {
+            try
+            {
+                var payload = new
+                {
+                    Email = request.Email,
+                    StoreId = request.StoreId,
+                    Role = request.Role
+                };
+
+                var response = await _httpClient.PutAsJsonAsync($"/api/user/staff/{userId}", payload);
+                if (!response.IsSuccessStatusCode)
+                {
+                    var errorContent = await response.Content.ReadAsStringAsync();
+                    _logger.LogWarning("Failed to update staff account in IAM: {StatusCode} - {Error}", response.StatusCode, errorContent);
+                }
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error calling IAM Service to update staff account");
+                return false;
+            }
+        }
+
         public async Task ProvisionFranchiseeAccountAsync(Guid franchiseeId, Guid contractId)
         {
             try

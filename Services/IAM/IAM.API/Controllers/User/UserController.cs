@@ -77,6 +77,20 @@ public class UserController : ControllerBase
         return Created($"/api/user/{result.Data?.Id}", result);
     }
 
+    [HttpPut("staff/{id:guid}")]
+    [Authorize(Roles = "Franchisee,Admin")]
+    public async Task<IActionResult> UpdateStaff(Guid id, [FromBody] UpdateStaffRequestDto request)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        var result = await _mediator.Send(new IAM.Application.Features.User.Commands.UpdateStaff.UpdateStaffCommand(id, request));
+        if (!result.Succeeded)
+            return BadRequest(result);
+
+        return Ok(result);
+    }
+
     [HttpGet("franchisee/{franchiseeId:guid}/staff")]
     [Authorize(Roles = "Franchisee,Admin")]
     public async Task<IActionResult> GetStaffByFranchisee(Guid franchiseeId, [FromQuery] string? role = null)

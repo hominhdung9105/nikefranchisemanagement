@@ -29,6 +29,7 @@ namespace Franchise.Application.Interface.Services
         Task<List<StaffInfoDto>> GetStaffByStoresAsync(List<Guid> storeIds, string? role);
         Task<bool> ToggleUserStatusAsync(Guid userId, bool activate);
         Task<bool> CreateUserAccountAsync(CreateStaffAccountDto request);
+        Task<bool> UpdateUserAccountAsync(Guid userId, UpdateStaffAccountDto request);
         Task ProvisionFranchiseeAccountAsync(Guid franchiseeId, Guid contractId);//TODO: Check later
     }
 
@@ -65,6 +66,13 @@ namespace Franchise.Application.Interface.Services
         public string Email { get; set; } = string.Empty;
         public string Role { get; set; } = string.Empty;
         public Guid StoreId { get; set; }
+    }
+
+    public class UpdateStaffAccountDto
+    {
+        public string? Email { get; set; }
+        public Guid? StoreId { get; set; }
+        public string? Role { get; set; }
     }
 
     public class CreatePORequestDto

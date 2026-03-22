@@ -1,5 +1,6 @@
-using Inventory.Application.DTOs;
-using Inventory.Application.Interface.Services;
+using Inventory.Application.Features.Admin.Commands.CreateStore;
+using Inventory.Application.Features.Common.Dtos;
+using MediatR;
 using Microsoft.Extensions.Logging;
 using Shared.EventBus.Abstractions;
 using Shared.IntegrationEvents.Events.Franchise;
@@ -10,7 +11,7 @@ namespace Inventory.Application.IntegrationEventHandlers;
 public class FranchiseStoreCreationRequestedIntegrationEventHandler
     : IIntegrationEventHandler<FranchiseStoreCreationRequestedIntegrationEvent>
 {
-    private readonly IAdminStoreService _storeService;
+    private readonly IMediator _mediator;
     private readonly IEventBus _eventBus;
     private readonly ILogger<FranchiseStoreCreationRequestedIntegrationEventHandler> _logger;
 
@@ -18,13 +19,13 @@ public class FranchiseStoreCreationRequestedIntegrationEventHandler
     private static readonly Guid SystemActorId = Guid.Empty;
 
     public FranchiseStoreCreationRequestedIntegrationEventHandler(
-        IAdminStoreService storeService,
+        IMediator mediator,
         IEventBus eventBus,
         ILogger<FranchiseStoreCreationRequestedIntegrationEventHandler> logger)
     {
-        _storeService = storeService;
+        _mediator = mediator;
         _eventBus = eventBus;
-        _logger = logger;
+        _logger   = logger;
     }
 
     public async Task Handle(FranchiseStoreCreationRequestedIntegrationEvent @event)
@@ -48,7 +49,7 @@ public class FranchiseStoreCreationRequestedIntegrationEventHandler
                 Email        = @event.Email
             };
 
-            var result = await _storeService.CreateStoreAsync(request, SystemActorId);
+            var result = await _mediator.Send(new CreateStoreCommand(SystemActorId, request));
 
             if (result.Succeeded && result.Data != null)
             {
@@ -56,14 +57,12 @@ public class FranchiseStoreCreationRequestedIntegrationEventHandler
                     "Store created successfully. StoreId={StoreId} for ContractId={ContractId}",
                     result.Data.Id, @event.ContractId);
 
-                // Publish StoreCreatedIntegrationEvent để IAM cập nhật FranchiseeProfile.StoreId
-                var storeCreatedEvent = new StoreCreatedIntegrationEvent
+                await _eventBus.PublishAsync(new StoreCreatedIntegrationEvent
                 {
                     StoreId      = result.Data.Id,
                     FranchiseeId = @event.FranchiseeId,
                     ContractId   = @event.ContractId
-                };
-                await _eventBus.PublishAsync(storeCreatedEvent);
+                });
             }
             else
             {

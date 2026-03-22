@@ -1,4 +1,4 @@
-﻿using IAM.Application.Common.Interfaces.Repositories;
+using IAM.Application.Common.Interfaces.Repositories;
 using IAM.Domain.Entities;
 using IAM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -71,6 +71,12 @@ namespace IAM.Infrastructure.Repositories
         public async Task AddUser(User user)
         {
             await _context.Users.AddAsync(user);
+        }
+
+        public async Task UpdateUser(User user)
+        {
+            _context.Users.Update(user);
+            await Task.CompletedTask;
         }
 
         public async Task AddToken(RefreshToken refreshToken)

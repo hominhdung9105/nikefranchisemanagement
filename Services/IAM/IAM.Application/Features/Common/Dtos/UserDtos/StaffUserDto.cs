@@ -6,6 +6,13 @@ namespace IAM.Application.Features.Common.Dtos.UserDtos
         public string? Role { get; set; }
     }
 
+    public class UpdateStaffRequestDto
+    {
+        public string? Email { get; set; }
+        public Guid? StoreId { get; set; }
+        public string? Role { get; set; }
+    }
+
     public class CreateStaffRequestDto
     {
         public string Username { get; set; } = string.Empty;

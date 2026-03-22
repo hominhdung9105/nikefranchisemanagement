@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Inventory.Application.Interface.Repositories;
+using Inventory.Application.Common.Interfaces;
 using Inventory.Domain.Entities;
 using Inventory.Domain.Enums;
 using Inventory.Infrastructure.Persistence;
@@ -7,7 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Shared.Common.Dtos;
-using Inventory.Application.DTOs;
+using Inventory.Application.Features.Common.Dtos;
 
 namespace Inventory.Infrastructure.Repositories
 {

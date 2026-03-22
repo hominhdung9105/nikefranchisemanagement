@@ -1,4 +1,4 @@
-using Inventory.Application.Interface.Repositories;
+using Inventory.Application.Common.Interfaces;
 using Inventory.Domain.Entities;
 using Inventory.Infrastructure.Persistence;
 

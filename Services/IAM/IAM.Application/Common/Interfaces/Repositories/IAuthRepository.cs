@@ -1,4 +1,4 @@
-﻿using IAM.Domain.Entities;
+using IAM.Domain.Entities;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -14,6 +14,7 @@ namespace IAM.Application.Common.Interfaces.Repositories
         Task<User?> GetUserByEmail(string email);
         Task<List<User>> GetAllUsersAsync();
         Task AddUser(User user);
+        Task UpdateUser(User user);
         Task AddToken(RefreshToken refreshToken);
         Task UpdateToken(RefreshToken refreshToken);
         Task UpdatePasswordHashAsync(Guid userId, string passwordHash);

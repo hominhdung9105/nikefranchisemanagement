@@ -251,6 +251,41 @@ public enum ResponseError
 
     [ResponseErrorAttr("Password must be at least 8 characters, contain uppercase and a digit.", 400, 8032)]
     InvalidPasswordPolicy,
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 9xxx — Inventory: Store management
+    // ══════════════════════════════════════════════════════════════════════════
+
+    [ResponseErrorAttr("Store not found.", 404, 9001)]
+    StoreNotFound,
+
+    [ResponseErrorAttr("A store already exists for this contract.", 409, 9002)]
+    ContractAlreadyHasStore,
+
+    [ResponseErrorAttr("Invalid store status transition.", 409, 9003)]
+    InvalidStoreStatusTransition,
+
+    [ResponseErrorAttr("Store does not belong to the specified franchisee.", 403, 9004)]
+    StoreOwnershipInvalid,
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 10xxx — Inventory: Stock management
+    // ══════════════════════════════════════════════════════════════════════════
+
+    [ResponseErrorAttr("Stock items list cannot be empty.", 400, 10001)]
+    StockItemsEmpty,
+
+    [ResponseErrorAttr("All item quantities must be greater than 0.", 400, 10002)]
+    StockItemQuantityInvalid,
+
+    [ResponseErrorAttr("Product variant not found in this store.", 404, 10003)]
+    InventoryVariantNotFound,
+
+    [ResponseErrorAttr("Insufficient stock to fulfill the request.", 409, 10004)]
+    InsufficientStock,
+
+    [ResponseErrorAttr("Stock version conflict. Please refresh and retry.", 409, 10005)]
+    StockVersionConflict,
 }
 
 [AttributeUsage(AttributeTargets.Field)]
