@@ -25,7 +25,7 @@ namespace Order.API.Controllers
         }
 
         [HttpGet("franchisee/{franchiseeId:guid}/revenue")]
-        public async Task<IActionResult> GetFranchiseeRevenue(Guid franchiseeId, [FromQuery] string period)
+        public async Task<IActionResult> GetFranchiseeRevenue(Guid franchiseeId, [FromQuery] string period = "month")
         {
             try
             {
@@ -42,6 +42,13 @@ namespace Order.API.Controllers
         public async Task<IActionResult> GetFranchiseeMonthlyRevenue(Guid franchiseeId, [FromQuery] int monthsBack = 6)
         {
             var result = await _orderService.GetFranchiseeMonthlyRevenueAsync(franchiseeId, monthsBack);
+            return Ok(result);
+        }
+
+        [HttpGet("franchisee/{franchiseeId:guid}/revenue/by-store")]
+        public async Task<IActionResult> GetFranchiseeRevenueByStore(Guid franchiseeId)
+        {
+            var result = await _orderService.GetFranchiseeRevenueByStoreAsync(franchiseeId);
             return Ok(result);
         }
 

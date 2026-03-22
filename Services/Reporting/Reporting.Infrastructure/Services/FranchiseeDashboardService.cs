@@ -13,26 +13,35 @@ public class FranchiseeDashboardService : IFranchiseeDashboardService
 
     public async Task<ApiResponse<FranchiseeDashboardDto>> GetDashboardAsync(Guid franchiseeId)
     {
-        var orderMetricsTask = _integrationService.GetFranchiseeOrderMetricsAsync(franchiseeId);
-        var royaltyTask      = _integrationService.GetTotalRoyaltyByFranchiseeAsync(franchiseeId);
-        var lowStockTask     = _integrationService.GetAllLowStockByFranchiseeAsync(franchiseeId);
+        // Gọi song song tất cả nguồn dữ liệu
+        var monthSummaryTask    = _integrationService.GetFranchiseeCurrentMonthSummaryAsync(franchiseeId);
+        var monthlyRevenueTask  = _integrationService.GetFranchiseeMonthlyRevenueAsync(franchiseeId, 6);
+        var storeRevenueTask    = _integrationService.GetFranchiseeRevenueByStoreAsync(franchiseeId);
+        var storeCountTask      = _integrationService.GetOperationalStoreCountAsync(franchiseeId);
+        var pendingPOCountTask  = _integrationService.GetPendingPurchaseOrderCountAsync(franchiseeId);
 
-        await Task.WhenAll(orderMetricsTask, royaltyTask, lowStockTask);
+        await Task.WhenAll(
+            monthSummaryTask,
+            monthlyRevenueTask,
+            storeRevenueTask,
+            storeCountTask,
+            pendingPOCountTask);
 
-        var metrics      = orderMetricsTask.Result;
-        var totalRoyalty = royaltyTask.Result;
-        var lowStock     = lowStockTask.Result;
+        var summary     = monthSummaryTask.Result;
+        var monthly     = monthlyRevenueTask.Result;
+        var byStore     = storeRevenueTask.Result;
+        var storeCount  = storeCountTask.Result;
+        var pendingCount = pendingPOCountTask.Result;
 
         var dto = new FranchiseeDashboardDto
         {
-            RevenueToday         = metrics.RevenueToday,
-            RevenueThisWeek      = metrics.RevenueThisWeek,
-            RevenueThisMonth     = metrics.RevenueThisMonth,
-            TotalOrdersToday     = metrics.TotalOrdersToday,
-            RecentOrders         = metrics.RecentOrders,
-            TotalRoyaltyPaid     = totalRoyalty,
-            RoyaltyPaidThisMonth = 0m,
-            LowStockProducts     = lowStock
+            TotalRevenueThisMonth      = summary.TotalRevenue,
+            TotalRoyaltyFeeThisMonth   = summary.TotalRoyalty,
+            NetProfitThisMonth         = summary.TotalRevenue - summary.TotalRoyalty,
+            ActiveStoreCount           = storeCount,
+            PendingPurchaseOrderCount  = pendingCount,
+            MonthlyRevenue             = monthly,
+            StoreRevenues              = byStore
         };
 
         return ApiResponse<FranchiseeDashboardDto>.Success(dto);

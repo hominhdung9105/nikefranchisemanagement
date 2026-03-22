@@ -165,44 +165,39 @@ namespace Order.Application.Services
 
         public async Task<FranchiseeRevenueDto> GetFranchiseeRevenueAsync(Guid franchiseeId, string period)
         {
-            // Parse period format: "yyyy-MM"
-            var parts = period.Split('-');
-            if (parts.Length != 2 || !int.TryParse(parts[0], out int year) || !int.TryParse(parts[1], out int month))
+            // period = "month" → tháng hiện tại; "yyyy-MM" → tháng cụ thể
+            DateTime startDate, endDate;
+            if (period == "month")
             {
-                throw new ArgumentException("Invalid period format. Expected yyyy-MM");
+                var now = DateTime.UtcNow;
+                startDate = new DateTime(now.Year, now.Month, 1);
+                endDate   = startDate.AddMonths(1);
+            }
+            else
+            {
+                var parts = period.Split('-');
+                if (parts.Length != 2 || !int.TryParse(parts[0], out int year) || !int.TryParse(parts[1], out int month))
+                    throw new ArgumentException("Invalid period format. Expected 'month' or 'yyyy-MM'");
+                startDate = new DateTime(year, month, 1);
+                endDate   = startDate.AddMonths(1);
             }
 
-            var startDate = new DateTime(year, month, 1);
-            var endDate = startDate.AddMonths(1);
-
-            var totalRevenue = await _orderRepository.GetFranchiseeRevenueAsync(franchiseeId, startDate, endDate);
+            var (totalAmount, totalRoyalty, totalNet) =
+                await _orderRepository.GetFranchiseeRevenueSummaryAsync(franchiseeId, startDate, endDate);
 
             return new FranchiseeRevenueDto
             {
-                TotalRevenue = totalRevenue,
-                Period = period
+                TotalAmount     = totalAmount,
+                TotalRoyaltyFee = totalRoyalty,
+                TotalNetRevenue = totalNet,
+                Period          = period
             };
         }
 
-        public async Task<FranchiseeRevenueBreakdownDto> GetFranchiseeMonthlyRevenueAsync(Guid franchiseeId, int monthsBack = 6)
-        {
-            var breakdown = await _orderRepository.GetMonthlyRevenueBreakdownAsync(franchiseeId, monthsBack);
+        public async Task<List<MonthlyRevenueDto>> GetFranchiseeMonthlyRevenueAsync(Guid franchiseeId, int monthsBack = 6)
+            => await _orderRepository.GetMonthlyRevenueWithRoyaltyAsync(franchiseeId, monthsBack);
 
-            var monthlyRevenues = new List<MonthlyRevenueDto>();
-            for (int i = monthsBack - 1; i >= 0; i--)
-            {
-                var month = DateTime.UtcNow.AddMonths(-i).ToString("yyyy-MM");
-                monthlyRevenues.Add(new MonthlyRevenueDto
-                {
-                    Month = month,
-                    Revenue = breakdown.GetValueOrDefault(month, 0)
-                });
-            }
-
-            return new FranchiseeRevenueBreakdownDto
-            {
-                MonthlyRevenues = monthlyRevenues
-            };
-        }
+        public async Task<List<StoreRevenueDto>> GetFranchiseeRevenueByStoreAsync(Guid franchiseeId)
+            => await _orderRepository.GetRevenueByStoreAsync(franchiseeId);
     }
 }

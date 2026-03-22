@@ -1,24 +1,52 @@
 namespace Reporting.Application.Features.Common.Dtos;
 
+/// <summary>Dashboard tổng hợp cho Franchisee.</summary>
 public class FranchiseeDashboardDto
 {
-    /// <summary>Doanh thu bán hàng theo kỳ</summary>
-    public decimal RevenueToday      { get; set; }
-    public decimal RevenueThisWeek   { get; set; }
-    public decimal RevenueThisMonth  { get; set; }
-    public int     TotalOrdersToday  { get; set; }
+    // ── Thẻ tóm tắt ──────────────────────────────────────────────────────────
+    /// <summary>Tổng doanh thu tất cả store trong tháng hiện tại</summary>
+    public decimal TotalRevenueThisMonth { get; set; }
 
-    /// <summary>Tổng royalty/fee đã trả cho Admin tháng này</summary>
-    public decimal RoyaltyPaidThisMonth { get; set; }
+    /// <summary>Tổng royalty fee phải nộp tháng này</summary>
+    public decimal TotalRoyaltyFeeThisMonth { get; set; }
 
-    /// <summary>Tổng royalty/fee đã trả lũy kế</summary>
-    public decimal TotalRoyaltyPaid { get; set; }
+    /// <summary>Lợi nhuận thuần = TotalRevenueThisMonth - TotalRoyaltyFeeThisMonth</summary>
+    public decimal NetProfitThisMonth { get; set; }
 
-    /// <summary>Sản phẩm sắp hết hàng trong store</summary>
-    public List<LowStockProductDto> LowStockProducts { get; set; } = new();
+    /// <summary>Số store đang hoạt động (Operational)</summary>
+    public int ActiveStoreCount { get; set; }
 
-    /// <summary>Đơn hàng gần đây</summary>
-    public List<RecentOrderDto> RecentOrders { get; set; } = new();
+    /// <summary>Số Purchase Order đang chờ duyệt (Pending)</summary>
+    public int PendingPurchaseOrderCount { get; set; }
+
+    // ── Biểu đồ 6 tháng ──────────────────────────────────────────────────────
+    /// <summary>Doanh thu theo từng tháng (6 tháng gần nhất)</summary>
+    public List<MonthlyRevenueDto> MonthlyRevenue { get; set; } = new();
+
+    // ── Breakdown ─────────────────────────────────────────────────────────────
+    /// <summary>Doanh thu theo từng store</summary>
+    public List<StoreRevenueDto> StoreRevenues { get; set; } = new();
+}
+
+public class MonthlyRevenueDto
+{
+    /// <summary>Tháng hiển thị (VD: "Tháng 3")</summary>
+    public string Label { get; set; } = string.Empty;
+    public int    Year  { get; set; }
+    public int    Month { get; set; }
+
+    public decimal TotalRevenue  { get; set; }
+    public decimal TotalRoyalty  { get; set; }
+    public decimal NetRevenue    { get; set; }
+}
+
+public class StoreRevenueDto
+{
+    public Guid    StoreId    { get; set; }
+    public string  StoreName  { get; set; } = string.Empty;
+    public decimal TotalRevenue  { get; set; }
+    public decimal TotalRoyalty  { get; set; }
+    public decimal NetRevenue    { get; set; }
 }
 
 public class AdminDashboardDto
