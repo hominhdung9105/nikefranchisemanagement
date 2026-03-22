@@ -15,6 +15,7 @@ using Shared.Common.Extensions;
 using Shared.EventBus.Abstractions;
 using Shared.EventBus.Extensions;
 using Shared.IntegrationEvents.Events.Franchise;
+using Shared.IntegrationEvents.Events.IAM;
 using Shared.IntegrationEvents.Events.Inventory;
 
 namespace IAM.API.Extensions;
@@ -76,6 +77,7 @@ public static class HostingExtensions
             var eventBus = scope.ServiceProvider.GetRequiredService<IEventBus>();
             eventBus.Subscribe<FranchiseContractSignedIntegrationEvent, FranchiseContractSignedIntegrationEventHandler>();
             eventBus.Subscribe<StoreCreatedIntegrationEvent, StoreCreatedIntegrationEventHandler>();
+            eventBus.Subscribe<StaffAccountCreationRequestedIntegrationEvent, StaffAccountCreationRequestedIntegrationEventHandler>();
             logger.LogInformation("IAM integration event subscriptions configured.");
         }
         catch (Exception ex)
@@ -139,6 +141,7 @@ public static class HostingExtensions
         // Integration event handlers
         services.AddScoped<FranchiseContractSignedIntegrationEventHandler>();
         services.AddScoped<StoreCreatedIntegrationEventHandler>();
+        services.AddScoped<StaffAccountCreationRequestedIntegrationEventHandler>();
 
         // Seeder
         services.AddScoped<DataSeeder>();

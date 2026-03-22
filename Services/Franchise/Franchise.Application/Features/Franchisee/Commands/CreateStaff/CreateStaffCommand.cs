@@ -1,8 +1,9 @@
 using Shared.Common;
 using Franchise.Application.Features.Common.Dtos;
-using Franchise.Application.Interface.Services;
 using MediatR;
 using Shared.Common.Exceptions;
+using Shared.EventBus.Abstractions;
+using Shared.IntegrationEvents.Events.IAM;
 
 namespace Franchise.Application.Features.Franchisee.Commands.CreateStaff;
 
@@ -20,36 +21,28 @@ public class CreateStaffCommand : IRequest<ApiResponse<string>>
 
 public class CreateStaffCommandHandler : IRequestHandler<CreateStaffCommand, ApiResponse<string>>
 {
-    private readonly IFranchiseIntegrationService _integrationService;
+    private readonly IEventBus _eventBus;
 
-    public CreateStaffCommandHandler(IFranchiseIntegrationService integrationService)
-        => _integrationService = integrationService;
+    public CreateStaffCommandHandler(IEventBus eventBus)
+        => _eventBus = eventBus;
 
     public async Task<ApiResponse<string>> Handle(CreateStaffCommand request, CancellationToken cancellationToken)
     {
         if (request.Dto.Role != "Manager" && request.Dto.Role != "Staff")
             throw new ApiException(ResponseError.InvalidStaffRole);
 
-        var isOwner = await _integrationService.ValidateStoreOwnershipAsync(request.Dto.StoreId, request.FranchiseeId);
-        if (!isOwner)
-            throw new ApiException(ResponseError.StoreNotBelongToFranchisee);
-
-        var isOperational = await _integrationService.IsStoreOperationalAsync(request.Dto.StoreId);
-        if (!isOperational)
-            throw new ApiException(ResponseError.FranchiseeNotActive);
-
-        var staffAccount = new CreateStaffAccountDto
+        // Publish event → IAM service sẽ tự tạo user account bất đồng bộ
+        // Không gọi HTTP nữa → không bị block, không depend vào Inventory validation
+        await _eventBus.PublishAsync(new StaffAccountCreationRequestedIntegrationEvent
         {
-            FullName = request.Dto.FullName,
-            Email    = request.Dto.Email,
-            Role     = request.Dto.Role,
-            StoreId  = request.Dto.StoreId
-        };
+            FranchiseeId = request.FranchiseeId,
+            StoreId      = request.Dto.StoreId,
+            FullName     = request.Dto.FullName,
+            Email        = request.Dto.Email,
+            Role         = request.Dto.Role
+        });
 
-        var created = await _integrationService.CreateUserAccountAsync(staffAccount);
-        if (!created)
-            throw new ApiException(ResponseError.StaffCreationFailed);
-
-        return ApiResponse<string>.Success("Staff account created successfully");
+        return ApiResponse<string>.Success(
+            "Staff account creation is being processed. The account will be ready shortly.");
     }
 }
