@@ -60,6 +60,7 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.AddHealthChecks();
 
 builder.Services.AddDbContext<PurchaseOrderDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("PurchaseOrderDatabase")));
@@ -99,6 +100,7 @@ if (!app.Environment.IsDevelopment())
 app.UseCors("AllowAll");
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapHealthChecks("/health");
 app.MapControllers();
 
 app.Run();

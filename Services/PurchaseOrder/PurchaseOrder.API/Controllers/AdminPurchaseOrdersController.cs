@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PurchaseOrder.Application.DTOs;
 using PurchaseOrder.Application.Interface.Services;
-using System.Security.Claims;
+using Shared.Common.Extensions;
 
 namespace PurchaseOrder.API.Controllers
 {
@@ -124,9 +124,7 @@ namespace PurchaseOrder.API.Controllers
 
         private Guid GetCurrentUserId()
         {
-            var value = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                     ?? User.FindFirst("sub")?.Value;
-            return Guid.TryParse(value, out var id) ? id : Guid.Empty;
+            return User.GetUserId();
         }
     }
 }

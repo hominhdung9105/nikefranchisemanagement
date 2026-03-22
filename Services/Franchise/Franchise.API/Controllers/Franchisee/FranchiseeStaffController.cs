@@ -27,7 +27,7 @@ namespace Franchise.API.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateStaff([FromBody] CreateStaffRequest request)
         {
-            var franchiseeId = User.GetUserId();
+            var franchiseeId = User.GetFranchiseeId();
             var storeId      = User.GetStoreId();  // lấy từ JWT claim (FranchiseeProfile.StoreId)
 
             var result = await _mediator.Send(new CreateStaffCommand(franchiseeId, storeId, request));
@@ -40,7 +40,7 @@ namespace Franchise.API.Controllers
         [HttpPut("{userId:guid}")]
         public async Task<IActionResult> UpdateStaff(Guid userId, [FromBody] Franchise.Application.Features.Franchisee.Commands.UpdateStaff.UpdateStaffRequest request)
         {
-            var franchiseeId = User.GetUserId();
+            var franchiseeId = User.GetFranchiseeId();
 
             var result = await _mediator.Send(new Franchise.Application.Features.Franchisee.Commands.UpdateStaff.UpdateStaffCommand(franchiseeId, userId, request));
             if (!result.Succeeded)
@@ -64,7 +64,7 @@ namespace Franchise.API.Controllers
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20)
         {
-            var franchiseeId = User.GetUserId();
+            var franchiseeId = User.GetFranchiseeId();
 
             var filter = new StaffFilterDto
             {
@@ -89,9 +89,10 @@ namespace Franchise.API.Controllers
         [HttpPatch("{userId}/toggle-status")]
         public async Task<IActionResult> ToggleStaffStatus(Guid userId)
         {
-            var franchiseeId = User.GetUserId();
+            var currentUserId = User.GetUserId();
+            var franchiseeId = User.GetFranchiseeId();
 
-            var result = await _mediator.Send(new ToggleStaffStatusCommand(userId, franchiseeId));
+            var result = await _mediator.Send(new ToggleStaffStatusCommand(userId, franchiseeId, currentUserId));
             if (!result.Succeeded)
             {
                 if (result.Message.Contains("belongs") || result.Message.Contains("staff")) return Forbid();

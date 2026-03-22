@@ -64,6 +64,7 @@ builder.Services.AddControllersWithViews();
 // OpenAPI
 // =========================
 builder.Services.AddOpenApi();
+builder.Services.AddHealthChecks();
 
 // =========================
 // CORS
@@ -105,6 +106,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseCors("AllowSpecificOrigins");
 app.UseAuthorization();
+app.MapHealthChecks("/health");
 app.MapControllers();
 
 // =========================

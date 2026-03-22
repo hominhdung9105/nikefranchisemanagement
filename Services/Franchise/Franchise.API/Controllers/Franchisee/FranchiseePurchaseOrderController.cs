@@ -26,7 +26,7 @@ namespace Franchise.API.Controllers
         [HttpPost]
         public async Task<IActionResult> CreatePurchaseOrder([FromBody] CreatePurchaseOrderRequest request)
         {
-            var franchiseeId = User.GetUserId();
+            var franchiseeId = User.GetFranchiseeId();
 
             var result = await _mediator.Send(new CreatePurchaseOrderCommand(franchiseeId, request));
             if (!result.Succeeded)
@@ -46,7 +46,7 @@ namespace Franchise.API.Controllers
         [HttpGet]
         public async Task<IActionResult> GetPurchaseOrders([FromQuery] Guid? storeId, [FromQuery] string? status, [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
         {
-            var franchiseeId = User.GetUserId();
+            var franchiseeId = User.GetFranchiseeId();
 
             var filter = new PurchaseOrderFilterDto
             {
@@ -71,7 +71,7 @@ namespace Franchise.API.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetPurchaseOrderById(Guid id)
         {
-            var franchiseeId = User.GetUserId();
+            var franchiseeId = User.GetFranchiseeId();
 
             var result = await _mediator.Send(new GetFranchiseePurchaseOrderByIdQuery(id, franchiseeId));
             if (!result.Succeeded)

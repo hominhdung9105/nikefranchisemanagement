@@ -29,7 +29,7 @@ namespace Franchise.API.Controllers
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20)
         {
-            var franchiseeId = User.GetUserId();
+            var franchiseeId = User.GetFranchiseeId();
 
             var filter = new StoreFilterDto
             {

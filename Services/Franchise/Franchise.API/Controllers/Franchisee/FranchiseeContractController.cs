@@ -22,23 +22,22 @@ namespace Franchise.API.Controllers
         /// <summary>Task 3.1 — Franchisee ký hợp đồng số</summary>
         [HttpPatch("{id}/sign")]
         public async Task<IActionResult> SignContract(Guid id, [FromBody] SignContractRequest request)
-            => Ok(await _mediator.Send(new FranchiseeSignContractCommand(id, User.GetUserId(), request)));
+            => Ok(await _mediator.Send(new FranchiseeSignContractCommand(id, User.GetFranchiseeId(), request)));
 
         /// <summary>Task 3.2 — Franchisee từ chối hợp đồng</summary>
         [HttpPatch("{id}/reject")]
         public async Task<IActionResult> RejectContract(Guid id, [FromBody] RejectContractRequest request)
-            => Ok(await _mediator.Send(new FranchiseeRejectContractCommand(id, User.GetUserId(), request)));
+            => Ok(await _mediator.Send(new FranchiseeRejectContractCommand(id, User.GetFranchiseeId(), request)));
 
         /// <summary>
         /// Franchisee upload file PDF đã ký.
         /// Chỉ cho phép khi hợp đồng đang ở trạng thái Sent.
         /// Sau khi upload → tự động trigger tạo tài khoản IAM và tạo Store.
         /// </summary>
-        [HttpPost("signed-pdf")]
+        [HttpPost("{id}/signed-pdf")]
         [Consumes("multipart/form-data")]
-        [AllowAnonymous]
-        public async Task<IActionResult> UploadSignedPdf([FromForm] Guid contractId, IFormFile file)
-            => Ok(await _mediator.Send(new UploadSignedContractCommand(file, contractId, User.GetUserId())));
+        public async Task<IActionResult> UploadSignedPdf(Guid id, IFormFile file)
+            => Ok(await _mediator.Send(new UploadSignedContractCommand(file, id, User.GetFranchiseeId())));
 
         /// <summary>Task 3.9 — Franchisee xem hợp đồng (list)</summary>
         [HttpGet]
@@ -49,18 +48,17 @@ namespace Franchise.API.Controllers
             [FromQuery] int pageSize = 20)
         {
             var filter = new ContractFilterDto { Status = status, Search = search, Page = page, PageSize = pageSize };
-            return Ok(await _mediator.Send(new GetFranchiseeContractsQuery(User.GetUserId(), filter)));
+            return Ok(await _mediator.Send(new GetFranchiseeContractsQuery(User.GetFranchiseeId(), filter)));
         }
 
         /// <summary>Task 3.9 — Franchisee xem hợp đồng (detail)</summary>
         [HttpGet("{id}")]
         public async Task<IActionResult> GetContractById(Guid id)
-            => Ok(await _mediator.Send(new GetFranchiseeContractByIdQuery(id, User.GetUserId())));
+            => Ok(await _mediator.Send(new GetFranchiseeContractByIdQuery(id, User.GetFranchiseeId())));
 
         /// <summary>Lấy contractFileUrl theo ContractId</summary>
-        [AllowAnonymous]
         [HttpGet("{id}/file-url")]
         public async Task<IActionResult> GetContractFileUrlById(Guid id)
-            => Ok(await _mediator.Send(new GetFranchiseeContractFileUrlByIdQuery(id)));
+            => Ok(await _mediator.Send(new GetFranchiseeContractFileUrlByIdQuery(id, User.GetFranchiseeId())));
     }
 }

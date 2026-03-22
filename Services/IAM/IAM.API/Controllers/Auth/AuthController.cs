@@ -7,7 +7,7 @@ using IAM.Application.Features.Common.Dtos.AuthDtos;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
+using Shared.Common.Extensions;
 
 namespace IAM.API.Controllers;
 
@@ -41,8 +41,8 @@ public class AuthController : ControllerBase
     [HttpPost("change-password")]
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequestDto request)
     {
-        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (!Guid.TryParse(userIdClaim, out var userId))
+        var userId = User.GetUserId();
+        if (userId == Guid.Empty)
             return Unauthorized();
 
         return Ok(await _mediator.Send(new ChangePasswordCommand(userId, request)));

@@ -32,6 +32,7 @@ public static class HostingExtensions
 
         builder.Services.AddControllers();
         builder.Services.AddOpenApi();
+        builder.Services.AddHealthChecks();
 
         builder.Services.AddDbContext<IAMDbContext>(options =>
             options.UseSqlServer(builder.Configuration.GetConnectionString("IAMDatabase")));
@@ -64,6 +65,7 @@ public static class HostingExtensions
         app.UseAuthorization();
 
         app.MapControllers();
+        app.MapHealthChecks("/health");
         app.UseIAMEventSubscriptions();
 
         return app;

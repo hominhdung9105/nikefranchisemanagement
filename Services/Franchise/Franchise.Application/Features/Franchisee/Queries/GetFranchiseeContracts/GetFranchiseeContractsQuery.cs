@@ -90,6 +90,9 @@ public class GetFranchiseeContractByIdQueryHandler : IRequestHandler<GetFranchis
         if (contract == null)
             throw new ApiException(ResponseError.ContractNotFound);
 
+        if (contract.FranchiseeId != request.FranchiseeId)
+            throw new ApiException(ResponseError.ContractNotBelongToFranchisee);
+
         var response = new FranchiseeContractResponse
         {
             Id          = contract.Id,
@@ -110,7 +113,13 @@ public class GetFranchiseeContractByIdQueryHandler : IRequestHandler<GetFranchis
 public class GetFranchiseeContractFileUrlByIdQuery : IRequest<ApiResponse<string>>
 {
     public Guid Id { get; set; }
-    public GetFranchiseeContractFileUrlByIdQuery(Guid id) => Id = id;
+    public Guid FranchiseeId { get; set; }
+
+    public GetFranchiseeContractFileUrlByIdQuery(Guid id, Guid franchiseeId)
+    {
+        Id = id;
+        FranchiseeId = franchiseeId;
+    }
 }
 
 public class GetFranchiseeContractFileUrlByIdQueryHandler : IRequestHandler<GetFranchiseeContractFileUrlByIdQuery, ApiResponse<string>>
@@ -125,6 +134,9 @@ public class GetFranchiseeContractFileUrlByIdQueryHandler : IRequestHandler<GetF
         var contract = await _contractRepo.GetContractByIdAsync(request.Id);
         if (contract == null)
             throw new ApiException(ResponseError.ContractNotFound);
+
+        if (contract.FranchiseeId != request.FranchiseeId)
+            throw new ApiException(ResponseError.ContractNotBelongToFranchisee);
 
         if (string.IsNullOrWhiteSpace(contract.ContractFileUrl))
             throw new ApiException(ResponseError.ContractFileUrlNotFound);

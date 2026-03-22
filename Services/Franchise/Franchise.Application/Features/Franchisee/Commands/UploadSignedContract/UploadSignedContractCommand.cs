@@ -1,10 +1,10 @@
-using Shared.Common;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Interface.Services;
 using Franchise.Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using Shared.Common;
 using Shared.Common.Exceptions;
 
 namespace Franchise.Application.Features.Franchisee.Commands.UploadSignedContract;
@@ -14,12 +14,18 @@ public class UploadSignedContractCommand : IRequest<ApiResponse<string>>
     public IFormFile File { get; set; }
     public Guid ContractId { get; set; }
     public Guid FranchiseeId { get; set; }
+    public bool SkipOwnershipValidation { get; set; }
 
-    public UploadSignedContractCommand(IFormFile file, Guid contractId, Guid franchiseeId)
+    public UploadSignedContractCommand(
+        IFormFile file,
+        Guid contractId,
+        Guid franchiseeId,
+        bool skipOwnershipValidation = false)
     {
-        File         = file;
-        ContractId   = contractId;
-        //FranchiseeId = franchiseeId; TODO: Sẽ mở rộng sau
+        File = file;
+        ContractId = contractId;
+        FranchiseeId = franchiseeId;
+        SkipOwnershipValidation = skipOwnershipValidation;
     }
 }
 
@@ -36,9 +42,9 @@ public class UploadSignedContractCommandHandler : IRequestHandler<UploadSignedCo
         ILogger<UploadSignedContractCommandHandler> logger,
         IFranchiseIntegrationService integrationService)
     {
-        _contractRepo       = contractRepo;
-        _cloudinaryService  = cloudinaryService;
-        _logger             = logger;
+        _contractRepo = contractRepo;
+        _cloudinaryService = cloudinaryService;
+        _logger = logger;
         _integrationService = integrationService;
     }
 
@@ -49,14 +55,16 @@ public class UploadSignedContractCommandHandler : IRequestHandler<UploadSignedCo
 
         if (!request.File.ContentType.Equals("application/pdf", StringComparison.OrdinalIgnoreCase) &&
             !request.File.FileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+        {
             throw new ApiException(ResponseError.OnlyPdfAllowed);
+        }
 
         var contract = await _contractRepo.GetContractByIdAsync(request.ContractId);
         if (contract == null)
             throw new ApiException(ResponseError.ContractNotFound);
 
-        //if (contract.FranchiseeId != request.FranchiseeId)
-        //    throw new ApiException(ResponseError.ContractNotBelongToFranchisee);
+        if (!request.SkipOwnershipValidation && contract.FranchiseeId != request.FranchiseeId)
+            throw new ApiException(ResponseError.ContractNotBelongToFranchisee);
 
         if (contract.Status == ContractStatus.FranchiseeSigned)
             throw new ApiException(ResponseError.ContractAlreadySigned);
@@ -67,8 +75,8 @@ public class UploadSignedContractCommandHandler : IRequestHandler<UploadSignedCo
         string pdfUrl;
         try
         {
-            using var stream   = request.File.OpenReadStream();
-            var fileName       = $"signed_{contract.Code}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf";
+            using var stream = request.File.OpenReadStream();
+            var fileName = $"signed_{contract.Code}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf";
             pdfUrl = await _cloudinaryService.UploadImageAsync(stream, fileName, "application/pdf");
         }
         catch (Exception ex)
@@ -80,7 +88,7 @@ public class UploadSignedContractCommandHandler : IRequestHandler<UploadSignedCo
         contract.SignedContractFileUrl = pdfUrl;
         await _contractRepo.UpdateContractAsync(contract);
 
-        // Trigger IAM + Store creation
+        // Keep current business flow: provision right after signed PDF upload.
         await _integrationService.ProvisionFranchiseeAccountAsync(contract.FranchiseeId, contract.Id);
 
         return ApiResponse<string>.Success("Signed PDF uploaded successfully");

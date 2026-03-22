@@ -10,10 +10,14 @@ namespace Franchise.Infrastructure.ExternalServices;
 public class EmailService : IEmailService
 {
     private readonly EmailSettings _settings;
+    private readonly IContractAccessTokenService _contractAccessTokenService;
 
-    public EmailService(IOptions<EmailSettings> options)
+    public EmailService(
+        IOptions<EmailSettings> options,
+        IContractAccessTokenService contractAccessTokenService)
     {
         _settings = options.Value;
+        _contractAccessTokenService = contractAccessTokenService;
     }
 
     public async Task SendAsync(string toEmail, string subject, string body)
@@ -60,7 +64,9 @@ public class EmailService : IEmailService
             throw new InvalidOperationException("FrontendUrl is not configured in EmailSettings.");
         }
 
-        var contractSigningLink = $"{_settings.FrontendUrl}/contracts/{contractId}";
+        var token = Uri.EscapeDataString(_contractAccessTokenService.GenerateContractAccessToken(contractId));
+        var contractSigningLink =
+            $"{_settings.FrontendUrl.TrimEnd('/')}{_settings.ContractSigningPath}?contractId={contractId}&token={token}";
 
         var subject = $"Hợp đồng nhượng quyền #{contractCode} đã sẵn sàng";
 

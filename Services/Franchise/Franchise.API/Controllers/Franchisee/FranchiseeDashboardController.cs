@@ -24,7 +24,7 @@ namespace Franchise.API.Controllers
         [HttpGet]
         public async Task<IActionResult> GetDashboard()
         {
-            var franchiseeId = User.GetUserId();
+            var franchiseeId = User.GetFranchiseeId();
 
             var result = await _mediator.Send(new GetFranchiseeDashboardStatsQuery(franchiseeId));
             if (!result.Succeeded)

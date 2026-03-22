@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Order.Application.DTOs;
 using Order.Application.Interface.Services;
+using Shared.Common.Extensions;
 
 namespace Order.API.Controllers
 {
@@ -61,9 +62,9 @@ namespace Order.API.Controllers
             try
             {
                 // Extract from JWT Claims
-                Guid.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var staffId);
-                Guid.TryParse(User.FindFirst("storeId")?.Value, out var storeId);
-                Guid.TryParse(User.FindFirst("franchiseeId")?.Value, out var franchiseeId);
+                var staffId = User.GetUserId();
+                var storeId = User.GetStoreId();
+                var franchiseeId = User.GetFranchiseeId();
 
                 var response = await _orderService.CreateOrderAsync(request, storeId, franchiseeId, staffId);
                 return Created($"/api/orders/{response.OrderId}", response);

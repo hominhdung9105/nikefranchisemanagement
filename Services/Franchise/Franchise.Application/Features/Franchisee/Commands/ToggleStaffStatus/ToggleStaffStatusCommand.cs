@@ -10,11 +10,13 @@ public class ToggleStaffStatusCommand : IRequest<ApiResponse<ToggleStaffStatusRe
 {
     public Guid UserId { get; set; }
     public Guid FranchiseeId { get; set; }
+    public Guid CurrentUserId { get; set; }
 
-    public ToggleStaffStatusCommand(Guid userId, Guid franchiseeId)
+    public ToggleStaffStatusCommand(Guid userId, Guid franchiseeId, Guid currentUserId)
     {
-        UserId       = userId;
+        UserId = userId;
         FranchiseeId = franchiseeId;
+        CurrentUserId = currentUserId;
     }
 }
 
@@ -39,7 +41,7 @@ public class ToggleStaffStatusCommandHandler : IRequestHandler<ToggleStaffStatus
         if (staff == null)
             throw new ApiException(ResponseError.UserNotFranchiseeStaff);
 
-        if (request.UserId == request.FranchiseeId)
+        if (request.UserId == request.CurrentUserId)
             throw new ApiException(ResponseError.CannotDeactivateYourself);
 
         var activate = staff.Status.Equals("Inactive", StringComparison.OrdinalIgnoreCase);

@@ -36,6 +36,9 @@ public class FranchiseeRejectContractCommandHandler : IRequestHandler<Franchisee
         if (contract == null)
             throw new ApiException(ResponseError.ContractNotFound);
 
+        if (contract.FranchiseeId != request.FranchiseeId)
+            throw new ApiException(ResponseError.ContractNotBelongToFranchisee);
+
         if (contract.Status != ContractStatus.Sent)
             throw new ApiException(ResponseError.ContractNotInSentStatus);
 

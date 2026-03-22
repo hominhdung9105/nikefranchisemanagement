@@ -20,6 +20,7 @@ public static class HostingExtensions
 
         builder.Services.AddControllers();
         builder.Services.AddOpenApi();
+        builder.Services.AddHealthChecks();
 
         builder.Services.AddDbContext<ReportingDbContext>(options =>
             options.UseSqlServer(builder.Configuration.GetConnectionString("ReportingDatabase")));
@@ -50,6 +51,7 @@ public static class HostingExtensions
         app.UseAuthorization();
 
         app.MapControllers();
+        app.MapHealthChecks("/health");
 
         return app;
     }

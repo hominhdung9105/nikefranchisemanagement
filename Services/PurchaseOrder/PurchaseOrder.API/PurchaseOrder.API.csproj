@@ -121,6 +121,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Shared.Common\Shared.Common.csproj" />
     <ProjectReference Include="..\PurchaseOrder.Application\PurchaseOrder.Application.csproj" />
     <ProjectReference Include="..\PurchaseOrder.Infrastructure\PurchaseOrder.Infrastructure.csproj" />
   </ItemGroup>

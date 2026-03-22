@@ -9,7 +9,11 @@ namespace Shared.Common.Extensions
             if (principal == null)
                 throw new ArgumentNullException(nameof(principal));
 
-            var claim = principal.FindFirst("userId");
+            var claim =
+                principal.FindFirst("userId") ??
+                principal.FindFirst(ClaimTypes.NameIdentifier) ??
+                principal.FindFirst("sub");
+
             if (claim != null && Guid.TryParse(claim.Value, out var userId))
                 return userId;
 

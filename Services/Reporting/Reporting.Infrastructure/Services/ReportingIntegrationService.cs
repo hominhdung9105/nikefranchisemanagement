@@ -24,7 +24,7 @@ public class ReportingIntegrationService : IReportingIntegrationService
         try
         {
             var response = await _httpClient.GetAsync(
-                $"/api/orders/franchisee/{franchiseeId}/revenue?period=month");
+                $"/api/internal/orders/franchisee/{franchiseeId}/revenue?period=month");
 
             if (response.IsSuccessStatusCode)
             {
@@ -51,7 +51,7 @@ public class ReportingIntegrationService : IReportingIntegrationService
         try
         {
             var response = await _httpClient.GetAsync(
-                $"/api/orders/franchisee/{franchiseeId}/revenue/monthly?monthsBack={monthsBack}");
+                $"/api/internal/orders/franchisee/{franchiseeId}/revenue/monthly?monthsBack={monthsBack}");
 
             if (response.IsSuccessStatusCode)
             {
@@ -81,7 +81,7 @@ public class ReportingIntegrationService : IReportingIntegrationService
         try
         {
             var response = await _httpClient.GetAsync(
-                $"/api/orders/franchisee/{franchiseeId}/revenue/by-store");
+                $"/api/internal/orders/franchisee/{franchiseeId}/revenue/by-store");
 
             if (response.IsSuccessStatusCode)
             {
@@ -110,7 +110,7 @@ public class ReportingIntegrationService : IReportingIntegrationService
         try
         {
             var response = await _httpClient.GetAsync(
-                $"/api/admin/stores/franchisee/{franchiseeId}/count-operational");
+                $"/api/internal/stores/franchisee/{franchiseeId}/count-operational");
 
             if (response.IsSuccessStatusCode)
             {
@@ -131,7 +131,7 @@ public class ReportingIntegrationService : IReportingIntegrationService
         try
         {
             var response = await _httpClient.GetAsync(
-                $"/api/franchisee/purchase-orders?franchiseeId={franchiseeId}&status=Pending&pageSize=1");
+                $"/api/internal/purchase-orders/franchisee/{franchiseeId}/count?status=Submitted&pageSize=1");
 
             if (response.IsSuccessStatusCode)
             {
@@ -152,7 +152,7 @@ public class ReportingIntegrationService : IReportingIntegrationService
     {
         try
         {
-            var response = await _httpClient.GetAsync($"/api/orders/metrics/{storeId}");
+            var response = await _httpClient.GetAsync($"/api/internal/orders/metrics/{storeId}");
             if (response.IsSuccessStatusCode)
             {
                 var data = await response.Content.ReadFromJsonAsync<OrderMetricsResponse>();

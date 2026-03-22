@@ -8,6 +8,7 @@ using Franchise.Infrastructure.ExternalServices;
 using Franchise.Infrastructure.Persistence;
 using Franchise.Infrastructure.Repositories;
 using Franchise.Infrastructure.Services;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -36,6 +37,8 @@ public static class HostingExtensions
 
         builder.Services.AddControllers();
         builder.Services.AddOpenApi();
+        builder.Services.AddDataProtection();
+        builder.Services.AddHealthChecks();
 
         builder.Services.AddDbContext<FranchiseDbContext>(options =>
             options.UseSqlServer(builder.Configuration.GetConnectionString("FranchiseDatabase")));
@@ -70,6 +73,7 @@ public static class HostingExtensions
         app.UseAuthorization();
 
         app.MapControllers();
+        app.MapHealthChecks("/health");
         app.UseFranchiseEventSubscriptions();
 
         return app;
@@ -109,6 +113,7 @@ public static class HostingExtensions
 
         //services.AddScoped<IOrderRoyaltyIntegrationService, OrderRoyaltyIntegrationService>();
         services.AddScoped<IEmailService, EmailService>();
+        services.AddSingleton<IContractAccessTokenService, ContractAccessTokenService>();
         services.AddScoped<ICloudinaryService, CloudinaryImageStorageService>();
         services.AddScoped<IImageStorageService, CloudinaryImageStorageService>();
         services.AddScoped<IFranchisePackageService, FranchisePackageService>();
