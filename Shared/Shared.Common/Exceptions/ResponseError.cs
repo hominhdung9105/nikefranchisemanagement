@@ -286,6 +286,9 @@ public enum ResponseError
 
     [ResponseErrorAttr("Stock version conflict. Please refresh and retry.", 409, 10005)]
     StockVersionConflict,
+
+    [ResponseErrorAttr("Store information is not available in your session yet. Please sign in again after your franchisee account and store have finished syncing.", 400, 10006)]
+    FranchiseeStoreNotSynced,
 }
 
 [AttributeUsage(AttributeTargets.Field)]

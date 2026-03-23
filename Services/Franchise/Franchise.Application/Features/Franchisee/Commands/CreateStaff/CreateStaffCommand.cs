@@ -10,13 +10,13 @@ namespace Franchise.Application.Features.Franchisee.Commands.CreateStaff;
 public class CreateStaffCommand : IRequest<ApiResponse<string>>
 {
     public Guid FranchiseeId { get; set; }
-    public Guid StoreId      { get; set; }   // lấy từ JWT claim
+    public Guid StoreId { get; set; }
     public CreateStaffRequest Dto { get; set; }
 
     public CreateStaffCommand(Guid franchiseeId, Guid storeId, CreateStaffRequest dto)
     {
         FranchiseeId = franchiseeId;
-        StoreId      = storeId;
+        StoreId = storeId;
         Dto          = dto;
     }
 }
@@ -26,7 +26,9 @@ public class CreateStaffCommandHandler : IRequestHandler<CreateStaffCommand, Api
     private readonly IEventBus _eventBus;
 
     public CreateStaffCommandHandler(IEventBus eventBus)
-        => _eventBus = eventBus;
+    {
+        _eventBus = eventBus;
+    }
 
     public async Task<ApiResponse<string>> Handle(CreateStaffCommand request, CancellationToken cancellationToken)
     {
@@ -34,7 +36,7 @@ public class CreateStaffCommandHandler : IRequestHandler<CreateStaffCommand, Api
             throw new ApiException(ResponseError.InvalidStaffRole);
 
         if (request.StoreId == Guid.Empty)
-            throw new ApiException(ResponseError.StoreNotBelongToFranchisee);
+            throw new ApiException(ResponseError.FranchiseeStoreNotSynced);
 
         await _eventBus.PublishAsync(new StaffAccountCreationRequestedIntegrationEvent
         {

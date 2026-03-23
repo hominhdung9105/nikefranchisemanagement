@@ -28,9 +28,9 @@ namespace Franchise.API.Controllers
         public async Task<IActionResult> CreateStaff([FromBody] CreateStaffRequest request)
         {
             var franchiseeId = User.GetFranchiseeId();
-            var storeId      = User.GetStoreId();  // lấy từ JWT claim (FranchiseeProfile.StoreId)
+            var claimedStoreId = User.GetStoreId();
 
-            var result = await _mediator.Send(new CreateStaffCommand(franchiseeId, storeId, request));
+            var result = await _mediator.Send(new CreateStaffCommand(franchiseeId, claimedStoreId, request));
             return CreatedAtAction(null, result);
         }
 

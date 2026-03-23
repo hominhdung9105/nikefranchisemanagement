@@ -9,8 +9,8 @@ using Shared.IntegrationEvents.Events.IAM;
 namespace IAM.Application.IntegrationEventHandlers;
 
 /// <summary>
-/// Nhận event từ Franchise service khi franchisee yêu cầu tạo staff/manager account.
-/// Tạo User + StaffProfile trong IAM DB rồi gửi email chào mừng.
+/// Receives staff/manager account creation requests from Franchise service,
+/// creates User + StaffProfile in IAM, then sends the welcome email.
 /// </summary>
 public class StaffAccountCreationRequestedIntegrationEventHandler
     : IIntegrationEventHandler<StaffAccountCreationRequestedIntegrationEvent>
@@ -24,67 +24,93 @@ public class StaffAccountCreationRequestedIntegrationEventHandler
         IIamEmailService emailService,
         ILogger<StaffAccountCreationRequestedIntegrationEventHandler> logger)
     {
-        _mediator     = mediator;
+        _mediator = mediator;
         _emailService = emailService;
-        _logger       = logger;
+        _logger = logger;
     }
 
     public async Task Handle(StaffAccountCreationRequestedIntegrationEvent @event)
     {
         _logger.LogInformation(
-            "Handling StaffAccountCreationRequested — FranchiseeId={FranchiseeId}, Email={Email}, Role={Role}, StoreId={StoreId}",
-            @event.FranchiseeId, @event.Email, @event.Role, @event.StoreId);
+            "Handling StaffAccountCreationRequested. FranchiseeId={FranchiseeId}, Email={Email}, Role={Role}, StoreId={StoreId}",
+            @event.FranchiseeId,
+            @event.Email,
+            @event.Role,
+            @event.StoreId);
 
         try
         {
-            var username = @event.Email.Split('@')[0];
+            var username = GenerateUsername(@event.Email);
             var password = GenerateTemporaryPassword();
 
-            // Tạo User + StaffProfile trong IAM DB (atomic)
             var dto = new CreateStaffRequestDto
             {
-                Username     = username,
-                Email        = @event.Email,
-                Password     = password,
-                StoreId      = @event.StoreId,
+                Username = username,
+                Email = @event.Email,
+                Password = password,
+                StoreId = @event.StoreId,
                 FranchiseeId = @event.FranchiseeId,
-                Position     = @event.Role,   // "Manager" | "Staff"
-                Role         = @event.Role
+                Position = @event.Role,
+                Role = @event.Role
             };
 
             var response = await _mediator.Send(new CreateStaffCommand(dto));
 
-            if (response?.Succeeded == true)
-            {
-                _logger.LogInformation(
-                    "Staff account + StaffProfile created. UserId={UserId}, Email={Email}, Role={Role}",
-                    response.Data?.Id, @event.Email, @event.Role);
-
-                // Gửi email chào mừng với mật khẩu tạm thời
-                await _emailService.SendWelcomeEmailAsync(
-                    toEmail:           @event.Email,
-                    fullName:          @event.FullName,
-                    username:          username,
-                    temporaryPassword: password);
-            }
-            else
+            if (response?.Succeeded != true)
             {
                 _logger.LogWarning(
-                    "Failed to create staff account for Email={Email}. Message={Message}",
-                    @event.Email, response?.Message);
+                    "Failed to create staff account for Email={Email}, Role={Role}, StoreId={StoreId}. Message={Message}",
+                    @event.Email,
+                    @event.Role,
+                    @event.StoreId,
+                    response?.Message);
+                return;
             }
+
+            _logger.LogInformation(
+                "Staff account created successfully. UserId={UserId}, Email={Email}, Role={Role}, StoreId={StoreId}",
+                response.Data?.Id,
+                @event.Email,
+                @event.Role,
+                @event.StoreId);
+
+            await _emailService.SendWelcomeEmailAsync(
+                toEmail: @event.Email,
+                fullName: @event.FullName,
+                username: username,
+                temporaryPassword: password);
+
+            _logger.LogInformation(
+                "Welcome email dispatch attempted for Email={Email}, Role={Role}",
+                @event.Email,
+                @event.Role);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex,
-                "Error handling StaffAccountCreationRequestedIntegrationEvent for Email={Email}", @event.Email);
+            _logger.LogError(
+                ex,
+                "Error handling StaffAccountCreationRequestedIntegrationEvent for Email={Email}, Role={Role}, StoreId={StoreId}",
+                @event.Email,
+                @event.Role,
+                @event.StoreId);
         }
     }
 
     private static string GenerateTemporaryPassword()
     {
         const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%";
-        var random = new Random();
-        return new string(Enumerable.Repeat(chars, 12).Select(s => s[random.Next(s.Length)]).ToArray());
+        return new string(
+            Enumerable.Repeat(chars, 12)
+                .Select(s => s[Random.Shared.Next(s.Length)])
+                .ToArray());
+    }
+
+    private static string GenerateUsername(string email)
+    {
+        var baseUsername = email.Split('@')[0].Trim();
+        if (string.IsNullOrWhiteSpace(baseUsername))
+            baseUsername = "staff";
+
+        return $"{baseUsername}{Random.Shared.Next(1000, 9999)}";
     }
 }
