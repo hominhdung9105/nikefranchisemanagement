@@ -44,7 +44,9 @@ public class CreateStaffCommandHandler : IRequestHandler<CreateStaffCommand, Api
             CreatedAt    = DateTime.UtcNow,
             StaffProfile = new StaffProfile
             {
-                StoreId    = dto.StoreId ?? Guid.Empty,
+                StoreId    = (dto.StoreId.HasValue && dto.StoreId.Value != Guid.Empty)
+                             ? dto.StoreId.Value
+                             : throw new ApiException(ResponseError.StoreIdRequired),
                 Position   = Enum.TryParse<StaffPosition>(dto.Position, true, out var pos) ? pos : StaffPosition.Staff,
                 AssignedBy = dto.FranchiseeId,
                 AssignedAt = DateTime.UtcNow

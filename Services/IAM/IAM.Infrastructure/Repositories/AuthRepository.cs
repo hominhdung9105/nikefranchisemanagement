@@ -70,6 +70,34 @@ namespace IAM.Infrastructure.Repositories
                 .ToListAsync();
         }
 
+        public async Task<List<User>> GetStaffByStoreIdsAsync(List<Guid> storeIds, string? role = null)
+        {
+            var query = _context.Users
+                .Include(u => u.UserRoles)
+                    .ThenInclude(ur => ur.Role)
+                .Include(u => u.StaffProfile)
+                .Where(u => u.StaffProfile != null && storeIds.Contains(u.StaffProfile.StoreId));
+
+            if (!string.IsNullOrWhiteSpace(role))
+                query = query.Where(u => u.UserRoles.Any(ur => ur.Role.Name == role));
+
+            return await query.ToListAsync();
+        }
+
+        public async Task<List<User>> GetStaffByFranchiseeAsync(Guid franchiseeId, string? role = null)
+        {
+            var query = _context.Users
+                .Include(u => u.UserRoles)
+                    .ThenInclude(ur => ur.Role)
+                .Include(u => u.StaffProfile)
+                .Where(u => u.StaffProfile != null && u.StaffProfile.AssignedBy == franchiseeId);
+
+            if (!string.IsNullOrWhiteSpace(role))
+                query = query.Where(u => u.UserRoles.Any(ur => ur.Role.Name == role));
+
+            return await query.ToListAsync();
+        }
+
         public async Task AddUser(User user)
         {
             await _context.Users.AddAsync(user);

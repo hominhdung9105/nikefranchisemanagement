@@ -289,6 +289,9 @@ public enum ResponseError
 
     [ResponseErrorAttr("Store information is not available in your session yet. Please sign in again after your franchisee account and store have finished syncing.", 400, 10006)]
     FranchiseeStoreNotSynced,
+
+    [ResponseErrorAttr("StoreId is required and cannot be empty.", 400, 10007)]
+    StoreIdRequired,
 }
 
 [AttributeUsage(AttributeTargets.Field)]

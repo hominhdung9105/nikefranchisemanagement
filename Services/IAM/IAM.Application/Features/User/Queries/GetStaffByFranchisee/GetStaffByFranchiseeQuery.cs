@@ -24,16 +24,8 @@ public class GetStaffByFranchiseeQueryHandler : IRequestHandler<GetStaffByFranch
 
     public async Task<ApiResponse<IReadOnlyList<StaffUserResponseDto>>> Handle(GetStaffByFranchiseeQuery request, CancellationToken cancellationToken)
     {
-        var users = await _unitOfWork.Auth.GetAllUsersAsync();
-
-        var staffUsers = users
-            .Where(u => u.StaffProfile != null && u.StaffProfile.AssignedBy == request.FranchiseeId)
-            .ToList();
-
-        if (!string.IsNullOrWhiteSpace(request.Role))
-            staffUsers = staffUsers
-                .Where(u => u.UserRoles.Any(ur => ur.Role.Name.Equals(request.Role, StringComparison.OrdinalIgnoreCase)))
-                .ToList();
+        // Query filtered directly at DB level — no full-table scan
+        var staffUsers = await _unitOfWork.Auth.GetStaffByFranchiseeAsync(request.FranchiseeId, request.Role);
 
         var result = staffUsers.Select(u => new StaffUserResponseDto
         {
