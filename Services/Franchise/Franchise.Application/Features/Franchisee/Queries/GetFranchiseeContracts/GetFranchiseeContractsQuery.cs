@@ -144,3 +144,42 @@ public class GetFranchiseeContractFileUrlByIdQueryHandler : IRequestHandler<GetF
         return ApiResponse<string>.Success(contract.ContractFileUrl);
     }
 }
+
+// ── GetSignedContractFileUrlQuery ─────────────────────────────────────────────
+
+public class GetFranchiseeSignedContractFileUrlByIdQuery : IRequest<ApiResponse<string>>
+{
+    public Guid Id { get; set; }
+    public Guid FranchiseeId { get; set; }
+
+    public GetFranchiseeSignedContractFileUrlByIdQuery(Guid id, Guid franchiseeId)
+    {
+        Id = id;
+        FranchiseeId = franchiseeId;
+    }
+}
+
+public class GetFranchiseeSignedContractFileUrlByIdQueryHandler
+    : IRequestHandler<GetFranchiseeSignedContractFileUrlByIdQuery, ApiResponse<string>>
+{
+    private readonly IFranchiseContractRepository _contractRepo;
+
+    public GetFranchiseeSignedContractFileUrlByIdQueryHandler(IFranchiseContractRepository contractRepo)
+        => _contractRepo = contractRepo;
+
+    public async Task<ApiResponse<string>> Handle(
+        GetFranchiseeSignedContractFileUrlByIdQuery request, CancellationToken cancellationToken)
+    {
+        var contract = await _contractRepo.GetContractByIdAsync(request.Id);
+        if (contract == null)
+            throw new ApiException(ResponseError.ContractNotFound);
+
+        if (contract.FranchiseeId != request.FranchiseeId)
+            throw new ApiException(ResponseError.ContractNotBelongToFranchisee);
+
+        if (string.IsNullOrWhiteSpace(contract.SignedContractFileUrl))
+            throw new ApiException(ResponseError.ContractFileUrlNotFound);
+
+        return ApiResponse<string>.Success(contract.SignedContractFileUrl);
+    }
+}

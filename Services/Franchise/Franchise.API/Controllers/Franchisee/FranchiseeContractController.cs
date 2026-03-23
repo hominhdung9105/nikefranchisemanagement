@@ -51,14 +51,27 @@ namespace Franchise.API.Controllers
             return Ok(await _mediator.Send(new GetFranchiseeContractsQuery(User.GetFranchiseeId(), filter)));
         }
 
-        /// <summary>Task 3.9 — Franchisee xem hợp đồng (detail)</summary>
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetContractById(Guid id)
-            => Ok(await _mediator.Send(new GetFranchiseeContractByIdQuery(id, User.GetFranchiseeId())));
+        /// <summary>Lấy danh sách hợp đồng đã ký đầy đủ (FullySigned)</summary>
+        [HttpGet("signed")]
+        public async Task<IActionResult> GetSignedContracts()
+        {
+            var filter = new ContractFilterDto { Status = "FullySigned", Page = 1, PageSize = 100 };
+            return Ok(await _mediator.Send(new GetFranchiseeContractsQuery(User.GetFranchiseeId(), filter)));
+        }
 
-        /// <summary>Lấy contractFileUrl theo ContractId</summary>
+        /// <summary>Task 3.9 — Franchisee xem hợp đồng (detail)</summary> không cần thiết vì get all có cả list và detail rồi, nếu cần detail thì gọi get all rồi filter ra thôi, tránh tạo thêm endpoint
+        //[HttpGet("{id}")]
+        //public async Task<IActionResult> GetContractById(Guid id)
+        //    => Ok(await _mediator.Send(new GetFranchiseeContractByIdQuery(id, User.GetFranchiseeId())));
+
+        /// <summary>Lấy contractFileUrl theo ContractId (file PDF gốc hệ thống)</summary>
         [HttpGet("{id}/file-url")]
         public async Task<IActionResult> GetContractFileUrlById(Guid id)
             => Ok(await _mediator.Send(new GetFranchiseeContractFileUrlByIdQuery(id, User.GetFranchiseeId())));
+
+        /// <summary>Lấy signed-file-url theo ContractId (file PDF franchisee đã ký nộp lại)</summary>
+        [HttpGet("{id}/signed-file-url")]
+        public async Task<IActionResult> GetSignedContractFileUrlById(Guid id)
+            => Ok(await _mediator.Send(new GetFranchiseeSignedContractFileUrlByIdQuery(id, User.GetFranchiseeId())));
     }
 }
