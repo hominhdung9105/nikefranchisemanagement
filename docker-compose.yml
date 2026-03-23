@@ -237,6 +237,7 @@ services:
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
       - RabbitMQ__Password=${RABBITMQ_PASSWORD}
+      - ServiceUrls__ApiGateway=http://api-gateway:8080
     ports:
       - "5007:8080"
     volumes:
