@@ -19,26 +19,26 @@ namespace Franchise.API.Controllers
             _mediator = mediator;
         }
 
-        /// <summary>
-        /// Admin lấy toàn bộ Franchisee (có phân trang)
-        /// </summary>
-        [HttpGet("all")]
-        public async Task<IActionResult> GetAllFranchisees(
-            [FromQuery] FranchiseeStatus? status,
-            [FromQuery] string? search,
-            [FromQuery] int page = 1,
-            [FromQuery] int pageSize = 20)
-        {
-            var filter = new FranchiseeFilterDto
-            {
-                Status = status,
-                Search = search,
-                Page = page,
-                PageSize = pageSize
-            };
-            var result = await _mediator.Send(new GetFranchiseesQuery(filter));
-            return Ok(result);
-        }
+        ///// <summary>
+        ///// Admin lấy toàn bộ Franchisee (có phân trang)
+        ///// </summary>
+        //[HttpGet("all")]
+        //public async Task<IActionResult> GetAllFranchisees(
+        //    [FromQuery] FranchiseeStatus? status,
+        //    [FromQuery] string? search,
+        //    [FromQuery] int page = 1,
+        //    [FromQuery] int pageSize = 20)
+        //{
+        //    var filter = new FranchiseeFilterDto
+        //    {
+        //        Status = status,
+        //        Search = search,
+        //        Page = page,
+        //        PageSize = pageSize
+        //    };
+        //    var result = await _mediator.Send(new GetFranchiseesQuery(filter));
+        //    return Ok(result);
+        //}
 
         /// <summary>
         /// Xem danh sách Franchisee
