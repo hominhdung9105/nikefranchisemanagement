@@ -6,6 +6,8 @@ services:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: ${DB_SA_PASSWORD}
       MSSQL_PID: ${MSSQL_PID:-Standard}
+    ports:
+      - "1434:1433"
     volumes:
       - sqlserver-prod-data:/var/opt/mssql
     networks:
