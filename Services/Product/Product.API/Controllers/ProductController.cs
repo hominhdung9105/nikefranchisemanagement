@@ -1,9 +1,8 @@
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Product.Application.Dtos.Products.Requests;
 using Product.Application.Exceptions.ResponseError;
-using Product.Application.Interface.Services;
-using System;
-using System.Threading.Tasks;
+using Product.Application.Features.Products;
 
 namespace Product.API.Controllers
 {
@@ -11,66 +10,42 @@ namespace Product.API.Controllers
     [ApiController]
     public class ProductController : ControllerBase
     {
-        private readonly IProductService _productService;
+        private readonly IMediator _mediator;
 
-        public ProductController(IProductService productService)
+        public ProductController(IMediator mediator)
         {
-            _productService = productService;
+            _mediator = mediator;
         }
 
         [HttpGet]
         public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
-        {
-            var result = await _productService.GetAllProductsAsync(page, pageSize);
-            return Ok(result);
-        }
+            => Ok(await _mediator.Send(new GetAllProductsQuery(page, pageSize)));
 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(Guid id)
         {
-            var result = await _productService.GetProductByIdAsync(id);
-            if (result == null)
-            {
-                return NotFound(new ResponseError("Product not found"));
-            }
-            return Ok(result);
+            var result = await _mediator.Send(new GetProductByIdQuery(id));
+            return result == null ? NotFound(new ResponseError("Product not found")) : Ok(result);
         }
 
         [HttpGet("category/{categoryId}")]
         public async Task<IActionResult> GetByCategory(Guid categoryId)
-        {
-            var result = await _productService.GetProductsByCategoryAsync(categoryId);
-            return Ok(result);
-        }
+            => Ok(await _mediator.Send(new GetProductsByCategoryQuery(categoryId)));
 
-        /// <summary>
-        /// Simple search by term (legacy endpoint, use /search/advanced for better results)
-        /// </summary>
         [HttpGet("search")]
         public async Task<IActionResult> Search([FromQuery] string term)
-        {
-            var result = await _productService.SearchProductsAsync(term);
-            return Ok(result);
-        }
+            => Ok(await _mediator.Send(new SearchProductsQuery(term)));
 
-        /// <summary>
-        /// Advanced search with multiple filters and pagination
-        /// </summary>
-        /// <param name="request">Search parameters including filters and pagination</param>
-        /// <returns>Paginated list of products matching the criteria</returns>
         [HttpGet("search/advanced")]
         public async Task<IActionResult> SearchAdvanced([FromQuery] ProductSearchRequest request)
-        {
-            var result = await _productService.SearchProductsAdvancedAsync(request);
-            return Ok(result);
-        }
+            => Ok(await _mediator.Send(new SearchProductsAdvancedQuery(request)));
 
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateProductRequest request)
         {
             try
             {
-                var result = await _productService.CreateProductAsync(request);
+                var result = await _mediator.Send(new CreateProductCommand(request));
                 return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
             }
             catch (InvalidOperationException ex)
@@ -83,22 +58,18 @@ namespace Product.API.Controllers
         public async Task<IActionResult> Update(Guid id, [FromBody] UpdateProductRequest request)
         {
             if (id != request.Id)
-            {
                 return BadRequest(new ResponseError("ID mismatch"));
-            }
-            await _productService.UpdateProductAsync(request);
+
+            await _mediator.Send(new UpdateProductCommand(request));
             return NoContent();
         }
 
-        /// <summary>
-        /// Update product status only (Active/Discontinued)
-        /// </summary>
         [HttpPatch("{id}/status")]
         public async Task<IActionResult> UpdateStatus(Guid id, [FromBody] UpdateProductStatusRequest request)
         {
             try
             {
-                await _productService.UpdateProductStatusAsync(id, request);
+                await _mediator.Send(new UpdateProductStatusCommand(id, request));
                 return NoContent();
             }
             catch (InvalidOperationException ex)
@@ -110,7 +81,7 @@ namespace Product.API.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(Guid id)
         {
-            await _productService.DeleteProductAsync(id);
+            await _mediator.Send(new DeleteProductCommand(id));
             return NoContent();
         }
     }

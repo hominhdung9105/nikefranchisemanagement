@@ -1,0 +1,73 @@
+using PurchaseOrder.Application.Features.Common.Dtos;
+using PurchaseOrder.Domain.Entities;
+using PurchaseOrder.Domain.Enums;
+using POEntity = PurchaseOrder.Domain.Entities.PurchaseOrder;
+
+namespace PurchaseOrder.Application.Features.Common.Mappings;
+
+internal static class PurchaseOrderMappings
+{
+    public static PurchaseOrderDto ToDto(this POEntity entity)
+    {
+        return new PurchaseOrderDto
+        {
+            Id = entity.Id,
+            Code = entity.Code,
+            FranchiseeId = entity.FranchiseeId,
+            StoreId = entity.StoreId,
+            Status = entity.Status,
+            TotalAmount = entity.TotalAmount,
+            CreatedAt = entity.CreatedAt,
+            Note = entity.Note,
+            ApprovedBy = entity.ApprovedBy,
+            ApprovedAt = entity.ApprovedAt,
+            ShippedAt = entity.ShippedAt,
+            DeliveredAt = entity.DeliveredAt,
+            RejectReason = entity.RejectReason ?? string.Empty,
+            Items = entity.Items.Select(i => new PurchaseOrderItemDto
+            {
+                Id = i.Id,
+                ProductVariantId = i.ProductVariantId,
+                ProductName = i.ProductName,
+                SKU = i.SKU,
+                RequestedQuantity = i.RequestedQuantity,
+                ApprovedQuantity = i.ApprovedQuantity,
+                ReceivedQuantity = i.ReceivedQuantity,
+                UnitPrice = i.UnitPrice,
+                TotalPrice = i.RequestedQuantity * i.UnitPrice
+            }).ToList()
+        };
+    }
+
+    public static POEntity CreateSubmittedOrder(CreatePurchaseOrderRequest request, Guid franchiseeId, Guid storeId)
+    {
+        var purchaseOrderId = Guid.NewGuid();
+
+        return new POEntity
+        {
+            Id = purchaseOrderId,
+            Code = GeneratePOCode(),
+            FranchiseeId = franchiseeId,
+            StoreId = storeId,
+            Status = PurchaseOrderStatus.Submitted,
+            TotalAmount = request.Items.Sum(i => i.RequestedQuantity * i.UnitPrice),
+            CreatedAt = DateTime.UtcNow,
+            Note = request.Note,
+            Items = request.Items.Select(i => new PurchaseOrderItem
+            {
+                Id = Guid.NewGuid(),
+                PurchaseOrderId = purchaseOrderId,
+                ProductVariantId = i.ProductVariantId,
+                ProductName = i.ProductName,
+                SKU = i.SKU,
+                RequestedQuantity = i.RequestedQuantity,
+                UnitPrice = i.UnitPrice
+            }).ToList()
+        };
+    }
+
+    private static string GeneratePOCode()
+    {
+        return $"PO-{DateTime.Now:yyMMdd-HHmm}";
+    }
+}

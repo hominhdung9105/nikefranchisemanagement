@@ -1,5 +1,6 @@
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using Order.Application.Interface.Services;
+using Order.Application.Features.Orders.Queries;
 
 namespace Order.API.Controllers.Internal;
 
@@ -7,26 +8,26 @@ namespace Order.API.Controllers.Internal;
 [Route("api/internal/orders")]
 public class InternalOrdersController : ControllerBase
 {
-    private readonly IOrderService _orderService;
+    private readonly IMediator _mediator;
 
-    public InternalOrdersController(IOrderService orderService)
+    public InternalOrdersController(IMediator mediator)
     {
-        _orderService = orderService;
+        _mediator = mediator;
     }
 
     [HttpGet("metrics/{storeId:guid}")]
     public async Task<IActionResult> GetStoreMetrics(Guid storeId)
-        => Ok(await _orderService.GetStoreMetricsAsync(storeId));
+        => Ok(await _mediator.Send(new GetStoreMetricsQuery(storeId)));
 
     [HttpGet("franchisee/{franchiseeId:guid}/revenue")]
     public async Task<IActionResult> GetFranchiseeRevenue(Guid franchiseeId, [FromQuery] string period = "month")
-        => Ok(await _orderService.GetFranchiseeRevenueAsync(franchiseeId, period));
+        => Ok(await _mediator.Send(new GetFranchiseeRevenueQuery(franchiseeId, period)));
 
     [HttpGet("franchisee/{franchiseeId:guid}/revenue/monthly")]
     public async Task<IActionResult> GetFranchiseeMonthlyRevenue(Guid franchiseeId, [FromQuery] int monthsBack = 6)
-        => Ok(await _orderService.GetFranchiseeMonthlyRevenueAsync(franchiseeId, monthsBack));
+        => Ok(await _mediator.Send(new GetFranchiseeMonthlyRevenueQuery(franchiseeId, monthsBack)));
 
     [HttpGet("franchisee/{franchiseeId:guid}/revenue/by-store")]
     public async Task<IActionResult> GetFranchiseeRevenueByStore(Guid franchiseeId)
-        => Ok(await _orderService.GetFranchiseeRevenueByStoreAsync(franchiseeId));
+        => Ok(await _mediator.Send(new GetFranchiseeRevenueByStoreQuery(franchiseeId)));
 }

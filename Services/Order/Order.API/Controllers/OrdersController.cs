@@ -1,7 +1,9 @@
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Order.Application.DTOs;
-using Order.Application.Interface.Services;
+using Order.Application.Features.Orders.Commands;
+using Order.Application.Features.Orders.Queries;
 using Shared.Common.Extensions;
 
 namespace Order.API.Controllers
@@ -11,27 +13,23 @@ namespace Order.API.Controllers
     [Authorize(Roles = "Staff")]
     public class OrdersController : ControllerBase
     {
-        private readonly IOrderService _orderService;
+        private readonly IMediator _mediator;
 
-        public OrdersController(IOrderService orderService)
+        public OrdersController(IMediator mediator)
         {
-            _orderService = orderService;
+            _mediator = mediator;
         }
 
         [HttpGet("metrics/{storeId:guid}")]
         public async Task<IActionResult> GetStoreMetrics(Guid storeId)
-        {
-            var result = await _orderService.GetStoreMetricsAsync(storeId);
-            return Ok(result);
-        }
+            => Ok(await _mediator.Send(new GetStoreMetricsQuery(storeId)));
 
         [HttpGet("franchisee/{franchiseeId:guid}/revenue")]
         public async Task<IActionResult> GetFranchiseeRevenue(Guid franchiseeId, [FromQuery] string period = "month")
         {
             try
             {
-                var result = await _orderService.GetFranchiseeRevenueAsync(franchiseeId, period);
-                return Ok(result);
+                return Ok(await _mediator.Send(new GetFranchiseeRevenueQuery(franchiseeId, period)));
             }
             catch (ArgumentException ex)
             {
@@ -41,17 +39,11 @@ namespace Order.API.Controllers
 
         [HttpGet("franchisee/{franchiseeId:guid}/revenue/monthly")]
         public async Task<IActionResult> GetFranchiseeMonthlyRevenue(Guid franchiseeId, [FromQuery] int monthsBack = 6)
-        {
-            var result = await _orderService.GetFranchiseeMonthlyRevenueAsync(franchiseeId, monthsBack);
-            return Ok(result);
-        }
+            => Ok(await _mediator.Send(new GetFranchiseeMonthlyRevenueQuery(franchiseeId, monthsBack)));
 
         [HttpGet("franchisee/{franchiseeId:guid}/revenue/by-store")]
         public async Task<IActionResult> GetFranchiseeRevenueByStore(Guid franchiseeId)
-        {
-            var result = await _orderService.GetFranchiseeRevenueByStoreAsync(franchiseeId);
-            return Ok(result);
-        }
+            => Ok(await _mediator.Send(new GetFranchiseeRevenueByStoreQuery(franchiseeId)));
 
         [HttpPost]
         public async Task<IActionResult> CreateOrder([FromBody] CreateOrderDto request)
@@ -61,12 +53,12 @@ namespace Order.API.Controllers
 
             try
             {
-                // Extract from JWT Claims
-                var staffId = User.GetUserId();
-                var storeId = User.GetStoreId();
-                var franchiseeId = User.GetFranchiseeId();
+                var response = await _mediator.Send(new CreateOrderCommand(
+                    request,
+                    User.GetStoreId(),
+                    User.GetFranchiseeId(),
+                    User.GetUserId()));
 
-                var response = await _orderService.CreateOrderAsync(request, storeId, franchiseeId, staffId);
                 return Created($"/api/orders/{response.OrderId}", response);
             }
             catch (ArgumentException ex)

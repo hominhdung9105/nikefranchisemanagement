@@ -1,0 +1,81 @@
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using PurchaseOrder.Application.Features.Common.Dtos;
+using PurchaseOrder.Application.Features.Franchisee.Commands;
+using PurchaseOrder.Application.Features.Franchisee.Queries;
+using Shared.Common.Extensions;
+
+namespace PurchaseOrder.API.Controllers.Franchisee;
+
+[ApiController]
+[Route("api/franchisee/purchase-orders")]
+[Authorize(Roles = "Franchisee")]
+public class FranchiseePurchaseOrdersController : ControllerBase
+{
+    private readonly IMediator _mediator;
+
+    public FranchiseePurchaseOrdersController(IMediator mediator)
+    {
+        _mediator = mediator;
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CreatePurchaseOrder([FromBody] CreatePurchaseOrderRequest request)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        var franchiseeId = User.GetFranchiseeId();
+        if (franchiseeId == Guid.Empty)
+            return Unauthorized(new { message = "Cannot identify franchisee from token." });
+
+        var storeId = User.GetStoreId();
+        if (storeId == Guid.Empty)
+            return Unauthorized(new { message = "Cannot identify store from token." });
+
+        try
+        {
+            var result = await _mediator.Send(new CreateFranchiseePurchaseOrderCommand(franchiseeId, storeId, request));
+            return Created($"/api/franchisee/purchase-orders/{result.Id}", result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = ex.Message });
+        }
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetPurchaseOrders([FromQuery] PurchaseOrderFilterDto filter)
+    {
+        var franchiseeId = User.GetFranchiseeId();
+        if (franchiseeId == Guid.Empty)
+            return Unauthorized(new { message = "Cannot identify franchisee from token." });
+
+        return Ok(await _mediator.Send(new GetFranchiseePurchaseOrdersQuery(franchiseeId, filter)));
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> GetPurchaseOrderById(Guid id)
+    {
+        var franchiseeId = User.GetFranchiseeId();
+        if (franchiseeId == Guid.Empty)
+            return Unauthorized(new { message = "Cannot identify franchisee from token." });
+
+        try
+        {
+            var po = await _mediator.Send(new GetFranchiseePurchaseOrderByIdQuery(id, franchiseeId));
+            return po == null
+                ? NotFound(new { message = $"Purchase Order {id} not found." })
+                : Ok(po);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
+        }
+    }
+}

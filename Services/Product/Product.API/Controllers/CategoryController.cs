@@ -1,9 +1,8 @@
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Product.Application.Dtos.Categories.Requests;
 using Product.Application.Exceptions.ResponseError;
-using Product.Application.Interface.Services;
-using System;
-using System.Threading.Tasks;
+using Product.Application.Features.Categories;
 
 namespace Product.API.Controllers
 {
@@ -11,49 +10,36 @@ namespace Product.API.Controllers
     [ApiController]
     public class CategoryController : ControllerBase
     {
-        private readonly ICategoryService _categoryService;
+        private readonly IMediator _mediator;
 
-        public CategoryController(ICategoryService categoryService)
+        public CategoryController(IMediator mediator)
         {
-            _categoryService = categoryService;
+            _mediator = mediator;
         }
 
         [HttpGet]
         public async Task<IActionResult> GetAll()
-        {
-            var result = await _categoryService.GetAllCategoriesAsync();
-            return Ok(result);
-        }
+            => Ok(await _mediator.Send(new GetAllCategoriesQuery()));
 
         [HttpGet("search")]
         public async Task<IActionResult> Search([FromQuery] CategorySearchRequest request)
-        {
-            var result = await _categoryService.SearchCategoriesAsync(request);
-            return Ok(result);
-        }
+            => Ok(await _mediator.Send(new SearchCategoriesQuery(request)));
 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(Guid id)
         {
-            var result = await _categoryService.GetCategoryByIdAsync(id);
-            if (result == null)
-            {
-                return NotFound(new ResponseError("Category not found"));
-            }
-            return Ok(result);
+            var result = await _mediator.Send(new GetCategoryByIdQuery(id));
+            return result == null ? NotFound(new ResponseError("Category not found")) : Ok(result);
         }
 
         [HttpGet("tree")]
         public async Task<IActionResult> GetTree()
-        {
-            var result = await _categoryService.GetCategoryTreeAsync();
-            return Ok(result);
-        }
+            => Ok(await _mediator.Send(new GetCategoryTreeQuery()));
 
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateCategoryRequest request)
         {
-            var result = await _categoryService.CreateCategoryAsync(request);
+            var result = await _mediator.Send(new CreateCategoryCommand(request));
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
 
@@ -61,17 +47,16 @@ namespace Product.API.Controllers
         public async Task<IActionResult> Update(Guid id, [FromBody] UpdateCategoryRequest request)
         {
             if (id != request.Id)
-            {
                 return BadRequest(new ResponseError("ID mismatch"));
-            }
-            await _categoryService.UpdateCategoryAsync(request);
+
+            await _mediator.Send(new UpdateCategoryCommand(request));
             return NoContent();
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(Guid id)
         {
-            await _categoryService.DeleteCategoryAsync(id);
+            await _mediator.Send(new DeleteCategoryCommand(id));
             return NoContent();
         }
     }

@@ -1,0 +1,24 @@
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+using Product.Application.Features.ProductVariants;
+
+namespace Product.API.Controllers.Internal;
+
+[ApiController]
+[Route("api/internal/product-variants")]
+public class InternalProductVariantsController : ControllerBase
+{
+    private readonly IMediator _mediator;
+
+    public InternalProductVariantsController(IMediator mediator)
+    {
+        _mediator = mediator;
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> GetById(Guid id)
+    {
+        var result = await _mediator.Send(new GetProductVariantByIdQuery(id));
+        return result == null ? NotFound() : Ok(result);
+    }
+}

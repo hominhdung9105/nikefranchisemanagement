@@ -20,7 +20,6 @@ namespace Order.Infrastructure.Services
         {
             try
             {
-                // This assumes Franchise Service exposes an endpoint to get the active contract's royalty rate
                 var response = await _httpClient.GetAsync($"/api/franchisees/{franchiseeId}/active-contract-rate");
                 if (response.IsSuccessStatusCode)
                 {
@@ -28,32 +27,28 @@ namespace Order.Infrastructure.Services
 
                     var wrapped = System.Text.Json.JsonSerializer.Deserialize<ApiResponseEnvelope<RoyaltyRateResponse>>(payload);
                     if (wrapped?.Succeeded == true && wrapped.Data != null)
-                    {
                         return wrapped.Data.RoyaltyRate;
-                    }
 
                     var rateResponse = System.Text.Json.JsonSerializer.Deserialize<RoyaltyRateResponse>(payload);
                     if (rateResponse != null)
-                    {
                         return rateResponse.RoyaltyRate;
-                    }
                 }
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to fetch royalty rate.");
             }
-            // Fallback or error if not reachable - real business logic might throw
-            return 8.0m; 
+
+            return 8.0m;
         }
 
         public async Task<ProductSnapshot?> GetProductSnapshotAsync(Guid productVariantId)
         {
             try
             {
-                // Try both route patterns while services are being standardized.
                 var candidateRoutes = new[]
                 {
+                    $"/api/internal/product-variants/{productVariantId}",
                     $"/api/ProductVariant/{productVariantId}",
                     $"/api/products/variants/{productVariantId}"
                 };
@@ -62,20 +57,11 @@ namespace Order.Infrastructure.Services
                 {
                     var response = await _httpClient.GetAsync(route);
                     if (!response.IsSuccessStatusCode)
-                    {
                         continue;
-                    }
 
                     var variant = await response.Content.ReadFromJsonAsync<ProductVariantResponse>();
-                    if (variant == null)
-                    {
+                    if (variant == null || !variant.IsActive)
                         continue;
-                    }
-
-                    if (!variant.IsActive)
-                    {
-                        return null;
-                    }
 
                     return new ProductSnapshot
                     {
@@ -91,6 +77,7 @@ namespace Order.Infrastructure.Services
             {
                 _logger.LogError(ex, "Failed to fetch product snapshot for {ProductVariantId}", productVariantId);
             }
+
             return null;
         }
 
@@ -98,12 +85,7 @@ namespace Order.Infrastructure.Services
         {
             try
             {
-                var payload = new
-                {
-                    Items = items
-                };
-
-                // This endpoint in Inventory Service should implement Optimistic Locking using the provided RowVersion
+                var payload = new { Items = items };
                 var response = await _httpClient.PostAsJsonAsync($"/api/inventory/stores/{storeId}/deduct-stock", payload);
 
                 if (response.IsSuccessStatusCode)
@@ -119,10 +101,7 @@ namespace Order.Infrastructure.Services
                 var message = error?.Message ?? $"Inventory deduction failed with status {(int)response.StatusCode}";
                 var isVersionConflict = response.StatusCode == HttpStatusCode.Conflict;
 
-                _logger.LogWarning(
-                    "Inventory deduction failed. Status: {StatusCode}, Message: {Message}",
-                    response.StatusCode,
-                    message);
+                _logger.LogWarning("Inventory deduction failed. Status: {StatusCode}, Message: {Message}", response.StatusCode, message);
 
                 return new InventoryDeductionResult
                 {

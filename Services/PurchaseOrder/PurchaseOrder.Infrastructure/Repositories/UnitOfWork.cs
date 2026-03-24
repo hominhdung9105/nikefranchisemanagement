@@ -2,7 +2,7 @@ using PurchaseOrder.Infrastructure.Persistence;
 
 namespace PurchaseOrder.Infrastructure.Repositories
 {
-    public class UnitOfWork : Application.Interface.Repositories.IUnitOfWork
+    public class UnitOfWork : PurchaseOrder.Application.Common.Interfaces.Repositories.IUnitOfWork
     {
         private readonly PurchaseOrderDbContext _context;
 

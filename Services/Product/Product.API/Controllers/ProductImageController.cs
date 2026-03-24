@@ -1,9 +1,7 @@
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using Product.Application.Exceptions.ResponseError;
-using Product.Application.Interface.Services;
+using Product.Application.Features.ProductImages;
 using Product.Domain.Entities;
-using System;
-using System.Threading.Tasks;
 
 namespace Product.API.Controllers
 {
@@ -11,31 +9,31 @@ namespace Product.API.Controllers
     [ApiController]
     public class ProductImageController : ControllerBase
     {
-        private readonly IProductImageService _imageService;
+        private readonly IMediator _mediator;
 
-        public ProductImageController(IProductImageService imageService)
+        public ProductImageController(IMediator mediator)
         {
-            _imageService = imageService;
+            _mediator = mediator;
         }
 
         [HttpPost("{productId}")]
         public async Task<IActionResult> AddImage(Guid productId, [FromBody] ProductImage image)
         {
-            await _imageService.AddImageAsync(productId, image);
-            return Ok(image);
+            var result = await _mediator.Send(new AddProductImageCommand(productId, image));
+            return Ok(result);
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> RemoveImage(Guid id)
         {
-            await _imageService.RemoveImageAsync(id);
+            await _mediator.Send(new RemoveProductImageCommand(id));
             return NoContent();
         }
 
         [HttpPut("{id}/primary")]
         public async Task<IActionResult> SetPrimary(Guid id)
         {
-            await _imageService.SetPrimaryImageAsync(id);
+            await _mediator.Send(new SetPrimaryProductImageCommand(id));
             return NoContent();
         }
     }

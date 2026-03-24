@@ -189,7 +189,7 @@ public class ReportingIntegrationService : IReportingIntegrationService
     {
         try
         {
-            var response = await _httpClient.GetAsync($"/api/purchase-orders/store/{storeId}/pending");
+            var response = await _httpClient.GetAsync($"/api/internal/purchase-orders/store/{storeId}/pending");
             if (response.IsSuccessStatusCode)
             {
                 var data = await response.Content.ReadFromJsonAsync<List<PendingDeliveryPODto>>();

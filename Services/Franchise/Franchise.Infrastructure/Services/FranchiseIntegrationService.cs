@@ -290,7 +290,7 @@ namespace Franchise.Infrastructure.Services
         {
             try
             {
-                var response = await _httpClient.GetAsync($"/api/productvariant/{variantId}");
+                var response = await _httpClient.GetAsync($"/api/internal/product-variants/{variantId}");
                 if (response.IsSuccessStatusCode)
                 {
                     var result = await response.Content.ReadFromJsonAsync<ProductVariantResponse>();
@@ -566,5 +566,7 @@ namespace Franchise.Infrastructure.Services
         }
     }
 }
+
+
 
 

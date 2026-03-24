@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using PurchaseOrder.Application.Interface.Repositories;
+using PurchaseOrder.Application.Common.Interfaces.Repositories;
 using PurchaseOrder.Domain.Enums;
 using PurchaseOrder.Infrastructure.Persistence;
 using POEntity = PurchaseOrder.Domain.Entities.PurchaseOrder;
@@ -67,7 +67,6 @@ namespace PurchaseOrder.Infrastructure.Repositories
             {
                 await _context.PurchaseOrderItems.AddRangeAsync(purchaseOrder.Items);
             }
-            await _context.SaveChangesAsync();
         }
 
         public Task UpdateAsync(POEntity purchaseOrder)
@@ -77,3 +76,4 @@ namespace PurchaseOrder.Infrastructure.Repositories
         }
     }
 }
+

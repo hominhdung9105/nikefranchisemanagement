@@ -1,6 +1,6 @@
 using System.Net.Http.Json;
 using Microsoft.Extensions.Logging;
-using PurchaseOrder.Application.Interface.Services;
+using PurchaseOrder.Application.Common.Interfaces.Services;
 
 namespace PurchaseOrder.Infrastructure.Services
 {
