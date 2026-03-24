@@ -90,7 +90,8 @@ public class GetFranchiseeStoreInventoryQueryHandler
                 Sku = variant?.Sku ?? string.Empty,
                 Price = variant?.CurrentPrice ?? 0,
                 Quantity = inventory.Quantity,
-                LowStockThreshold = inventory.LowStockThreshold
+                LowStockThreshold = inventory.LowStockThreshold,
+                UpdatedAt = inventory.UpdatedAt
             };
         }).ToList();
 
