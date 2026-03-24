@@ -67,6 +67,13 @@ public class PurchaseOrderItemSnapshotDto
     public decimal UnitPrice { get; set; }
 }
 
+public class PurchaseOrderStatusDto
+{
+    public byte Value { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+}
+
 public class PurchaseOrderFilterDto
 {
     public Guid? FranchiseeId { get; set; }

@@ -103,24 +103,4 @@ public class FranchiseePurchaseOrdersController : ControllerBase
 
         return Ok(await _mediator.Send(new GetFranchiseePurchaseOrdersQuery(franchiseeId, filter)));
     }
-
-    [HttpGet("{id:guid}")]
-    public async Task<IActionResult> GetPurchaseOrderById(Guid id)
-    {
-        var franchiseeId = User.GetFranchiseeId();
-        if (franchiseeId == Guid.Empty)
-            return Unauthorized(new { message = "Cannot identify franchisee from token." });
-
-        try
-        {
-            var po = await _mediator.Send(new GetFranchiseePurchaseOrderByIdQuery(id, franchiseeId));
-            return po == null
-                ? NotFound(new { message = $"Purchase Order {id} not found." })
-                : Ok(po);
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return StatusCode(403, new { message = ex.Message });
-        }
-    }
 }
