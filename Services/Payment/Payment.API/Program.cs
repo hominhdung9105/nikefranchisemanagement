@@ -6,3 +6,4 @@ builder.AddPaymentHosting();
 
 var app = builder.Build();
 await app.ConfigurePaymentPipelineAsync();
+await app.RunAsync();

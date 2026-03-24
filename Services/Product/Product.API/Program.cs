@@ -6,3 +6,4 @@ builder.AddProductHosting();
 
 var app = builder.Build();
 await app.ConfigureProductPipelineAsync();
+await app.RunAsync();
