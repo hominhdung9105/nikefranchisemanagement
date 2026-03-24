@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Franchise.Infrastructure.Migrations
 {
     [DbContext(typeof(FranchiseDbContext))]
-    [Migration("20260324061757_Init")]
-    partial class Init
+    [Migration("20260319130317_AddSignedContractFileUrl")]
+    partial class AddSignedContractFileUrl
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

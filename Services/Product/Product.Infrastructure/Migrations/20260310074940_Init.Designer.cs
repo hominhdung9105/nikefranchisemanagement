@@ -12,7 +12,7 @@ using Product.Infrastructure.Persistence;
 namespace Product.Infrastructure.Migrations
 {
     [DbContext(typeof(ProductDbContext))]
-    [Migration("20260324062519_Init")]
+    [Migration("20260310074940_Init")]
     partial class Init
     {
         /// <inheritdoc />

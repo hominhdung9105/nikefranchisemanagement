@@ -4,19 +4,17 @@ using Reporting.Domain.Entities;
 namespace Reporting.Infrastructure.Persistence
 {
     /// <summary>
-    /// Seeds a lightweight reporting dataset matching the compact franchise seed.
+    /// DataSeeder: 60 MonthlyRoyaltyReports (10 franchisees × 6 months) + 50 AuditLogs
     /// </summary>
     public class DataSeeder
     {
         private readonly ReportingDbContext _context;
 
-        private static readonly Guid Franchisee1Id = Guid.Parse("40000000-0000-0000-0000-000000000001");
-        private static readonly Guid Franchisee2Id = Guid.Parse("40000000-0000-0000-0000-000000000002");
-        private static readonly Guid[] LegacyFranchiseeIds = Enumerable.Range(1, 10)
-            .Select(i => Guid.Parse($"40000000-0000-0000-0000-{i:D12}"))
-            .ToArray();
+        // Cross-service fixed GUIDs matching Franchise.DataSeeder
+        private static readonly Guid[] FranchiseeIds = Enumerable.Range(1, 10)
+            .Select(i => Guid.Parse($"40000000-0000-0000-0000-{i:D12}")).ToArray();
 
-        private static readonly Guid AdminUserId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+        private static readonly Guid AdminId = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
         public DataSeeder(ReportingDbContext context)
         {
@@ -25,51 +23,40 @@ namespace Reporting.Infrastructure.Persistence
 
         public async Task SeedAsync()
         {
-            await CleanupSeedDataAsync();
             await SeedMonthlyRoyaltyReportsAsync();
             await SeedAuditLogsAsync();
         }
 
-        private async Task CleanupSeedDataAsync()
-        {
-            var reports = await _context.MonthlyRoyaltyReports
-                .Where(x => LegacyFranchiseeIds.Contains(x.FranchiseeId))
-                .ToListAsync();
-            var auditLogs = await _context.AuditLogs
-                .Where(x => x.UserId == AdminUserId && x.ServiceName == "FranchiseService")
-                .ToListAsync();
-
-            _context.MonthlyRoyaltyReports.RemoveRange(reports);
-            _context.AuditLogs.RemoveRange(auditLogs);
-
-            await _context.SaveChangesAsync();
-        }
-
         private async Task SeedMonthlyRoyaltyReportsAsync()
         {
+            if (await _context.MonthlyRoyaltyReports.CountAsync() >= 60) return;
+
             var reports = new List<MonthlyRoyaltyReport>();
 
-            for (var monthOffset = 5; monthOffset >= 0; monthOffset--)
+            for (int monthOffset = 5; monthOffset >= 0; monthOffset--)
             {
-                var month = DateTime.UtcNow.AddMonths(-monthOffset);
-                var period = month.ToString("yyyy-MM");
-                var growthStep = 5 - monthOffset;
+                var period = DateTime.UtcNow.AddMonths(-monthOffset).ToString("yyyy-MM");
 
-                reports.Add(CreateReport(
-                    Franchisee1Id,
-                    period,
-                    totalOrders: 24 + growthStep * 2,
-                    grossRevenue: 180_000_000m + growthStep * 12_000_000m,
-                    royaltyRate: 0.06m,
-                    generatedAt: month.AddDays(6)));
+                for (int i = 0; i < 10; i++)
+                {
+                    var totalOrders = 40 + (i * 5) + (monthOffset * 2);
+                    var avgOrderValue = 150_000m + (i * 10_000m);
+                    var grossRevenue = totalOrders * avgOrderValue;
+                    var royaltyRate = 0.08m;
+                    var royaltyFee = Math.Round(grossRevenue * royaltyRate, 0);
 
-                reports.Add(CreateReport(
-                    Franchisee2Id,
-                    period,
-                    totalOrders: 16 + growthStep * 2,
-                    grossRevenue: 120_000_000m + growthStep * 9_000_000m,
-                    royaltyRate: 0.08m,
-                    generatedAt: month.AddDays(6)));
+                    reports.Add(new MonthlyRoyaltyReport
+                    {
+                        Id = Guid.NewGuid(),
+                        FranchiseeId = FranchiseeIds[i],
+                        Period = period,
+                        TotalOrders = totalOrders,
+                        GrossRevenue = grossRevenue,
+                        TotalRoyaltyFee = royaltyFee,
+                        NetRevenue = grossRevenue - royaltyFee,
+                        GeneratedAt = DateTime.UtcNow.AddMonths(-monthOffset).AddDays(5)
+                    });
+                }
             }
 
             await _context.MonthlyRoyaltyReports.AddRangeAsync(reports);
@@ -78,79 +65,49 @@ namespace Reporting.Infrastructure.Persistence
 
         private async Task SeedAuditLogsAsync()
         {
-            var now = DateTime.UtcNow;
+            if (await _context.AuditLogs.CountAsync() >= 50) return;
 
-            var logs = new[]
+            var actions = new[]
             {
-                CreateAuditLog("CREATE_CONTRACT", "FranchiseContract", ContractEntityId(1), now.AddMonths(-6).AddDays(-14)),
-                CreateAuditLog("CREATE_STORE", "Store", StoreEntityId(1), now.AddMonths(-6).AddDays(-10)),
-                CreateAuditLog("CREATE_ORDER", "Order", OrderEntityId(1), now.AddMonths(-5).AddDays(-20)),
-                CreateAuditLog("PROCESS_PAYMENT", "Payment", PaymentEntityId(1), now.AddMonths(-5).AddDays(-20)),
-                CreateAuditLog("APPROVE_APPLICATION", "FranchiseApplication", ApplicationEntityId(2), now.AddMonths(-5).AddDays(-25)),
-                CreateAuditLog("CREATE_CONTRACT", "FranchiseContract", ContractEntityId(2), now.AddMonths(-5).AddDays(-14)),
-                CreateAuditLog("CREATE_STORE", "Store", StoreEntityId(2), now.AddMonths(-5).AddDays(-11)),
-                CreateAuditLog("ASSIGN_CONSULTANT", "FranchiseApplication", ApplicationEntityId(3), now.AddDays(-10)),
-                CreateAuditLog("CREATE_SITE_INSPECTION", "SiteInspection", Guid.Parse("52000000-0000-0000-0000-000000000003"), now.AddDays(-5)),
-                CreateAuditLog("GENERATE_REPORT", "MonthlyRoyaltyReport", Guid.NewGuid(), now.AddDays(-1))
+                "LOGIN", "LOGOUT", "CREATE_APPLICATION", "APPROVE_APPLICATION", "REJECT_APPLICATION",
+                "ASSIGN_CONSULTANT", "CREATE_SITE_INSPECTION", "APPROVE_SITE_INSPECTION", "SELECT_PACKAGE",
+                "CREATE_CONTRACT", "SIGN_CONTRACT", "CREATE_STORE", "UPDATE_STORE_STATUS",
+                "CREATE_PURCHASE_ORDER", "APPROVE_PURCHASE_ORDER", "SHIP_PURCHASE_ORDER", "DELIVER_PURCHASE_ORDER",
+                "CREATE_ORDER", "PROCESS_PAYMENT"
             };
 
-            await _context.AuditLogs.AddRangeAsync(logs);
+            var entities = new[]
+            {
+                "User", "FranchiseApplication", "FranchiseContract", "Store", "PurchaseOrder", "Order", "Payment"
+            };
+
+            var auditLogs = new List<AuditLog>();
+            var random = new Random(42);
+
+            for (int i = 0; i < 50; i++)
+            {
+                var action = actions[i % actions.Length];
+                var entity = entities[i % entities.Length];
+                var daysAgo = random.Next(1, 60);
+
+                auditLogs.Add(new AuditLog
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = AdminId,
+                    ServiceName = "FranchiseService",
+                    Action = action,
+                    EntityType = entity,
+                    EntityId = Guid.NewGuid(),
+                    OldData = null,
+                    NewData = $"{{ \"action\": \"{action}\", \"entity\": \"{entity}\", \"index\": {i + 1} }}",
+                    IpAddress = $"192.168.1.{(i % 254) + 1}",
+                    UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+                    CreatedAt = DateTime.UtcNow.AddDays(-daysAgo).AddHours(-random.Next(0, 23))
+                });
+            }
+
+            await _context.AuditLogs.AddRangeAsync(auditLogs);
             await _context.SaveChangesAsync();
         }
-
-        private static MonthlyRoyaltyReport CreateReport(
-            Guid franchiseeId,
-            string period,
-            int totalOrders,
-            decimal grossRevenue,
-            decimal royaltyRate,
-            DateTime generatedAt)
-        {
-            var royaltyFee = Math.Round(grossRevenue * royaltyRate, 2);
-
-            return new MonthlyRoyaltyReport
-            {
-                Id = Guid.NewGuid(),
-                FranchiseeId = franchiseeId,
-                Period = period,
-                TotalOrders = totalOrders,
-                GrossRevenue = grossRevenue,
-                TotalRoyaltyFee = royaltyFee,
-                NetRevenue = grossRevenue - royaltyFee,
-                GeneratedAt = generatedAt
-            };
-        }
-
-        private static AuditLog CreateAuditLog(string action, string entityType, Guid entityId, DateTime createdAt)
-        {
-            return new AuditLog
-            {
-                Id = Guid.NewGuid(),
-                UserId = AdminUserId,
-                ServiceName = "FranchiseService",
-                Action = action,
-                EntityType = entityType,
-                EntityId = entityId,
-                NewData = $"{{ \"action\": \"{action}\", \"entityType\": \"{entityType}\" }}",
-                IpAddress = "127.0.0.1",
-                UserAgent = "SeedData/1.0",
-                CreatedAt = createdAt
-            };
-        }
-
-        private static Guid ApplicationEntityId(int index)
-            => Guid.Parse($"50000000-0000-0000-0000-{index:D12}");
-
-        private static Guid ContractEntityId(int index)
-            => Guid.Parse($"60000000-0000-0000-0000-{index:D12}");
-
-        private static Guid StoreEntityId(int index)
-            => Guid.Parse($"30000000-0000-0000-0000-{index:D12}");
-
-        private static Guid OrderEntityId(int index)
-            => Guid.Parse($"90000000-0000-0000-0000-{index:D12}");
-
-        private static Guid PaymentEntityId(int index)
-            => Guid.Parse($"92000000-0000-0000-0000-{index:D12}");
     }
 }
