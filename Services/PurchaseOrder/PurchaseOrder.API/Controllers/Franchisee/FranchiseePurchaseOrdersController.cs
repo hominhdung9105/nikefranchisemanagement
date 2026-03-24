@@ -37,7 +37,7 @@ public class FranchiseePurchaseOrdersController : ControllerBase
         try
         {
             var result = await _mediator.Send(new CreateFranchiseePurchaseOrderCommand(franchiseeId, storeId, request));
-            return Created($"/api/franchisee/purchase-orders/{result.Id}", result);
+            return Created($"/api/franchisee/purchase-orders/{result.Id}", result);//TODO: XEm lại
         }
         catch (ArgumentException ex)
         {

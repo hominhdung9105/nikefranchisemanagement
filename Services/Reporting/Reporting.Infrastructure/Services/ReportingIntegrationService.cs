@@ -209,7 +209,7 @@ public class ReportingIntegrationService : IReportingIntegrationService
     {
         try
         {
-            var response = await _httpClient.GetAsync("/api/admin/royalties/summary");
+            var response = await _httpClient.GetAsync("/api/internal/royalties/summary");
             if (response.IsSuccessStatusCode)
             {
                 var data = await response.Content.ReadFromJsonAsync<List<FranchiseeRoyaltySummaryDto>>();

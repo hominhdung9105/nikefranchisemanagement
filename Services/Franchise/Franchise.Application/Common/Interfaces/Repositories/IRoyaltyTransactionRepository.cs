@@ -1,4 +1,5 @@
 using Franchise.Domain.Entities;
+using Franchise.Application.Features.Common.Dtos;
 
 namespace Franchise.Application.Interface.Repositories
 {
@@ -6,6 +7,8 @@ namespace Franchise.Application.Interface.Repositories
     {
         Task<decimal> GetTotalRoyaltyByPeriodAsync(string period);
         Task<decimal> GetRoyaltyByFranchiseeAndPeriodAsync(Guid franchiseeId, string period);
+        Task<List<FranchiseeRoyaltyAggregateDto>> GetRoyaltySummaryAggregatesAsync(string currentPeriod);
+        Task<List<QuarterlyRevenueShareAggregateDto>> GetQuarterlyRevenueShareAggregatesAsync(int? year = null);
         Task CreateRoyaltyTransactionAsync(RoyaltyTransaction transaction);
     }
 }
