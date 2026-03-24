@@ -224,6 +224,7 @@ services:
       JwtConfig__Issuer: ${JWT_ISSUER}
       JwtConfig__Audience: ${JWT_AUDIENCE}
       ServiceUrls__InventoryService: http://inventory-api:8080
+      ServiceUrls__ProductService: http://product-api:8080
       RabbitMQ__Host: rabbitmq
       RabbitMQ__Port: 5672
       RabbitMQ__Username: ${RABBITMQ_USERNAME}

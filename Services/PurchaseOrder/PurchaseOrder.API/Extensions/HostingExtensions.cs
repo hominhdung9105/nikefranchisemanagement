@@ -75,7 +75,13 @@ public static class HostingExtensions
 
         services.AddHttpClient<IInventoryIntegrationService, InventoryIntegrationService>(client =>
         {
-            client.BaseAddress = new Uri(configuration["ServiceUrls:InventoryService"] ?? "http://localhost:5002");
+            client.BaseAddress = new Uri(configuration["ServiceUrls:InventoryService"] ?? "http://localhost:5005");
+            client.Timeout = TimeSpan.FromSeconds(30);
+        }).AddStandardResilienceHandler();
+
+        services.AddHttpClient<IProductCatalogService, ProductCatalogService>(client =>
+        {
+            client.BaseAddress = new Uri(configuration["ServiceUrls:ProductService"] ?? "http://localhost:5002");
             client.Timeout = TimeSpan.FromSeconds(30);
         }).AddStandardResilienceHandler();
     }

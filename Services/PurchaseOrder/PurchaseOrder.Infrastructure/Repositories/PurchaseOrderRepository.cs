@@ -60,6 +60,18 @@ namespace PurchaseOrder.Infrastructure.Repositories
                 .FirstOrDefaultAsync(po => po.Id == id);
         }
 
+        public async Task<POEntity?> GetLatestSubmittedByStoreAsync(Guid franchiseeId, Guid storeId, DateTime createdAfterUtc)
+        {
+            return await _context.PurchaseOrders
+                .Include(po => po.Items)
+                .Where(po => po.FranchiseeId == franchiseeId
+                    && po.StoreId == storeId
+                    && po.Status == PurchaseOrderStatus.Submitted
+                    && po.CreatedAt >= createdAfterUtc)
+                .OrderByDescending(po => po.CreatedAt)
+                .FirstOrDefaultAsync();
+        }
+
         public async Task AddAsync(POEntity purchaseOrder)
         {
             await _context.PurchaseOrders.AddAsync(purchaseOrder);

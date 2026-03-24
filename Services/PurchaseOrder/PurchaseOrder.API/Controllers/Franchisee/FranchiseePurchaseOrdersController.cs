@@ -37,11 +37,56 @@ public class FranchiseePurchaseOrdersController : ControllerBase
         try
         {
             var result = await _mediator.Send(new CreateFranchiseePurchaseOrderCommand(franchiseeId, storeId, request));
-            return Created($"/api/franchisee/purchase-orders/{result.Id}", result);//TODO: XEm lại
+            return result.UpdatedAt.HasValue
+                ? Ok(result)
+                : Created($"/api/franchisee/purchase-orders/{result.Id}", result);
         }
         catch (ArgumentException ex)
         {
             return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = ex.Message });
+        }
+    }
+
+    [HttpPut("{id:guid}")]
+    public async Task<IActionResult> UpdatePurchaseOrder(Guid id, [FromBody] UpdatePurchaseOrderRequest request)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        var franchiseeId = User.GetFranchiseeId();
+        if (franchiseeId == Guid.Empty)
+            return Unauthorized(new { message = "Cannot identify franchisee from token." });
+
+        var storeId = User.GetStoreId();
+        if (storeId == Guid.Empty)
+            return Unauthorized(new { message = "Cannot identify store from token." });
+
+        try
+        {
+            var result = await _mediator.Send(new UpdateFranchiseePurchaseOrderCommand(id, franchiseeId, storeId, request));
+            return result == null
+                ? NotFound(new { message = $"Purchase Order {id} not found." })
+                : Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
         }
         catch (Exception ex)
         {

@@ -18,6 +18,9 @@ internal static class PurchaseOrderMappings
             Status = entity.Status,
             TotalAmount = entity.TotalAmount,
             CreatedAt = entity.CreatedAt,
+            UpdatedAt = entity.UpdatedAt,
+            EditableUntil = entity.CreatedAt.Add(PurchaseOrderRules.EditableWindow),
+            IsEditable = PurchaseOrderRules.CanEdit(entity, DateTime.UtcNow),
             Note = entity.Note,
             ApprovedBy = entity.ApprovedBy,
             ApprovedAt = entity.ApprovedAt,
@@ -54,6 +57,37 @@ internal static class PurchaseOrderMappings
             CreatedAt = DateTime.UtcNow,
             Note = request.Note,
             Items = request.Items.Select(i => new PurchaseOrderItem
+            {
+                Id = Guid.NewGuid(),
+                PurchaseOrderId = purchaseOrderId,
+                ProductVariantId = i.ProductVariantId,
+                ProductName = i.ProductName,
+                SKU = i.SKU,
+                RequestedQuantity = i.RequestedQuantity,
+                UnitPrice = i.UnitPrice
+            }).ToList()
+        };
+    }
+
+    public static POEntity CreateSubmittedOrder(
+        string? note,
+        IReadOnlyCollection<PurchaseOrderItemSnapshotDto> items,
+        Guid franchiseeId,
+        Guid storeId)
+    {
+        var purchaseOrderId = Guid.NewGuid();
+
+        return new POEntity
+        {
+            Id = purchaseOrderId,
+            Code = GeneratePOCode(),
+            FranchiseeId = franchiseeId,
+            StoreId = storeId,
+            Status = PurchaseOrderStatus.Submitted,
+            TotalAmount = items.Sum(i => i.RequestedQuantity * i.UnitPrice),
+            CreatedAt = DateTime.UtcNow,
+            Note = note,
+            Items = items.Select(i => new PurchaseOrderItem
             {
                 Id = Guid.NewGuid(),
                 PurchaseOrderId = purchaseOrderId,

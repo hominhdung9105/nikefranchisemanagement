@@ -11,6 +11,9 @@ public class PurchaseOrderDto
     public PurchaseOrderStatus Status { get; set; }
     public decimal TotalAmount { get; set; }
     public DateTime CreatedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
+    public DateTime EditableUntil { get; set; }
+    public bool IsEditable { get; set; }
     public string? Note { get; set; }
     public Guid? ApprovedBy { get; set; }
     public DateTime? ApprovedAt { get; set; }
@@ -40,13 +43,28 @@ public class CreatePurchaseOrderRequest
     public List<POItemCreateDto> Items { get; set; } = new();
 }
 
+public class UpdatePurchaseOrderRequest
+{
+    public string Note { get; set; } = string.Empty;
+    public List<POItemCreateDto> Items { get; set; } = new();
+}
+
 public class POItemCreateDto
 {
     public Guid ProductVariantId { get; set; }
     public int RequestedQuantity { get; set; }
     public decimal UnitPrice { get; set; }
-    public string ProductName { get; set; } = "Test Product";
-    public string SKU { get; set; } = "TEST-SKU";
+    public string ProductName { get; set; } = string.Empty;
+    public string SKU { get; set; } = string.Empty;
+}
+
+public class PurchaseOrderItemSnapshotDto
+{
+    public Guid ProductVariantId { get; set; }
+    public string ProductName { get; set; } = string.Empty;
+    public string SKU { get; set; } = string.Empty;
+    public int RequestedQuantity { get; set; }
+    public decimal UnitPrice { get; set; }
 }
 
 public class PurchaseOrderFilterDto
