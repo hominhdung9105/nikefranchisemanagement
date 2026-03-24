@@ -25,9 +25,19 @@ namespace Reporting.Infrastructure.Persistence
 
         public async Task SeedAsync()
         {
-            await CleanupSeedDataAsync();
+            if (await HasExistingDataAsync())
+            {
+                return;
+            }
+
             await SeedMonthlyRoyaltyReportsAsync();
             await SeedAuditLogsAsync();
+        }
+
+        private async Task<bool> HasExistingDataAsync()
+        {
+            return await _context.MonthlyRoyaltyReports.AnyAsync()
+                || await _context.AuditLogs.AnyAsync();
         }
 
         private async Task CleanupSeedDataAsync()

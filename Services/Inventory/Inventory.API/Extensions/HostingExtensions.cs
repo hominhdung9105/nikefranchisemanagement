@@ -168,10 +168,7 @@ public static class HostingExtensions
         var db = scope.ServiceProvider.GetRequiredService<InventoryDbContext>();
         await db.Database.MigrateAsync();
 
-        if (app.Environment.IsDevelopment())
-        {
-            var seeder = new DataSeeder(db);
-            await seeder.SeedAsync();
-        }
+        var seeder = new DataSeeder(db);
+        await seeder.SeedAsync();
     }
 }

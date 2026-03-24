@@ -40,7 +40,10 @@ namespace Payment.Infrastructure.Persistence
 
         public async Task SeedAsync()
         {
-            await CleanupSeedDataAsync();
+            if (await _context.Payments.AnyAsync())
+            {
+                return;
+            }
 
             var payments = new List<Payment.Domain.Entities.Payment>();
 

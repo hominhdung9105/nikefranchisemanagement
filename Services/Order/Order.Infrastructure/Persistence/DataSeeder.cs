@@ -45,7 +45,10 @@ namespace Order.Infrastructure.Persistence
 
         public async Task SeedAsync()
         {
-            await CleanupSeedDataAsync();
+            if (await _context.Orders.AnyAsync())
+            {
+                return;
+            }
 
             var orders = new List<Order.Domain.Entities.Order>();
             for (var monthOffset = 5; monthOffset >= 0; monthOffset--)

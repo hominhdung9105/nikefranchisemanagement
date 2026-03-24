@@ -47,9 +47,21 @@ namespace Inventory.Infrastructure.Persistence
 
         public async Task SeedAsync()
         {
-            await CleanupSeedDataAsync();
+            if (await HasExistingDataAsync())
+            {
+                return;
+            }
+
             await SeedStoresAsync();
             await SeedInventoriesAsync();
+        }
+
+        private async Task<bool> HasExistingDataAsync()
+        {
+            return await _context.Stores.AnyAsync()
+                || await _context.Inventories.AnyAsync()
+                || await _context.InventoryTransactions.AnyAsync()
+                || await _context.StoreStatusHistories.AnyAsync();
         }
 
         private async Task CleanupSeedDataAsync()

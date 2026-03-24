@@ -51,8 +51,20 @@ namespace IAM.Infrastructure.Persistence
         public async Task SeedAsync()
         {
             var rolesMap = await EnsureSystemRolesAsync();
-            await CleanupSeedUsersAsync();
+
+            if (await HasExistingUserDataAsync())
+            {
+                return;
+            }
+
             await SeedUsersAsync(rolesMap);
+        }
+
+        private async Task<bool> HasExistingUserDataAsync()
+        {
+            return await _context.Users.AnyAsync()
+                || await _context.FranchiseeProfiles.AnyAsync()
+                || await _context.StaffProfiles.AnyAsync();
         }
 
         private async Task<Dictionary<string, Guid>> EnsureSystemRolesAsync()

@@ -168,10 +168,7 @@ public static class HostingExtensions
         var db = scope.ServiceProvider.GetRequiredService<IAMDbContext>();
         await db.Database.MigrateAsync();
 
-        if (app.Environment.IsDevelopment())
-        {
-            var seeder = scope.ServiceProvider.GetRequiredService<DataSeeder>();
-            await seeder.SeedAsync();
-        }
+        var seeder = scope.ServiceProvider.GetRequiredService<DataSeeder>();
+        await seeder.SeedAsync();
     }
 }

@@ -61,7 +61,11 @@ namespace Franchise.Infrastructure.Persistence
 
         public async Task SeedAsync()
         {
-            await CleanupSeedDataAsync();
+            if (await HasExistingDataAsync())
+            {
+                return;
+            }
+
             await SeedFranchisePackagesAsync();
             await SeedApplicationsAsync();
             await SeedFranchiseesAsync();
@@ -70,6 +74,18 @@ namespace Franchise.Infrastructure.Persistence
             await SeedConsultationLogsAsync();
             await SeedSiteInspectionsAsync();
             await SeedRoyaltyTransactionsAsync();
+        }
+
+        private async Task<bool> HasExistingDataAsync()
+        {
+            return await _context.FranchisePackages.AnyAsync()
+                || await _context.FranchiseApplications.AnyAsync()
+                || await _context.Franchisees.AnyAsync()
+                || await _context.PackageSelections.AnyAsync()
+                || await _context.FranchiseContracts.AnyAsync()
+                || await _context.ConsultationLogs.AnyAsync()
+                || await _context.SiteInspections.AnyAsync()
+                || await _context.RoyaltyTransactions.AnyAsync();
         }
 
         private async Task CleanupSeedDataAsync()
