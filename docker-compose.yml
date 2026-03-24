@@ -145,6 +145,7 @@ services:
       - JwtConfig__PublicKeyPath=/app/keys/public.pem
       - JwtConfig__Issuer=${JWT_ISSUER}
       - JwtConfig__Audience=${JWT_AUDIENCE}
+      - ServiceUrls__ApiGateway=http://api-gateway:8080
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
@@ -161,6 +162,12 @@ services:
     networks:
       - nike-network
     restart: on-failure
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:8080/health || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
 
   # Inventory Service
   inventory-api:
@@ -311,6 +318,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      order-api:
+        condition: service_healthy
     networks:
       - nike-network
     restart: on-failure
@@ -343,14 +352,22 @@ services:
     volumes:
       - ./env/gateway/public.pem:/app/keys/public.pem:ro
     depends_on:
-      - iam-api
-      - product-api
-      - order-api
-      - inventory-api
-      - payment-api
-      - franchise-api
-      - purchaseorder-api
-      - reporting-api
+      iam-api:
+        condition: service_started
+      product-api:
+        condition: service_started
+      order-api:
+        condition: service_healthy
+      inventory-api:
+        condition: service_started
+      payment-api:
+        condition: service_started
+      franchise-api:
+        condition: service_started
+      purchaseorder-api:
+        condition: service_started
+      reporting-api:
+        condition: service_started
     networks:
       - nike-network
     restart: on-failure
