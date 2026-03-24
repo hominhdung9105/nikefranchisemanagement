@@ -6,3 +6,5 @@ builder.AddOrderHosting();
 
 var app = builder.Build();
 await app.ConfigureOrderPipelineAsync();
+await app.RunAsync();
+
