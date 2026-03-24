@@ -191,6 +191,7 @@ namespace Franchise.Infrastructure.Migrations
                     EndDate = table.Column<DateTime>(type: "datetime2", nullable: false),
                     Region = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     ContractFileUrl = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
+                    SignedContractFileUrl = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
                     Status = table.Column<int>(type: "int", nullable: false),
                     FranchiseeSignedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     FranchiseeSignatureData = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),

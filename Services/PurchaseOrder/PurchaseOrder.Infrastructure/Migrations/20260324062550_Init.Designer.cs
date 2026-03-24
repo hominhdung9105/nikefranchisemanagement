@@ -12,7 +12,7 @@ using PurchaseOrder.Infrastructure.Persistence;
 namespace PurchaseOrder.Infrastructure.Migrations
 {
     [DbContext(typeof(PurchaseOrderDbContext))]
-    [Migration("20260310075029_Init")]
+    [Migration("20260324062550_Init")]
     partial class Init
     {
         /// <inheritdoc />
