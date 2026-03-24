@@ -1,6 +1,6 @@
 using Inventory.Application.Features.Admin.Queries.GetStoresByFranchisee;
 using Inventory.Application.Features.Admin.Queries.ValidateStoreOwnership;
-using Inventory.Application.Features.Inventory.Queries.GetStoreInventory;
+using Inventory.Application.Features.Inventory.Queries.GetFranchiseeStoreInventory;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -37,6 +37,6 @@ public class FranchiseeStoreController : ControllerBase
             throw new ApiException(ResponseError.StoreNotBelongToFranchisee);
         }
 
-        return Ok(await _mediator.Send(new GetStoreInventoryQuery(storeId)));
+        return Ok(await _mediator.Send(new GetFranchiseeStoreInventoryQuery(storeId)));
     }
 }

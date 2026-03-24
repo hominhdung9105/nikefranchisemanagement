@@ -103,7 +103,7 @@ services:
         condition: service_healthy
     networks:
       - nike-network
-    restart: on-failure
+    restart: unless-stopped
 
   # Product Service
   product-api:
@@ -130,7 +130,7 @@ services:
         condition: service_healthy
     networks:
       - nike-network
-    restart: on-failure
+    restart: unless-stopped
 
   # Order Service (POS Only)
   order-api:
@@ -161,9 +161,9 @@ services:
         condition: service_healthy
     networks:
       - nike-network
-    restart: on-failure
+    restart: unless-stopped
     healthcheck:
-      test: wget --no-verbose --tries=1 --spider http://localhost:8080/health || exit 1
+      test: curl --fail http://localhost:8080/health || exit 1
       interval: 30s
       timeout: 10s
       retries: 5
@@ -186,6 +186,7 @@ services:
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
       - RabbitMQ__Password=${RABBITMQ_PASSWORD}
+      - Services__Product=http://product-api:8080
     ports:
       - "5005:8080"
     volumes:
@@ -197,7 +198,7 @@ services:
         condition: service_healthy
     networks:
       - nike-network
-    restart: on-failure
+    restart: unless-stopped
 
   # Payment Service (POS Only)
   payment-api:
@@ -222,7 +223,7 @@ services:
         condition: service_healthy
     networks:
       - nike-network
-    restart: on-failure
+    restart: unless-stopped
 
   # Franchise Service (NEW)
   franchise-api:
@@ -256,7 +257,7 @@ services:
         condition: service_healthy
     networks:
       - nike-network
-    restart: on-failure
+    restart: unless-stopped
 
   # PurchaseOrder Service (replaces SupplyRequest)
   purchaseorder-api:
@@ -289,7 +290,7 @@ services:
         condition: service_started
     networks:
       - nike-network
-    restart: on-failure
+    restart: unless-stopped
 
   # Reporting Service
   reporting-api:
@@ -322,7 +323,7 @@ services:
         condition: service_healthy
     networks:
       - nike-network
-    restart: on-failure
+    restart: unless-stopped
 
   # ========================================
   # API Gateway
@@ -370,7 +371,7 @@ services:
         condition: service_started
     networks:
       - nike-network
-    restart: on-failure
+    restart: unless-stopped
 
 # ========================================
 # Networks

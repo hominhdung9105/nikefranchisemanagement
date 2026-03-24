@@ -1,6 +1,8 @@
 using Inventory.Application.Features.Admin.Commands.CreateStore;
 using Inventory.Application.IntegrationEventHandlers;
 using Inventory.Application.Common.Interfaces;
+using Inventory.Application.Common.Interfaces.Services;
+using Inventory.Infrastructure.ExternalServices;
 using Inventory.Infrastructure.Persistence;
 using Inventory.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -33,6 +35,12 @@ public static class HostingExtensions
 
         builder.Services.AddDbContext<InventoryDbContext>(options =>
             options.UseSqlServer(builder.Configuration.GetConnectionString("InventoryDatabase")));
+
+        builder.Services.AddHttpClient<IProductCatalogClient, ProductCatalogClient>(client =>
+        {
+            client.BaseAddress = new Uri(builder.Configuration["Services:Product"]
+                ?? throw new InvalidOperationException("Product service URL not configured"));
+        });
 
         ConfigureSecurity(builder.Services, builder.Configuration);
         ConfigureDependencies(builder.Services);
