@@ -2,6 +2,7 @@ namespace Franchise.Application.Features.Common.Dtos
 {
     public class ConsultantMyApplicationItemResponse
     {
+        public Guid ApplicationId { get; set; }
         public string Code { get; set; } = string.Empty;
         public string FullName { get; set; } = string.Empty;
         public string Region { get; set; } = string.Empty;

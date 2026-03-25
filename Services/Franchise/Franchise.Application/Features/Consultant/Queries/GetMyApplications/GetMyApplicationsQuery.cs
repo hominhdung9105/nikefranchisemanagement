@@ -33,6 +33,7 @@ public class GetMyApplicationsQueryHandler : IRequestHandler<GetMyApplicationsQu
 
         var items = pagedApplications.Items.Select(x => new ConsultantMyApplicationItemResponse
         {
+            ApplicationId = x.Id,
             Code = x.Code,
             FullName = x.FullName,
             Region = x.PreferredRegion,
