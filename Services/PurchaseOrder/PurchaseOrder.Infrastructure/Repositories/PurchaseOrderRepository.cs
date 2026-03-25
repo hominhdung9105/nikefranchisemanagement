@@ -83,7 +83,12 @@ namespace PurchaseOrder.Infrastructure.Repositories
 
         public Task UpdateAsync(POEntity purchaseOrder)
         {
-            _context.PurchaseOrders.Update(purchaseOrder);
+            var entry = _context.Entry(purchaseOrder);
+            if (entry.State == EntityState.Detached)
+            {
+                _context.PurchaseOrders.Attach(purchaseOrder);
+            }
+
             return Task.CompletedTask;
         }
     }
