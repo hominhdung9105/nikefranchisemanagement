@@ -1,4 +1,5 @@
 using Inventory.Application.Features.Admin.Queries.GetStoreById;
+using Inventory.Application.Features.Inventory.Queries.GetFranchiseeStoreInventory;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,6 +24,20 @@ public class ManagerStoreController : ControllerBase
             return Unauthorized(new { message = "Cannot identify store from token." });
 
         var result = await _mediator.Send(new GetStoreByIdQuery(storeId));
+        return Ok(result);
+    }
+
+    [HttpGet("stores/{storeId:guid}/inventory")]
+    public async Task<IActionResult> GetStoreInventory(Guid storeId)
+    {
+        var managerStoreId = User.GetStoreId();
+        if (managerStoreId == Guid.Empty)
+            return Unauthorized(new { message = "Cannot identify store from token." });
+
+        if (managerStoreId != storeId)
+            return StatusCode(403, new { message = "You are not authorized to view inventory of this store." });
+
+        var result = await _mediator.Send(new GetFranchiseeStoreInventoryQuery(storeId));
         return Ok(result);
     }
 
