@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Text.Json;
 using PurchaseOrder.Application.Features.Admin.Queries;
 using PurchaseOrder.Application.Features.Common.Commands;
 using PurchaseOrder.Application.Features.Common.Dtos;
@@ -39,6 +40,7 @@ public class PurchaseOrdersController : ControllerBase
                     PurchaseOrderStatus.Shipped => "Shipped",
                     PurchaseOrderStatus.Delivered => "Delivered",
                     PurchaseOrderStatus.Rejected => "Rejected",
+                    PurchaseOrderStatus.PendingFranchiseeApproval => "Pending Franchisee Approval",
                     _ => status.ToString()
                 }
             })
@@ -66,17 +68,15 @@ public class PurchaseOrdersController : ControllerBase
 
     [HttpPatch("{id:guid}/confirm-receipt")]
     [Authorize(Roles = "Manager,Franchisee")]
-    public async Task<IActionResult> ConfirmReceipt(Guid id, [FromBody] DeliverPurchaseOrderRequest request)
+    public async Task<IActionResult> ConfirmReceipt(Guid id)
     {
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
-
         var storeId = User.GetStoreId();
         if (storeId == Guid.Empty)
             return Unauthorized(new { message = "Cannot identify store from token." });
 
         try
         {
+            var request = await ReadConfirmReceiptRequestAsync();
             var success = await _mediator.Send(new ConfirmPurchaseOrderReceiptCommand(id, request, storeId));
             if (!success)
                 return NotFound(new { message = $"Purchase Order {id} not found." });
@@ -94,6 +94,10 @@ public class PurchaseOrdersController : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             return StatusCode(403, new { message = ex.Message });
+        }
+        catch (JsonException)
+        {
+            return BadRequest(new { message = "Invalid JSON payload." });
         }
         catch (Exception ex)
         {
@@ -125,5 +129,20 @@ public class PurchaseOrdersController : ControllerBase
         }
 
         throw new UnauthorizedAccessException("You are not authorized to view this purchase order.");
+    }
+
+    private async Task<DeliverPurchaseOrderRequest> ReadConfirmReceiptRequestAsync()
+    {
+        if (Request.ContentLength is null or 0)
+            return new DeliverPurchaseOrderRequest();
+
+        var request = await JsonSerializer.DeserializeAsync<DeliverPurchaseOrderRequest>(
+            Request.Body,
+            new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            });
+
+        return request ?? new DeliverPurchaseOrderRequest();
     }
 }

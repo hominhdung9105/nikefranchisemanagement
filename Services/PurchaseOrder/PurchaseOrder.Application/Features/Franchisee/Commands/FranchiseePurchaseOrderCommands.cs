@@ -123,6 +123,83 @@ public class UpdateFranchiseePurchaseOrderCommandHandler
     }
 }
 
+public record ApproveManagerPurchaseOrderCommand(Guid Id, Guid FranchiseeId, Guid StoreId) : IRequest<PurchaseOrderDto?>;
+
+public class ApproveManagerPurchaseOrderCommandHandler
+    : IRequestHandler<ApproveManagerPurchaseOrderCommand, PurchaseOrderDto?>
+{
+    private readonly IPurchaseOrderRepository _repository;
+    private readonly IUnitOfWork _unitOfWork;
+
+    public ApproveManagerPurchaseOrderCommandHandler(IPurchaseOrderRepository repository, IUnitOfWork unitOfWork)
+    {
+        _repository = repository;
+        _unitOfWork = unitOfWork;
+    }
+
+    public async Task<PurchaseOrderDto?> Handle(ApproveManagerPurchaseOrderCommand request, CancellationToken cancellationToken)
+    {
+        var purchaseOrder = await _repository.GetByIdAsync(request.Id);
+        if (purchaseOrder == null)
+            return null;
+
+        if (purchaseOrder.FranchiseeId != request.FranchiseeId || purchaseOrder.StoreId != request.StoreId)
+            throw new UnauthorizedAccessException("You are not authorized to approve this purchase order.");
+
+        if (purchaseOrder.Status != global::PurchaseOrder.Domain.Enums.PurchaseOrderStatus.PendingFranchiseeApproval)
+            throw new InvalidOperationException($"Cannot approve. Current status is {purchaseOrder.Status}");
+
+        purchaseOrder.Status = global::PurchaseOrder.Domain.Enums.PurchaseOrderStatus.Submitted;
+        purchaseOrder.UpdatedAt = DateTime.UtcNow;
+
+        await _repository.UpdateAsync(purchaseOrder);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return purchaseOrder.ToDto();
+    }
+}
+
+public record RejectManagerPurchaseOrderCommand(Guid Id, Guid FranchiseeId, Guid StoreId, RejectPurchaseOrderRequest Request)
+    : IRequest<PurchaseOrderDto?>;
+
+public class RejectManagerPurchaseOrderCommandHandler
+    : IRequestHandler<RejectManagerPurchaseOrderCommand, PurchaseOrderDto?>
+{
+    private readonly IPurchaseOrderRepository _repository;
+    private readonly IUnitOfWork _unitOfWork;
+
+    public RejectManagerPurchaseOrderCommandHandler(IPurchaseOrderRepository repository, IUnitOfWork unitOfWork)
+    {
+        _repository = repository;
+        _unitOfWork = unitOfWork;
+    }
+
+    public async Task<PurchaseOrderDto?> Handle(RejectManagerPurchaseOrderCommand request, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.Request.RejectReason))
+            throw new ArgumentException("Reject reason is required.");
+
+        var purchaseOrder = await _repository.GetByIdAsync(request.Id);
+        if (purchaseOrder == null)
+            return null;
+
+        if (purchaseOrder.FranchiseeId != request.FranchiseeId || purchaseOrder.StoreId != request.StoreId)
+            throw new UnauthorizedAccessException("You are not authorized to reject this purchase order.");
+
+        if (purchaseOrder.Status != global::PurchaseOrder.Domain.Enums.PurchaseOrderStatus.PendingFranchiseeApproval)
+            throw new InvalidOperationException($"Cannot reject. Current status is {purchaseOrder.Status}");
+
+        purchaseOrder.Status = global::PurchaseOrder.Domain.Enums.PurchaseOrderStatus.Rejected;
+        purchaseOrder.RejectReason = request.Request.RejectReason.Trim();
+        purchaseOrder.UpdatedAt = DateTime.UtcNow;
+
+        await _repository.UpdateAsync(purchaseOrder);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return purchaseOrder.ToDto();
+    }
+}
+
 internal static class PurchaseOrderCommandRules
 {
     internal static void ValidateCreateRequest(Guid storeId, IReadOnlyCollection<POItemCreateDto>? items)

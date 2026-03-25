@@ -1,5 +1,7 @@
 using MediatR;
 using PurchaseOrder.Application.Common.Interfaces.Repositories;
+using PurchaseOrder.Application.Common.Interfaces.Services;
+using PurchaseOrder.Application.Features.Franchisee.Commands;
 using PurchaseOrder.Application.Features.Common.Dtos;
 using PurchaseOrder.Application.Features.Common.Mappings;
 
@@ -12,11 +14,16 @@ public class CreateManagerPurchaseOrderCommandHandler
     : IRequestHandler<CreateManagerPurchaseOrderCommand, PurchaseOrderDto>
 {
     private readonly IPurchaseOrderRepository _repository;
+    private readonly IProductCatalogService _productCatalogService;
     private readonly IUnitOfWork _unitOfWork;
 
-    public CreateManagerPurchaseOrderCommandHandler(IPurchaseOrderRepository repository, IUnitOfWork unitOfWork)
+    public CreateManagerPurchaseOrderCommandHandler(
+        IPurchaseOrderRepository repository,
+        IProductCatalogService productCatalogService,
+        IUnitOfWork unitOfWork)
     {
         _repository = repository;
+        _productCatalogService = productCatalogService;
         _unitOfWork = unitOfWork;
     }
 
@@ -31,8 +38,15 @@ public class CreateManagerPurchaseOrderCommandHandler
         if (request.Request.Items.Any(item => item.RequestedQuantity <= 0))
             throw new ArgumentException("Requested quantity must be greater than 0.");
 
-        var purchaseOrder = PurchaseOrderMappings.CreateSubmittedOrder(
-            request.Request,
+        var itemSnapshots = await PurchaseOrderCommandRules.BuildItemSnapshotsAsync(
+            request.Request.Items,
+            _productCatalogService,
+            allowZeroQuantity: false,
+            cancellationToken);
+
+        var purchaseOrder = PurchaseOrderMappings.CreatePendingFranchiseeApprovalOrder(
+            request.Request.Note,
+            itemSnapshots,
             request.FranchiseeId,
             request.StoreId);
 

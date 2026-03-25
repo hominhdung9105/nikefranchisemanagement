@@ -44,29 +44,19 @@ internal static class PurchaseOrderMappings
 
     public static POEntity CreateSubmittedOrder(CreatePurchaseOrderRequest request, Guid franchiseeId, Guid storeId)
     {
-        var purchaseOrderId = Guid.NewGuid();
-
-        return new POEntity
-        {
-            Id = purchaseOrderId,
-            Code = GeneratePOCode(),
-            FranchiseeId = franchiseeId,
-            StoreId = storeId,
-            Status = PurchaseOrderStatus.Submitted,
-            TotalAmount = request.Items.Sum(i => i.RequestedQuantity * i.UnitPrice),
-            CreatedAt = DateTime.UtcNow,
-            Note = request.Note,
-            Items = request.Items.Select(i => new PurchaseOrderItem
+        return CreateOrder(
+            request.Note,
+            request.Items.Select(i => new PurchaseOrderItemSnapshotDto
             {
-                Id = Guid.NewGuid(),
-                PurchaseOrderId = purchaseOrderId,
                 ProductVariantId = i.ProductVariantId,
                 ProductName = i.ProductName,
                 SKU = i.SKU,
                 RequestedQuantity = i.RequestedQuantity,
                 UnitPrice = i.UnitPrice
-            }).ToList()
-        };
+            }).ToList(),
+            franchiseeId,
+            storeId,
+            PurchaseOrderStatus.Submitted);
     }
 
     public static POEntity CreateSubmittedOrder(
@@ -74,6 +64,25 @@ internal static class PurchaseOrderMappings
         IReadOnlyCollection<PurchaseOrderItemSnapshotDto> items,
         Guid franchiseeId,
         Guid storeId)
+    {
+        return CreateOrder(note, items, franchiseeId, storeId, PurchaseOrderStatus.Submitted);
+    }
+
+    public static POEntity CreatePendingFranchiseeApprovalOrder(
+        string? note,
+        IReadOnlyCollection<PurchaseOrderItemSnapshotDto> items,
+        Guid franchiseeId,
+        Guid storeId)
+    {
+        return CreateOrder(note, items, franchiseeId, storeId, PurchaseOrderStatus.PendingFranchiseeApproval);
+    }
+
+    private static POEntity CreateOrder(
+        string? note,
+        IReadOnlyCollection<PurchaseOrderItemSnapshotDto> items,
+        Guid franchiseeId,
+        Guid storeId,
+        PurchaseOrderStatus status)
     {
         var purchaseOrderId = Guid.NewGuid();
 
@@ -83,7 +92,7 @@ internal static class PurchaseOrderMappings
             Code = GeneratePOCode(),
             FranchiseeId = franchiseeId,
             StoreId = storeId,
-            Status = PurchaseOrderStatus.Submitted,
+            Status = status,
             TotalAmount = items.Sum(i => i.RequestedQuantity * i.UnitPrice),
             CreatedAt = DateTime.UtcNow,
             Note = note,
