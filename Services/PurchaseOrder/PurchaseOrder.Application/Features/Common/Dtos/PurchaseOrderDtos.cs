@@ -21,6 +21,7 @@ public class PurchaseOrderDto
     public DateTime? DeliveredAt { get; set; }
     public string? AdminReviewNote { get; set; }
     public string RejectReason { get; set; } = string.Empty;
+    public string? CancelReason { get; set; }
     public List<PurchaseOrderItemDto> Items { get; set; } = new();
 }
 
@@ -97,6 +98,20 @@ public class PagedResult<T>
 public class RejectPurchaseOrderRequest
 {
     public string RejectReason { get; set; } = string.Empty;
+}
+
+public class CancelPurchaseOrderRequest
+{
+    public string CancelReason { get; set; } = string.Empty;
+}
+
+public class PurchaseOrderEditDataDto
+{
+    public Guid Id { get; set; }
+    public string Code { get; set; } = string.Empty;
+    public PurchaseOrderStatus Status { get; set; }
+    public string? Note { get; set; }
+    public List<POItemCreateDto> Items { get; set; } = new();
 }
 
 public class ApprovePurchaseOrderRequest

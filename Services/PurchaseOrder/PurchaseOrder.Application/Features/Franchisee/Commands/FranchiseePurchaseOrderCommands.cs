@@ -5,6 +5,7 @@ using PurchaseOrder.Application.Features.Common;
 using PurchaseOrder.Application.Features.Common.Dtos;
 using PurchaseOrder.Application.Features.Common.Mappings;
 using PurchaseOrder.Domain.Entities;
+using PurchaseOrder.Domain.Enums;
 
 namespace PurchaseOrder.Application.Features.Franchisee.Commands;
 
@@ -192,6 +193,48 @@ public class RejectManagerPurchaseOrderCommandHandler
         purchaseOrder.Status = global::PurchaseOrder.Domain.Enums.PurchaseOrderStatus.Rejected;
         purchaseOrder.RejectReason = request.Request.RejectReason.Trim();
         purchaseOrder.UpdatedAt = DateTime.UtcNow;
+
+        await _repository.UpdateAsync(purchaseOrder);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return purchaseOrder.ToDto();
+    }
+}
+
+public record CancelFranchiseePurchaseOrderCommand(Guid Id, Guid FranchiseeId, Guid StoreId, CancelPurchaseOrderRequest Request)
+    : IRequest<PurchaseOrderDto?>;
+
+public class CancelFranchiseePurchaseOrderCommandHandler
+    : IRequestHandler<CancelFranchiseePurchaseOrderCommand, PurchaseOrderDto?>
+{
+    private readonly IPurchaseOrderRepository _repository;
+    private readonly IUnitOfWork _unitOfWork;
+
+    public CancelFranchiseePurchaseOrderCommandHandler(IPurchaseOrderRepository repository, IUnitOfWork unitOfWork)
+    {
+        _repository = repository;
+        _unitOfWork = unitOfWork;
+    }
+
+    public async Task<PurchaseOrderDto?> Handle(CancelFranchiseePurchaseOrderCommand request, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.Request.CancelReason))
+            throw new ArgumentException("Cancel reason is required.");
+
+        var purchaseOrder = await _repository.GetByIdAsync(request.Id);
+        if (purchaseOrder == null)
+            return null;
+
+        if (purchaseOrder.FranchiseeId != request.FranchiseeId || purchaseOrder.StoreId != request.StoreId)
+            throw new UnauthorizedAccessException("You are not authorized to cancel this purchase order.");
+
+        var utcNow = DateTime.UtcNow;
+        if (!PurchaseOrderRules.CanEdit(purchaseOrder, utcNow))
+            throw new InvalidOperationException("This purchase order can only be cancelled within 60 minutes after it was created and while it is still Submitted.");
+
+        purchaseOrder.Status = PurchaseOrderStatus.CancelledByFranchisee;
+        purchaseOrder.CancelReason = request.Request.CancelReason.Trim();
+        purchaseOrder.UpdatedAt = utcNow;
 
         await _repository.UpdateAsync(purchaseOrder);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

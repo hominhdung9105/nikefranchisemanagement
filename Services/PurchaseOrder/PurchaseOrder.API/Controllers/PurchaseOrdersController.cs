@@ -41,6 +41,7 @@ public class PurchaseOrdersController : ControllerBase
                     PurchaseOrderStatus.Delivered => "Delivered",
                     PurchaseOrderStatus.Rejected => "Rejected",
                     PurchaseOrderStatus.PendingFranchiseeApproval => "Pending Franchisee Approval",
+                    PurchaseOrderStatus.CancelledByFranchisee => "Cancelled by Franchisee",
                     _ => status.ToString()
                 }
             })

@@ -23,6 +23,7 @@ namespace PurchaseOrder.Domain.Entities
         public DateTime? ShippedAt { get; set; }
         public DateTime? DeliveredAt { get; set; }
         public string? RejectReason { get; set; }
+        public string? CancelReason { get; set; }
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; set; }

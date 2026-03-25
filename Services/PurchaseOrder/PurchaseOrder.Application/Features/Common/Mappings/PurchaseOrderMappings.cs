@@ -27,6 +27,7 @@ internal static class PurchaseOrderMappings
             ShippedAt = entity.ShippedAt,
             DeliveredAt = entity.DeliveredAt,
             RejectReason = entity.RejectReason ?? string.Empty,
+            CancelReason = entity.CancelReason,
             Items = entity.Items.Select(i => new PurchaseOrderItemDto
             {
                 Id = i.Id,

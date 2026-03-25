@@ -8,6 +8,7 @@ namespace PurchaseOrder.Domain.Enums
         Shipped = 4,
         Delivered = 5,
         Rejected = 6,
-        PendingFranchiseeApproval = 7
+        PendingFranchiseeApproval = 7,
+        CancelledByFranchisee = 8
     }
 }
