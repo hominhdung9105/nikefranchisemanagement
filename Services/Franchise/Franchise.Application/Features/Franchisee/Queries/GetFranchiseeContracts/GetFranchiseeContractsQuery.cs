@@ -5,6 +5,7 @@ using Franchise.Domain.Entities;
 using MediatR;
 using Shared.Common.Dtos;
 using Shared.Common.Exceptions;
+using Shared.Common.Extensions;
 
 namespace Franchise.Application.Features.Franchisee.Queries.GetFranchiseeContracts;
 
@@ -53,17 +54,8 @@ public class GetFranchiseeContractsQueryHandler : IRequestHandler<GetFranchiseeC
             Status      = contract.Status.ToString()
         });
 
-        var paged = ApplyPagination(projected, request.Filter.Page, request.Filter.PageSize);
+        var paged = projected.ToPagedResult(request.Filter.Page, request.Filter.PageSize);
         return ApiResponse<PagedResult<FranchiseeContractResponse>>.Success(paged);
-    }
-
-    private static PagedResult<T> ApplyPagination<T>(IEnumerable<T> source, int page, int pageSize)
-    {
-        var p  = page     <= 0 ? 1  : page;
-        var ps = pageSize <= 0 ? 20 : pageSize;
-        var total = source.Count();
-        var items = source.Skip((p - 1) * ps).Take(ps).ToList();
-        return new PagedResult<T> { Items = items, TotalCount = total, Page = p, PageSize = ps };
     }
 }
 

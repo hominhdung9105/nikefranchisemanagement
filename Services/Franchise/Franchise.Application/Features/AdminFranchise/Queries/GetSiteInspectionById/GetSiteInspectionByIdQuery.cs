@@ -31,7 +31,7 @@ public class GetSiteInspectionByIdQueryHandler : IRequestHandler<GetSiteInspecti
     {
         var inspection = await _siteInspectionRepo.GetByIdAsync(request.Id);
         if (inspection == null)
-            return ApiResponse<SiteInspectionDetailResponse>.Fail(ResponseError.SiteInspectionNotFound);
+            throw new ApiException(ResponseError.SiteInspectionNotFound);
 
         List<string> images;
         try

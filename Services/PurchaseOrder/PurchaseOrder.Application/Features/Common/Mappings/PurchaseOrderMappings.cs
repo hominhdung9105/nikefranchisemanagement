@@ -1,6 +1,7 @@
 using PurchaseOrder.Application.Features.Common.Dtos;
 using PurchaseOrder.Domain.Entities;
 using PurchaseOrder.Domain.Enums;
+using PurchaseOrder.Application.Common.Interfaces.Services;
 using POEntity = PurchaseOrder.Domain.Entities.PurchaseOrder;
 
 namespace PurchaseOrder.Application.Features.Common.Mappings;
@@ -15,6 +16,7 @@ internal static class PurchaseOrderMappings
             Code = entity.Code,
             FranchiseeId = entity.FranchiseeId,
             StoreId = entity.StoreId,
+            StoreName = string.Empty,
             Status = entity.Status,
             TotalAmount = entity.TotalAmount,
             CreatedAt = entity.CreatedAt,
@@ -41,6 +43,49 @@ internal static class PurchaseOrderMappings
                 TotalPrice = i.RequestedQuantity * i.UnitPrice
             }).ToList()
         };
+    }
+
+    public static async Task<PurchaseOrderDto> ToDtoAsync(
+        this POEntity entity,
+        IInventoryIntegrationService inventoryIntegrationService,
+        CancellationToken cancellationToken = default)
+    {
+        var dto = entity.ToDto();
+        var store = await inventoryIntegrationService.GetStoreByIdAsync(entity.StoreId, cancellationToken);
+        dto.StoreName = store?.Name ?? string.Empty;
+        return dto;
+    }
+
+    public static async Task<List<PurchaseOrderDto>> ToDtosAsync(
+        this IEnumerable<POEntity> entities,
+        IInventoryIntegrationService inventoryIntegrationService,
+        CancellationToken cancellationToken = default)
+    {
+        var purchaseOrders = entities.ToList();
+        if (purchaseOrders.Count == 0)
+            return new List<PurchaseOrderDto>();
+
+        var distinctStoreIds = purchaseOrders
+            .Select(entity => entity.StoreId)
+            .Distinct()
+            .ToList();
+
+        var storeTasks = distinctStoreIds.ToDictionary(
+            storeId => storeId,
+            storeId => inventoryIntegrationService.GetStoreByIdAsync(storeId, cancellationToken));
+
+        await Task.WhenAll(storeTasks.Values);
+
+        var storeNamesById = storeTasks.ToDictionary(
+            pair => pair.Key,
+            pair => pair.Value.Result?.Name ?? string.Empty);
+
+        return purchaseOrders.Select(entity =>
+        {
+            var dto = entity.ToDto();
+            dto.StoreName = storeNamesById.GetValueOrDefault(entity.StoreId, string.Empty);
+            return dto;
+        }).ToList();
     }
 
     public static POEntity CreateSubmittedOrder(CreatePurchaseOrderRequest request, Guid franchiseeId, Guid storeId)

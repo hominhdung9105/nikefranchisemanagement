@@ -84,6 +84,18 @@ public enum ResponseError
     [ResponseErrorAttr("Cannot deactivate yourself.", 400, 2018)]
     CannotDeactivateYourself,
 
+    [ResponseErrorAttr("FranchiseeId is required.", 400, 2019)]
+    FranchiseeIdRequired,
+
+    [ResponseErrorAttr("ReferenceId is required.", 400, 2020)]
+    ReferenceIdRequired,
+
+    [ResponseErrorAttr("Period is required.", 400, 2021)]
+    PeriodRequired,
+
+    [ResponseErrorAttr("Royalty fee must be greater than 0.", 400, 2022)]
+    RoyaltyFeeMustBePositive,
+
     // ══════════════════════════════════════════════════════════════════════════
     // 3xxx — 403 Forbidden (Ownership)
     // ══════════════════════════════════════════════════════════════════════════

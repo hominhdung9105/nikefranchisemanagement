@@ -4,7 +4,7 @@ using Franchise.Application.Interface.Services;
 using Franchise.Infrastructure.Settings;
 using Microsoft.Extensions.Options;
 
-namespace Franchise.Infrastructure.ExternalServices;
+namespace Franchise.Infrastructure.Services;
 
 public class CloudinaryImageStorageService : ICloudinaryService, IImageStorageService
 {

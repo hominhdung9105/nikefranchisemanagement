@@ -3,7 +3,6 @@ using Franchise.Application.Features.Common.Dtos;
 using Franchise.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
 using MediatR;
 using Franchise.Application.Features.Consultant.Queries.GetApplicationPool;
 using Franchise.Application.Features.Consultant.Queries.GetMyApplications;
@@ -61,12 +60,6 @@ namespace Franchise.API.Controllers
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20)
         {
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (!Guid.TryParse(userIdClaim, out var consultantId))
-            {
-                consultantId = User.GetUserId();
-            }
-
             var filter = new ApplicationFilterDto
             {
                 Status = status,
@@ -74,7 +67,7 @@ namespace Franchise.API.Controllers
                 PageSize = pageSize
             };
 
-            var result = await _mediator.Send(new GetMyApplicationsQuery(consultantId, filter));
+            var result = await _mediator.Send(new GetMyApplicationsQuery(User.GetUserId(), filter));
             return Ok(result);
         }
 
@@ -84,25 +77,7 @@ namespace Franchise.API.Controllers
         [HttpPatch("{id}/assign")]
         public async Task<IActionResult> AssignApplication(Guid id)
         {
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-            if (!Guid.TryParse(userIdClaim, out var consultantId))
-            {
-                consultantId = User.GetUserId();
-            }
-
-            var result = await _mediator.Send(new AssignApplicationCommand(id, consultantId));
-            if (!result.Succeeded)
-            {
-                if (result.Message.Contains("not found", StringComparison.OrdinalIgnoreCase))
-                {
-                    return NotFound(result);
-                }
-
-                return Conflict(result);
-            }
-
-            return Ok(result);
+            return Ok(await _mediator.Send(new AssignApplicationCommand(id, User.GetUserId())));
         }
 
         /// <summary>
@@ -111,24 +86,7 @@ namespace Franchise.API.Controllers
         [HttpPost("{id}/consultation-logs")]
         public async Task<IActionResult> CreateConsultationLog(Guid id, [FromBody] CreateConsultationLogRequest request)
         {
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (!Guid.TryParse(userIdClaim, out var consultantId))
-            {
-                consultantId = User.GetUserId();
-            }
-
-            var result = await _mediator.Send(new CreateConsultationLogCommand(id, consultantId, request));
-            if (!result.Succeeded)
-            {
-                if (result.Message.Contains("not found", StringComparison.OrdinalIgnoreCase)) return NotFound(result);
-                if (result.Message.Contains("does not belong", StringComparison.OrdinalIgnoreCase)) return Forbid();
-                if (result.Message.Contains("future", StringComparison.OrdinalIgnoreCase)) return BadRequest(result);
-                if (result.Message.Contains("Assigned status", StringComparison.OrdinalIgnoreCase)) return Conflict(result);
-                if (result.Message.Contains("required", StringComparison.OrdinalIgnoreCase)) return BadRequest(result);
-
-                return BadRequest(result);
-            }
-
+            var result = await _mediator.Send(new CreateConsultationLogCommand(id, User.GetUserId(), request));
             return CreatedAtAction(nameof(CreateConsultationLog), new { id }, result);
         }
 
@@ -138,26 +96,7 @@ namespace Franchise.API.Controllers
         [HttpPost("{id}/site-inspection")]
         public async Task<IActionResult> CreateSiteInspection(Guid id, [FromBody] CreateSiteInspectionRequest request)
         {
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (!Guid.TryParse(userIdClaim, out var consultantId))
-            {
-                consultantId = User.GetUserId();
-            }
-
-            var result = await _mediator.Send(new CreateSiteInspectionCommand(id, consultantId, request));
-            if (!result.Succeeded)
-            {
-                if (result.Message.Contains("not found", StringComparison.OrdinalIgnoreCase)) return NotFound(result);
-                if (result.Message.Contains("does not belong", StringComparison.OrdinalIgnoreCase)) return Forbid();
-                if (result.Message.Contains("AppointmentScheduled", StringComparison.OrdinalIgnoreCase) ||
-                    result.Message.Contains("already exists", StringComparison.OrdinalIgnoreCase))
-                {
-                    return Conflict(result);
-                }
-
-                return BadRequest(result);
-            }
-
+            var result = await _mediator.Send(new CreateSiteInspectionCommand(id, User.GetUserId(), request));
             return CreatedAtAction(nameof(CreateSiteInspection), new { id }, result);
         }
 
@@ -167,26 +106,7 @@ namespace Franchise.API.Controllers
         [HttpPost("{id}/package-selection")]
         public async Task<IActionResult> CreatePackageSelection(Guid id, [FromBody] CreatePackageSelectionRequest request)
         {
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (!Guid.TryParse(userIdClaim, out var consultantId))
-            {
-                consultantId = User.GetUserId();
-            }
-
-            var result = await _mediator.Send(new CreatePackageSelectionCommand(id, consultantId, request));
-            if (!result.Succeeded)
-            {
-                if (result.Message.Contains("not found", StringComparison.OrdinalIgnoreCase)) return NotFound(result);
-                if (result.Message.Contains("does not belong", StringComparison.OrdinalIgnoreCase)) return Forbid();
-                if (result.Message.Contains("SurveyApproved", StringComparison.OrdinalIgnoreCase) ||
-                    result.Message.Contains("already exists", StringComparison.OrdinalIgnoreCase))
-                {
-                    return Conflict(result);
-                }
-
-                return BadRequest(result);
-            }
-
+            var result = await _mediator.Send(new CreatePackageSelectionCommand(id, User.GetUserId(), request));
             return CreatedAtAction(nameof(CreatePackageSelection), new { id }, result);
         }
 
@@ -196,22 +116,7 @@ namespace Franchise.API.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetApplicationDetails(Guid id)
         {
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (!Guid.TryParse(userIdClaim, out var consultantId))
-            {
-                consultantId = User.GetUserId();
-            }
-
-            var result = await _mediator.Send(new GetConsultantApplicationDetailsQuery(id, consultantId));
-            if (!result.Succeeded)
-            {
-                if (result.Message.Contains("not found", StringComparison.OrdinalIgnoreCase)) return NotFound(result);
-                if (result.Message.Contains("does not belong", StringComparison.OrdinalIgnoreCase)) return Forbid();
-
-                return BadRequest(result);
-            }
-
-            return Ok(result);
+            return Ok(await _mediator.Send(new GetConsultantApplicationDetailsQuery(id, User.GetUserId())));
         }
     }
 }

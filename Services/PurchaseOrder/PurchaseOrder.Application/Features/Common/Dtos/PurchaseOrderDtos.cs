@@ -8,6 +8,7 @@ public class PurchaseOrderDto
     public string Code { get; set; } = string.Empty;
     public Guid FranchiseeId { get; set; }
     public Guid StoreId { get; set; }
+    public string StoreName { get; set; } = string.Empty;
     public PurchaseOrderStatus Status { get; set; }
     public decimal TotalAmount { get; set; }
     public DateTime CreatedAt { get; set; }

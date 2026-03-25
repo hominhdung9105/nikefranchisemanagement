@@ -33,7 +33,7 @@ public class ManagerPurchaseOrdersController : ControllerBase
         try
         {
             var result = await _mediator.Send(new CreateManagerPurchaseOrderCommand(storeId, request));
-            return Created($"/api/manager/purchase-orders/{result.Id}", result);
+            return Created($"/api/manager/purchase-orders/{result.Id}", new { message = "Purchase Order created successfully." });
         }
         catch (ArgumentException ex)
         {

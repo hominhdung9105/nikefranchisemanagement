@@ -1,5 +1,6 @@
 using MediatR;
 using PurchaseOrder.Application.Common.Interfaces.Repositories;
+using PurchaseOrder.Application.Common.Interfaces.Services;
 using PurchaseOrder.Application.Features.Common;
 using PurchaseOrder.Application.Features.Common.Dtos;
 using PurchaseOrder.Application.Features.Common.Mappings;
@@ -13,10 +14,14 @@ public class GetFranchiseePurchaseOrdersQueryHandler
     : IRequestHandler<GetFranchiseePurchaseOrdersQuery, PagedResult<PurchaseOrderDto>>
 {
     private readonly IPurchaseOrderRepository _repository;
+    private readonly IInventoryIntegrationService _inventoryIntegrationService;
 
-    public GetFranchiseePurchaseOrdersQueryHandler(IPurchaseOrderRepository repository)
+    public GetFranchiseePurchaseOrdersQueryHandler(
+        IPurchaseOrderRepository repository,
+        IInventoryIntegrationService inventoryIntegrationService)
     {
         _repository = repository;
+        _inventoryIntegrationService = inventoryIntegrationService;
     }
 
     public async Task<PagedResult<PurchaseOrderDto>> Handle(GetFranchiseePurchaseOrdersQuery request, CancellationToken cancellationToken)
@@ -32,7 +37,7 @@ public class GetFranchiseePurchaseOrdersQueryHandler
 
         return new PagedResult<PurchaseOrderDto>
         {
-            Items = result.Items.Select(x => x.ToDto()),
+            Items = await result.Items.ToDtosAsync(_inventoryIntegrationService, cancellationToken),
             TotalCount = result.TotalCount,
             Page = request.Filter.Page,
             PageSize = request.Filter.PageSize
@@ -46,10 +51,14 @@ public class GetFranchiseePurchaseOrderByIdQueryHandler
     : IRequestHandler<GetFranchiseePurchaseOrderByIdQuery, PurchaseOrderDto?>
 {
     private readonly IPurchaseOrderRepository _repository;
+    private readonly IInventoryIntegrationService _inventoryIntegrationService;
 
-    public GetFranchiseePurchaseOrderByIdQueryHandler(IPurchaseOrderRepository repository)
+    public GetFranchiseePurchaseOrderByIdQueryHandler(
+        IPurchaseOrderRepository repository,
+        IInventoryIntegrationService inventoryIntegrationService)
     {
         _repository = repository;
+        _inventoryIntegrationService = inventoryIntegrationService;
     }
 
     public async Task<PurchaseOrderDto?> Handle(GetFranchiseePurchaseOrderByIdQuery request, CancellationToken cancellationToken)
@@ -61,7 +70,7 @@ public class GetFranchiseePurchaseOrderByIdQueryHandler
         if (po.FranchiseeId != request.FranchiseeId)
             throw new UnauthorizedAccessException("You are not authorized to view this purchase order.");
 
-        return po.ToDto();
+        return await po.ToDtoAsync(_inventoryIntegrationService, cancellationToken);
     }
 }
 

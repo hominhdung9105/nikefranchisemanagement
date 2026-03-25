@@ -20,21 +20,9 @@ namespace Franchise.API.Controllers
         public async Task<IActionResult> Create([FromBody] CreateFranchiseApplicationRequest request)
         {
             if (!ModelState.IsValid)
-            {
                 return ValidationProblem(ModelState);
-            }
 
             var result = await _mediator.Send(new CreateFranchiseApplicationCommand(request));
-            if (!result.Succeeded)
-            {
-                if (result.Message.Contains("Email already exists", StringComparison.OrdinalIgnoreCase))
-                {
-                    return Conflict(result);
-                }
-
-                return BadRequest(result);
-            }
-
             return StatusCode(StatusCodes.Status201Created, result);
         }
     }

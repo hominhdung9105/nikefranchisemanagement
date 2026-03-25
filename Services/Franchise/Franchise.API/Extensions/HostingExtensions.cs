@@ -2,9 +2,7 @@ using System.Security.Cryptography;
 using Franchise.Application.IntegrationEventHandlers;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Interface.Services;
-//using Franchise.Application.Services;
 using Franchise.Infrastructure.Settings;
-using Franchise.Infrastructure.ExternalServices;
 using Franchise.Infrastructure.Persistence;
 using Franchise.Infrastructure.Repositories;
 using Franchise.Infrastructure.Services;
@@ -111,7 +109,7 @@ public static class HostingExtensions
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 
-        //services.AddScoped<IOrderRoyaltyIntegrationService, OrderRoyaltyIntegrationService>();
+        services.AddScoped<IOrderRoyaltyIntegrationService, OrderRoyaltyIntegrationService>();
         services.AddScoped<IEmailService, EmailService>();
         services.AddSingleton<IContractAccessTokenService, ContractAccessTokenService>();
         services.AddScoped<ICloudinaryService, CloudinaryImageStorageService>();

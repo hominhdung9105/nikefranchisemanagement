@@ -1,5 +1,6 @@
 using MediatR;
 using PurchaseOrder.Application.Common.Interfaces.Repositories;
+using PurchaseOrder.Application.Common.Interfaces.Services;
 using PurchaseOrder.Application.Features.Common.Dtos;
 using PurchaseOrder.Application.Features.Common.Mappings;
 
@@ -12,10 +13,14 @@ public class GetManagerPurchaseOrdersQueryHandler
     : IRequestHandler<GetManagerPurchaseOrdersQuery, PagedResult<PurchaseOrderDto>>
 {
     private readonly IPurchaseOrderRepository _repository;
+    private readonly IInventoryIntegrationService _inventoryIntegrationService;
 
-    public GetManagerPurchaseOrdersQueryHandler(IPurchaseOrderRepository repository)
+    public GetManagerPurchaseOrdersQueryHandler(
+        IPurchaseOrderRepository repository,
+        IInventoryIntegrationService inventoryIntegrationService)
     {
         _repository = repository;
+        _inventoryIntegrationService = inventoryIntegrationService;
     }
 
     public async Task<PagedResult<PurchaseOrderDto>> Handle(GetManagerPurchaseOrdersQuery request, CancellationToken cancellationToken)
@@ -31,7 +36,7 @@ public class GetManagerPurchaseOrdersQueryHandler
 
         return new PagedResult<PurchaseOrderDto>
         {
-            Items = result.Items.Select(x => x.ToDto()),
+            Items = await result.Items.ToDtosAsync(_inventoryIntegrationService, cancellationToken),
             TotalCount = result.TotalCount,
             Page = request.Filter.Page,
             PageSize = request.Filter.PageSize
@@ -45,10 +50,14 @@ public class GetManagerPurchaseOrderByIdQueryHandler
     : IRequestHandler<GetManagerPurchaseOrderByIdQuery, PurchaseOrderDto?>
 {
     private readonly IPurchaseOrderRepository _repository;
+    private readonly IInventoryIntegrationService _inventoryIntegrationService;
 
-    public GetManagerPurchaseOrderByIdQueryHandler(IPurchaseOrderRepository repository)
+    public GetManagerPurchaseOrderByIdQueryHandler(
+        IPurchaseOrderRepository repository,
+        IInventoryIntegrationService inventoryIntegrationService)
     {
         _repository = repository;
+        _inventoryIntegrationService = inventoryIntegrationService;
     }
 
     public async Task<PurchaseOrderDto?> Handle(GetManagerPurchaseOrderByIdQuery request, CancellationToken cancellationToken)
@@ -60,6 +69,6 @@ public class GetManagerPurchaseOrderByIdQueryHandler
         if (po.StoreId != request.StoreId)
             throw new UnauthorizedAccessException("You are not authorized to view this purchase order.");
 
-        return po.ToDto();
+        return await po.ToDtoAsync(_inventoryIntegrationService, cancellationToken);
     }
 }

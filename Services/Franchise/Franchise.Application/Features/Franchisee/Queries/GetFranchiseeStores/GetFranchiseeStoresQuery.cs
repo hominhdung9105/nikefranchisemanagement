@@ -3,6 +3,7 @@ using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Services;
 using MediatR;
 using Shared.Common.Dtos;
+using Shared.Common.Extensions;
 
 namespace Franchise.Application.Features.Franchisee.Queries.GetFranchiseeStores;
 
@@ -52,27 +53,7 @@ public class GetFranchiseeStoresQueryHandler : IRequestHandler<GetFranchiseeStor
             ManagerName = "N/A"
         });
 
-        var paged = ApplyPagination(projected, request.Filter.Page, request.Filter.PageSize);
+        var paged = projected.ToPagedResult(request.Filter.Page, request.Filter.PageSize);
         return ApiResponse<PagedResult<FranchiseeStoreResponse>>.Success(paged);
-    }
-
-    private static PagedResult<T> ApplyPagination<T>(IEnumerable<T> source, int page, int pageSize)
-    {
-        var normalizedPage = page <= 0 ? 1 : page;
-        var normalizedPageSize = pageSize <= 0 ? 20 : pageSize;
-
-        var totalCount = source.Count();
-        var items = source
-            .Skip((normalizedPage - 1) * normalizedPageSize)
-            .Take(normalizedPageSize)
-            .ToList();
-
-        return new PagedResult<T>
-        {
-            Items = items,
-            TotalCount = totalCount,
-            Page = normalizedPage,
-            PageSize = normalizedPageSize
-        };
     }
 }

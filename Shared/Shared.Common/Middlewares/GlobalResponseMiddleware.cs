@@ -40,6 +40,12 @@ public class GlobalResponseMiddleware
             _logger.LogWarning(ex, "Malformed HTTP request");
             await WriteErrorAsync(context, StatusCodes.Status400BadRequest, 2000, "Malformed request payload.");
         }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unhandled exception");
+            var error = ResponseError.InternalError.GetAttr();
+            await WriteErrorAsync(context, error.HttpStatus, error.Code, error.Message);
+        }
     }
 
     private static async Task WriteErrorAsync(HttpContext context, int httpStatus, int code, string message)

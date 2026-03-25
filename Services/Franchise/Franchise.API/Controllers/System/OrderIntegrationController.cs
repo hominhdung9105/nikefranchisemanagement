@@ -17,27 +17,12 @@ namespace Franchise.API.Controllers
 
         [HttpGet("franchisees/{franchiseeId:guid}/active-contract-rate")]
         public async Task<IActionResult> GetActiveContractRate(Guid franchiseeId)
-        {
-            var result = await _service.GetActiveContractRateAsync(franchiseeId);
-            if (!result.Succeeded)
-            {
-                return NotFound(result);
-            }
+            => Ok(await _service.GetActiveContractRateAsync(franchiseeId));
 
-            return Ok(result);
-        }
-
-        [HttpPost("franchisees/royalty-transactions")]
+        [HttpPost("franchisee/royalty-transactions")]
+        [HttpPost("franchisees/royalty-transactions")]//TODO: xem lại làm gì ở đây
         public async Task<IActionResult> CreateRoyaltyTransaction([FromBody] CreateRoyaltyTransactionRequest request)
-        {
-            var result = await _service.CreateRoyaltyTransactionAsync(request);
-            if (!result.Succeeded)
-            {
-                return BadRequest(result);
-            }
-
-            return StatusCode(StatusCodes.Status201Created, result);
-        }
+            => StatusCode(StatusCodes.Status201Created, await _service.CreateRoyaltyTransactionAsync(request));
     }
 }
 

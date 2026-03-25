@@ -1,5 +1,6 @@
 using MediatR;
 using PurchaseOrder.Application.Common.Interfaces.Repositories;
+using PurchaseOrder.Application.Common.Interfaces.Services;
 using PurchaseOrder.Application.Features.Common.Dtos;
 using PurchaseOrder.Application.Features.Common.Mappings;
 using PurchaseOrder.Domain.Enums;
@@ -13,10 +14,14 @@ public class GetInternalPurchaseOrdersByFranchiseeQueryHandler
     : IRequestHandler<GetInternalPurchaseOrdersByFranchiseeQuery, PagedResult<PurchaseOrderDto>>
 {
     private readonly IPurchaseOrderRepository _repository;
+    private readonly IInventoryIntegrationService _inventoryIntegrationService;
 
-    public GetInternalPurchaseOrdersByFranchiseeQueryHandler(IPurchaseOrderRepository repository)
+    public GetInternalPurchaseOrdersByFranchiseeQueryHandler(
+        IPurchaseOrderRepository repository,
+        IInventoryIntegrationService inventoryIntegrationService)
     {
         _repository = repository;
+        _inventoryIntegrationService = inventoryIntegrationService;
     }
 
     public async Task<PagedResult<PurchaseOrderDto>> Handle(GetInternalPurchaseOrdersByFranchiseeQuery request, CancellationToken cancellationToken)
@@ -32,7 +37,7 @@ public class GetInternalPurchaseOrdersByFranchiseeQueryHandler
 
         return new PagedResult<PurchaseOrderDto>
         {
-            Items = result.Items.Select(x => x.ToDto()),
+            Items = await result.Items.ToDtosAsync(_inventoryIntegrationService, cancellationToken),
             TotalCount = result.TotalCount,
             Page = request.Filter.Page,
             PageSize = request.Filter.PageSize
@@ -108,15 +113,21 @@ public record GetInternalPurchaseOrderByIdQuery(Guid Id) : IRequest<PurchaseOrde
 public class GetInternalPurchaseOrderByIdQueryHandler : IRequestHandler<GetInternalPurchaseOrderByIdQuery, PurchaseOrderDto?>
 {
     private readonly IPurchaseOrderRepository _repository;
+    private readonly IInventoryIntegrationService _inventoryIntegrationService;
 
-    public GetInternalPurchaseOrderByIdQueryHandler(IPurchaseOrderRepository repository)
+    public GetInternalPurchaseOrderByIdQueryHandler(
+        IPurchaseOrderRepository repository,
+        IInventoryIntegrationService inventoryIntegrationService)
     {
         _repository = repository;
+        _inventoryIntegrationService = inventoryIntegrationService;
     }
 
     public async Task<PurchaseOrderDto?> Handle(GetInternalPurchaseOrderByIdQuery request, CancellationToken cancellationToken)
     {
         var po = await _repository.GetByIdAsync(request.Id);
-        return po?.ToDto();
+        return po == null
+            ? null
+            : await po.ToDtoAsync(_inventoryIntegrationService, cancellationToken);
     }
 }

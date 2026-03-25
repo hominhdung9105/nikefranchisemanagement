@@ -3,7 +3,7 @@ using Franchise.Application.Features.Common.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MediatR;
-using Franchise.Application.Features.Franchisee.Commands.FranchiseeSignContract;
+//using Franchise.Application.Features.Franchisee.Commands.FranchiseeSignContract;
 using Franchise.Application.Features.Franchisee.Commands.FranchiseeRejectContract;
 using Franchise.Application.Features.Franchisee.Commands.UploadSignedContract;
 using Franchise.Application.Features.Franchisee.Queries.GetFranchiseeContracts;
@@ -20,9 +20,9 @@ namespace Franchise.API.Controllers
         public FranchiseeContractController(IMediator mediator) => _mediator = mediator;
 
         /// <summary>Task 3.1 — Franchisee ký hợp đồng số</summary>
-        [HttpPatch("{id}/sign")]
-        public async Task<IActionResult> SignContract(Guid id, [FromBody] SignContractRequest request)
-            => Ok(await _mediator.Send(new FranchiseeSignContractCommand(id, User.GetFranchiseeId(), request)));
+        //[HttpPatch("{id}/sign")]
+        //public async Task<IActionResult> SignContract(Guid id, [FromBody] SignContractRequest request)
+        //    => Ok(await _mediator.Send(new FranchiseeSignContractCommand(id, User.GetFranchiseeId(), request)));
 
         /// <summary>Task 3.2 — Franchisee từ chối hợp đồng</summary>
         [HttpPatch("{id}/reject")]
@@ -58,11 +58,6 @@ namespace Franchise.API.Controllers
             var filter = new ContractFilterDto { Status = "FullySigned", Page = 1, PageSize = 100 };
             return Ok(await _mediator.Send(new GetFranchiseeContractsQuery(User.GetFranchiseeId(), filter)));
         }
-
-        /// <summary>Task 3.9 — Franchisee xem hợp đồng (detail)</summary> không cần thiết vì get all có cả list và detail rồi, nếu cần detail thì gọi get all rồi filter ra thôi, tránh tạo thêm endpoint
-        //[HttpGet("{id}")]
-        //public async Task<IActionResult> GetContractById(Guid id)
-        //    => Ok(await _mediator.Send(new GetFranchiseeContractByIdQuery(id, User.GetFranchiseeId())));
 
         /// <summary>Lấy contractFileUrl theo ContractId (file PDF gốc hệ thống)</summary>
         [HttpGet("{id}/file-url")]

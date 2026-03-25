@@ -3,6 +3,7 @@ using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Services;
 using MediatR;
 using Shared.Common.Dtos;
+using Shared.Common.Extensions;
 using Shared.Common.Exceptions;
 
 namespace Franchise.Application.Features.Franchisee.Queries.GetFranchiseeStaff;
@@ -35,14 +36,15 @@ public class GetFranchiseeStaffQueryHandler : IRequestHandler<GetFranchiseeStaff
 
         if (!storeIds.Any())
         {
-            var emptyPaged = ApplyPagination(Enumerable.Empty<FranchiseeStaffResponse>(), request.Filter.Page, request.Filter.PageSize);
+            var emptyPaged = Enumerable.Empty<FranchiseeStaffResponse>()
+                .ToPagedResult(request.Filter.Page, request.Filter.PageSize);
             return ApiResponse<PagedResult<FranchiseeStaffResponse>>.Success(emptyPaged);
         }
 
         if (request.Filter.StoreId.HasValue)
         {
             if (!storeIds.Contains(request.Filter.StoreId.Value))
-                return ApiResponse<PagedResult<FranchiseeStaffResponse>>.Fail(ResponseError.StoreNotBelongToFranchisee);
+                throw new ApiException(ResponseError.StoreNotBelongToFranchisee);
             storeIds = new List<Guid> { request.Filter.StoreId.Value };
         }
 
@@ -59,27 +61,7 @@ public class GetFranchiseeStaffQueryHandler : IRequestHandler<GetFranchiseeStaff
             Status = s.Status
         });
 
-        var paged = ApplyPagination(projected, request.Filter.Page, request.Filter.PageSize);
+        var paged = projected.ToPagedResult(request.Filter.Page, request.Filter.PageSize);
         return ApiResponse<PagedResult<FranchiseeStaffResponse>>.Success(paged);
-    }
-
-    private static PagedResult<T> ApplyPagination<T>(IEnumerable<T> source, int page, int pageSize)
-    {
-        var normalizedPage = page <= 0 ? 1 : page;
-        var normalizedPageSize = pageSize <= 0 ? 20 : pageSize;
-
-        var totalCount = source.Count();
-        var items = source
-            .Skip((normalizedPage - 1) * normalizedPageSize)
-            .Take(normalizedPageSize)
-            .ToList();
-
-        return new PagedResult<T>
-        {
-            Items = items,
-            TotalCount = totalCount,
-            Page = normalizedPage,
-            PageSize = normalizedPageSize
-        };
     }
 }
