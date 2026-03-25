@@ -56,7 +56,15 @@ public class CreateFranchiseApplicationCommandHandler : IRequestHandler<CreateFr
         };
 
         await _applicationRepository.CreateApplicationAsync(application);
-        await SendConfirmationEmailAsync(application);
+
+        try
+        {
+            await SendConfirmationEmailAsync(application);
+        }
+        catch
+        {
+            // Email confirmation is best-effort and should not block application creation.
+        }
 
         return ApiResponse<CreateFranchiseApplicationResponse>.Success(new CreateFranchiseApplicationResponse
         {
