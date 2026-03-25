@@ -75,13 +75,9 @@ namespace PurchaseOrder.Infrastructure.Repositories
         public async Task AddAsync(POEntity purchaseOrder)
         {
             await _context.PurchaseOrders.AddAsync(purchaseOrder);
-            if (purchaseOrder.Items != null && purchaseOrder.Items.Any())
-            {
-                await _context.PurchaseOrderItems.AddRangeAsync(purchaseOrder.Items);
-            }
         }
 
-        public Task UpdateAsync(POEntity purchaseOrder)
+        public async Task UpdateAsync(POEntity purchaseOrder)
         {
             var entry = _context.Entry(purchaseOrder);
             if (entry.State == EntityState.Detached)
@@ -89,7 +85,44 @@ namespace PurchaseOrder.Infrastructure.Repositories
                 _context.PurchaseOrders.Attach(purchaseOrder);
             }
 
-            return Task.CompletedTask;
+            entry.State = EntityState.Modified;
+
+            var existingItemIds = await _context.PurchaseOrderItems
+                .Where(item => item.PurchaseOrderId == purchaseOrder.Id)
+                .Select(item => item.Id)
+                .ToListAsync();
+
+            var currentItemIds = purchaseOrder.Items
+                .Select(item => item.Id)
+                .ToHashSet();
+
+            foreach (var item in purchaseOrder.Items)
+            {
+                var itemEntry = _context.Entry(item);
+
+                if (itemEntry.State == EntityState.Detached)
+                {
+                    _context.PurchaseOrderItems.Attach(item);
+                    itemEntry = _context.Entry(item);
+                }
+
+                itemEntry.State = existingItemIds.Contains(item.Id)
+                    ? EntityState.Modified
+                    : EntityState.Added;
+            }
+
+            var removedItemIds = existingItemIds
+                .Where(existingItemId => !currentItemIds.Contains(existingItemId))
+                .ToList();
+
+            if (removedItemIds.Count > 0)
+            {
+                var removedItems = await _context.PurchaseOrderItems
+                    .Where(item => removedItemIds.Contains(item.Id))
+                    .ToListAsync();
+
+                _context.PurchaseOrderItems.RemoveRange(removedItems);
+            }
         }
     }
 }
