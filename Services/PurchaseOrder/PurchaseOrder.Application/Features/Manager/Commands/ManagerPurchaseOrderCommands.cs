@@ -7,22 +7,25 @@ using PurchaseOrder.Application.Features.Common.Mappings;
 
 namespace PurchaseOrder.Application.Features.Manager.Commands;
 
-public record CreateManagerPurchaseOrderCommand(Guid FranchiseeId, Guid StoreId, CreatePurchaseOrderRequest Request)
+public record CreateManagerPurchaseOrderCommand(Guid StoreId, CreatePurchaseOrderRequest Request)
     : IRequest<PurchaseOrderDto>;
 
 public class CreateManagerPurchaseOrderCommandHandler
     : IRequestHandler<CreateManagerPurchaseOrderCommand, PurchaseOrderDto>
 {
     private readonly IPurchaseOrderRepository _repository;
+    private readonly IInventoryIntegrationService _inventoryIntegrationService;
     private readonly IProductCatalogService _productCatalogService;
     private readonly IUnitOfWork _unitOfWork;
 
     public CreateManagerPurchaseOrderCommandHandler(
         IPurchaseOrderRepository repository,
+        IInventoryIntegrationService inventoryIntegrationService,
         IProductCatalogService productCatalogService,
         IUnitOfWork unitOfWork)
     {
         _repository = repository;
+        _inventoryIntegrationService = inventoryIntegrationService;
         _productCatalogService = productCatalogService;
         _unitOfWork = unitOfWork;
     }
@@ -38,6 +41,10 @@ public class CreateManagerPurchaseOrderCommandHandler
         if (request.Request.Items.Any(item => item.RequestedQuantity <= 0))
             throw new ArgumentException("Requested quantity must be greater than 0.");
 
+        var store = await _inventoryIntegrationService.GetStoreByIdAsync(request.StoreId, cancellationToken);
+        if (store == null)
+            throw new InvalidOperationException("Cannot resolve store information for this manager.");
+
         var itemSnapshots = await PurchaseOrderCommandRules.BuildItemSnapshotsAsync(
             request.Request.Items,
             _productCatalogService,
@@ -47,7 +54,7 @@ public class CreateManagerPurchaseOrderCommandHandler
         var purchaseOrder = PurchaseOrderMappings.CreatePendingFranchiseeApprovalOrder(
             request.Request.Note,
             itemSnapshots,
-            request.FranchiseeId,
+            store.FranchiseeId,
             request.StoreId);
 
         await _repository.AddAsync(purchaseOrder);

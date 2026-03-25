@@ -30,13 +30,9 @@ public class ManagerPurchaseOrdersController : ControllerBase
         if (storeId == Guid.Empty)
             return Unauthorized(new { message = "Cannot identify store from token." });
 
-        var franchiseeId = User.GetFranchiseeId();
-        if (franchiseeId == Guid.Empty)
-            return Unauthorized(new { message = "Cannot identify franchisee from token." });
-
         try
         {
-            var result = await _mediator.Send(new CreateManagerPurchaseOrderCommand(franchiseeId, storeId, request));
+            var result = await _mediator.Send(new CreateManagerPurchaseOrderCommand(storeId, request));
             return Created($"/api/manager/purchase-orders/{result.Id}", result);
         }
         catch (ArgumentException ex)

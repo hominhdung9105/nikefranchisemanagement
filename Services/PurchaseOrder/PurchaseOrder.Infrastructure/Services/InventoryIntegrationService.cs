@@ -43,5 +43,25 @@ namespace PurchaseOrder.Infrastructure.Services
                 return false;
             }
         }
+
+        public async Task<StoreSnapshotDto?> GetStoreByIdAsync(Guid storeId, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                var response = await _httpClient.GetAsync($"/api/internal/stores/{storeId}", cancellationToken);
+                if (!response.IsSuccessStatusCode)
+                {
+                    _logger.LogError("Failed to get store {StoreId} via Inventory Service. Status: {StatusCode}", storeId, response.StatusCode);
+                    return null;
+                }
+
+                return await response.Content.ReadFromJsonAsync<StoreSnapshotDto>(cancellationToken: cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Exception occurred while calling Inventory Service to get store {StoreId}.", storeId);
+                return null;
+            }
+        }
     }
 }
