@@ -238,6 +238,16 @@ services:
       - JwtConfig__PublicKeyPath=/app/keys/public.pem
       - JwtConfig__Issuer=${JWT_ISSUER}
       - JwtConfig__Audience=${JWT_AUDIENCE}
+      - EmailSettings__SmtpHost=${SMTP_HOST}
+      - EmailSettings__SmtpPort=${SMTP_PORT}
+      - EmailSettings__SmtpUser=${SMTP_USERNAME}
+      - EmailSettings__SmtpPassword=${SMTP_PASSWORD}
+      - EmailSettings__FromEmail=${SMTP_FROM_EMAIL}
+      - EmailSettings__FromName=${SMTP_FROM_NAME}
+      - EmailSettings__UseSsl=${SMTP_USE_SSL}
+      - EmailSettings__FrontendUrl=${FRANCHISE_FRONTEND_URL}
+      - EmailSettings__ContractSigningPath=${CONTRACT_SIGNING_PATH}
+      - EmailSettings__ContractAccessTokenHours=${CONTRACT_ACCESS_TOKEN_HOURS}
       - Cloudinary__CloudName=${CLOUDINARY_CLOUD_NAME}
       - Cloudinary__ApiKey=${CLOUDINARY_API_KEY}
       - Cloudinary__ApiSecret=${CLOUDINARY_API_SECRET}
