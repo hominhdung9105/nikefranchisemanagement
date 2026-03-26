@@ -140,6 +140,7 @@ public class FranchiseContractSignedIntegrationEventHandler : IIntegrationEventH
                 ex,
                 "Error handling FranchiseContractSignedIntegrationEvent (ContractId: {ContractId})",
                 @event.ContractId);
+            throw;
         }
     }
 

@@ -82,6 +82,7 @@ public class FranchiseeUserCreatedIntegrationEventHandler : IIntegrationEventHan
                 ex,
                 "Error handling FranchiseeUserCreatedIntegrationEvent for FranchiseeId: {FranchiseeId}",
                 @event.FranchiseeId);
+            throw;
         }
     }
 }
