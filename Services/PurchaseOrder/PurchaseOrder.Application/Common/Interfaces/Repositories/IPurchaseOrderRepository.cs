@@ -15,7 +15,6 @@ public interface IPurchaseOrderRepository
         int pageSize);
 
     Task<POEntity?> GetByIdAsync(Guid id);
-    Task<POEntity?> GetLatestSubmittedByStoreAsync(Guid franchiseeId, Guid storeId, DateTime createdAfterUtc);
     Task AddAsync(POEntity purchaseOrder);
     Task UpdateAsync(POEntity purchaseOrder);
 }

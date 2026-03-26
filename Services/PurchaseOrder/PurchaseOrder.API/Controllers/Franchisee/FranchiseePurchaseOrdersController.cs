@@ -37,9 +37,7 @@ public class FranchiseePurchaseOrdersController : ControllerBase
         try
         {
             var result = await _mediator.Send(new CreateFranchiseePurchaseOrderCommand(franchiseeId, storeId, request));
-            return result.UpdatedAt.HasValue
-                ? Ok(new { message = "Purchase Order saved successfully." })
-                : Created($"/api/franchisee/purchase-orders/{result.Id}", new { message = "Purchase Order created successfully." });
+            return Created($"/api/franchisee/purchase-orders/{result.Id}", new { message = "Purchase Order created successfully." });
         }
         catch (ArgumentException ex)
         {

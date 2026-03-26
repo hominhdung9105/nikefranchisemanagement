@@ -32,30 +32,11 @@ public class CreateFranchiseePurchaseOrderCommandHandler
     {
         PurchaseOrderCommandRules.ValidateCreateRequest(request.StoreId, request.Request.Items);
 
-        var utcNow = DateTime.UtcNow;
         var itemSnapshots = await PurchaseOrderCommandRules.BuildItemSnapshotsAsync(
             request.Request.Items,
             _productCatalogService,
             allowZeroQuantity: false,
             cancellationToken);
-
-        var existingPurchaseOrder = await _repository.GetLatestSubmittedByStoreAsync(
-            request.FranchiseeId,
-            request.StoreId,
-            utcNow.Subtract(PurchaseOrderRules.EditableWindow));
-
-        if (existingPurchaseOrder != null && PurchaseOrderRules.CanEdit(existingPurchaseOrder, utcNow))
-        {
-            PurchaseOrderCommandRules.MergeIntoExistingPurchaseOrder(
-                existingPurchaseOrder,
-                itemSnapshots,
-                request.Request.Note,
-                utcNow);
-
-            await _repository.UpdateAsync(existingPurchaseOrder);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-            return existingPurchaseOrder.ToDto();
-        }
 
         var purchaseOrder = PurchaseOrderMappings.CreateSubmittedOrder(
             request.Request.Note,
@@ -298,42 +279,6 @@ internal static class PurchaseOrderCommandRules
             .ToList();
     }
 
-    internal static void MergeIntoExistingPurchaseOrder(
-        global::PurchaseOrder.Domain.Entities.PurchaseOrder purchaseOrder,
-        IReadOnlyCollection<PurchaseOrderItemSnapshotDto> itemSnapshots,
-        string? incomingNote,
-        DateTime utcNow)
-    {
-        foreach (var snapshot in itemSnapshots)
-        {
-            var existingItem = purchaseOrder.Items.FirstOrDefault(item => item.ProductVariantId == snapshot.ProductVariantId);
-            if (existingItem == null)
-            {
-                purchaseOrder.Items.Add(new PurchaseOrderItem
-                {
-                    Id = Guid.NewGuid(),
-                    PurchaseOrderId = purchaseOrder.Id,
-                    ProductVariantId = snapshot.ProductVariantId,
-                    ProductName = snapshot.ProductName,
-                    SKU = snapshot.SKU,
-                    RequestedQuantity = snapshot.RequestedQuantity,
-                    UnitPrice = snapshot.UnitPrice
-                });
-
-                continue;
-            }
-
-            existingItem.RequestedQuantity += snapshot.RequestedQuantity;
-            existingItem.ProductName = snapshot.ProductName;
-            existingItem.SKU = snapshot.SKU;
-            existingItem.UnitPrice = snapshot.UnitPrice;
-        }
-
-        purchaseOrder.Note = MergeNotes(purchaseOrder.Note, incomingNote);
-        purchaseOrder.TotalAmount = purchaseOrder.Items.Sum(item => item.RequestedQuantity * item.UnitPrice);
-        purchaseOrder.UpdatedAt = utcNow;
-    }
-
     internal static void ReplacePurchaseOrderItems(
         global::PurchaseOrder.Domain.Entities.PurchaseOrder purchaseOrder,
         IReadOnlyCollection<PurchaseOrderItemSnapshotDto> itemSnapshots,
@@ -405,18 +350,4 @@ internal static class PurchaseOrderCommandRules
         }
     }
 
-    private static string MergeNotes(string? existingNote, string? incomingNote)
-    {
-        if (string.IsNullOrWhiteSpace(incomingNote))
-            return existingNote ?? string.Empty;
-
-        if (string.IsNullOrWhiteSpace(existingNote))
-            return incomingNote.Trim();
-
-        var trimmedIncoming = incomingNote.Trim();
-        if (string.Equals(existingNote.Trim(), trimmedIncoming, StringComparison.Ordinal))
-            return existingNote;
-
-        return $"{existingNote.Trim()}{Environment.NewLine}{trimmedIncoming}";
-    }
 }
