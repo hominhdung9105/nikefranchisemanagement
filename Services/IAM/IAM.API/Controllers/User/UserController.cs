@@ -1,15 +1,16 @@
+using IAM.Application.Features.Common.Dtos.RoleDtos;
+using IAM.Application.Features.Common.Dtos.UserDtos;
+using IAM.Application.Features.User.Commands.ActivateUser;
 using IAM.Application.Features.User.Commands.AssignRoles;
 using IAM.Application.Features.User.Commands.CreateStaff;
-using IAM.Application.Features.User.Commands.ActivateUser;
 using IAM.Application.Features.User.Queries.GetAllUsers;
 using IAM.Application.Features.User.Queries.GetStaffByFranchisee;
 using IAM.Application.Features.User.Queries.GetStaffByStores;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
-using IAM.Application.Features.Common.Dtos.RoleDtos;
-using IAM.Application.Features.Common.Dtos.UserDtos;
+using Shared.Common.Exceptions;
+using Shared.Common.Extensions;
 
 namespace IAM.API.Controllers;
 
@@ -18,12 +19,13 @@ namespace IAM.API.Controllers;
 public class UserController : ControllerBase
 {
     private readonly IMediator _mediator;
+
     public UserController(IMediator mediator) => _mediator = mediator;
 
     [HttpGet]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> GetAllUsers()
-        => Ok(await _mediator.Send(new GetAllUsersQuery()));
+    public async Task<IActionResult> GetAllUsers([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+        => Ok(await _mediator.Send(new GetAllUsersQuery(page, pageSize)));
 
     [HttpPost("{id:guid}/activate")]
     public async Task<IActionResult> Activate(Guid id)
@@ -44,34 +46,35 @@ public class UserController : ControllerBase
     [HttpPost("staff/by-stores")]
     public async Task<IActionResult> GetStaffByStores([FromBody] StaffUserRequestDto request)
     {
-        if (request.StoreIds == null || !request.StoreIds.Any())
-            return BadRequest(new { message = "StoreIds cannot be empty" });
+        if (request.StoreIds == null || request.StoreIds.Count == 0)
+            throw new ApiException(ResponseError.StoreIdsRequired);
 
-        return Ok(await _mediator.Send(new GetStaffByStoresQuery(request.StoreIds, request.Role)));
+        return Ok(await _mediator.Send(new GetStaffByStoresQuery(request.StoreIds, request.Role, request.Page, request.PageSize)));
     }
 
     [HttpGet("store/{storeId:guid}/staff")]
     [Authorize(Roles = "Admin,Franchisee")]
-    public async Task<IActionResult> GetStaffByStore(Guid storeId, [FromQuery] string? role = null)
-        => Ok(await _mediator.Send(new GetStaffByStoresQuery(new List<Guid> { storeId }, role)));
+    public async Task<IActionResult> GetStaffByStore(
+        Guid storeId,
+        [FromQuery] string? role = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
+        => Ok(await _mediator.Send(new GetStaffByStoresQuery(new List<Guid> { storeId }, role, page, pageSize)));
 
     [HttpPost("staff")]
     [Authorize(Roles = "Franchisee")]
     public async Task<IActionResult> CreateStaff([FromBody] CreateStaffRequestDto request)
     {
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
-
-        var franchiseeId = GetCurrentFranchiseeId();
+        var franchiseeId = User.GetFranchiseeId();
         if (franchiseeId == Guid.Empty)
-            return Unauthorized(new { message = "Cannot identify franchisee from token." });
+            throw new ApiException(ResponseError.FranchiseeIdRequired);
 
-        var storeIdClaim = User.FindFirst("storeId")?.Value;
-        if (string.IsNullOrEmpty(storeIdClaim) || !Guid.TryParse(storeIdClaim, out var storeId))
-            return Unauthorized(new { message = "Cannot identify store from token." });
+        var storeId = User.GetStoreId();
+        if (storeId == Guid.Empty)
+            throw new ApiException(ResponseError.FranchiseeStoreNotSynced);
 
         request.FranchiseeId = franchiseeId;
-        request.StoreId      = storeId;
+        request.StoreId = storeId;
 
         var result = await _mediator.Send(new CreateStaffCommand(request));
         return Created($"/api/user/{result.Data?.Id}", result);
@@ -80,27 +83,14 @@ public class UserController : ControllerBase
     [HttpPut("staff/{id:guid}")]
     [Authorize(Roles = "Franchisee,Admin")]
     public async Task<IActionResult> UpdateStaff(Guid id, [FromBody] UpdateStaffRequestDto request)
-    {
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
-
-        var result = await _mediator.Send(new IAM.Application.Features.User.Commands.UpdateStaff.UpdateStaffCommand(id, request));
-        if (!result.Succeeded)
-            return BadRequest(result);
-
-        return Ok(result);
-    }
+        => Ok(await _mediator.Send(new IAM.Application.Features.User.Commands.UpdateStaff.UpdateStaffCommand(id, request)));
 
     [HttpGet("franchisee/{franchiseeId:guid}/staff")]
     [Authorize(Roles = "Franchisee,Admin")]
-    public async Task<IActionResult> GetStaffByFranchisee(Guid franchiseeId, [FromQuery] string? role = null)
-        => Ok(await _mediator.Send(new GetStaffByFranchiseeQuery(franchiseeId, role)));
-
-    // ─── JWT Claim Helpers ────────────────────────────────────────────────────
-
-    private Guid GetCurrentFranchiseeId()
-    {
-        var value = User.FindFirst("franchiseeId")?.Value;
-        return Guid.TryParse(value, out var id) ? id : Guid.Empty;
-    }
+    public async Task<IActionResult> GetStaffByFranchisee(
+        Guid franchiseeId,
+        [FromQuery] string? role = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
+        => Ok(await _mediator.Send(new GetStaffByFranchiseeQuery(franchiseeId, role, page, pageSize)));
 }

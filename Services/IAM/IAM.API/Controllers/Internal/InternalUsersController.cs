@@ -5,6 +5,7 @@ using IAM.Application.Features.User.Queries.GetStaffByFranchisee;
 using IAM.Application.Features.User.Queries.GetStaffByStores;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Common.Exceptions;
 
 namespace IAM.API.Controllers.Internal;
 
@@ -19,32 +20,35 @@ public class InternalUsersController : ControllerBase
     [HttpPost("staff/by-stores")]
     public async Task<IActionResult> GetStaffByStores([FromBody] StaffUserRequestDto request)
     {
-        if (request.StoreIds == null || !request.StoreIds.Any())
-            return BadRequest(new { message = "StoreIds cannot be empty" });
+        if (request.StoreIds == null || request.StoreIds.Count == 0)
+            throw new ApiException(ResponseError.StoreIdsRequired);
 
-        var result = await _mediator.Send(new GetStaffByStoresQuery(request.StoreIds, request.Role));
-        return Ok(result.Data ?? Array.Empty<StaffUserResponseDto>());
+        var page = request.Page > 0 ? request.Page : 1;
+        var pageSize = request.PageSize > 0 ? request.PageSize : int.MaxValue;
+        var result = await _mediator.Send(new GetStaffByStoresQuery(request.StoreIds, request.Role, page, pageSize));
+        return Ok(result.Data?.Items ?? Array.Empty<StaffUserResponseDto>());
     }
 
     [HttpGet("franchisee/{franchiseeId:guid}/staff")]
-    public async Task<IActionResult> GetStaffByFranchisee(Guid franchiseeId, [FromQuery] string? role = null)
+    public async Task<IActionResult> GetStaffByFranchisee(
+        Guid franchiseeId,
+        [FromQuery] string? role = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = int.MaxValue)
     {
-        var result = await _mediator.Send(new GetStaffByFranchiseeQuery(franchiseeId, role));
-        return Ok(result.Data ?? Array.Empty<StaffUserResponseDto>());
+        var result = await _mediator.Send(new GetStaffByFranchiseeQuery(franchiseeId, role, page, pageSize));
+        return Ok(result.Data?.Items ?? Array.Empty<StaffUserResponseDto>());
     }
 
     [HttpPut("staff/{id:guid}")]
     public async Task<IActionResult> UpdateStaff(Guid id, [FromBody] UpdateStaffRequestDto request)
-    {
-        var result = await _mediator.Send(new IAM.Application.Features.User.Commands.UpdateStaff.UpdateStaffCommand(id, request));
-        return result.Succeeded ? Ok(result) : BadRequest(result);
-    }
+        => Ok(await _mediator.Send(new IAM.Application.Features.User.Commands.UpdateStaff.UpdateStaffCommand(id, request)));
 
     [HttpPost("staff")]
     public async Task<IActionResult> CreateStaff([FromBody] CreateStaffRequestDto request)
     {
         var result = await _mediator.Send(new CreateStaffCommand(request));
-        return Created($"/api/internal/users/staff/{result.Data?.Id}", result.Data);
+        return Created($"/api/internal/users/staff/{result.Data?.Id}", result);
     }
 
     [HttpPost("{id:guid}/activate")]
@@ -55,4 +59,3 @@ public class InternalUsersController : ControllerBase
     public async Task<IActionResult> Deactivate(Guid id)
         => Ok(await _mediator.Send(new DeactivateUserCommand(id)));
 }
-

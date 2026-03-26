@@ -7,6 +7,7 @@ using IAM.Application.Features.Common.Dtos.AuthDtos;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Common.Exceptions;
 using Shared.Common.Extensions;
 
 namespace IAM.API.Controllers;
@@ -16,6 +17,7 @@ namespace IAM.API.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IMediator _mediator;
+
     public AuthController(IMediator mediator) => _mediator = mediator;
 
     [HttpPost("login")]
@@ -32,10 +34,7 @@ public class AuthController : ControllerBase
 
     [HttpPost("logout")]
     public async Task<IActionResult> Logout([FromBody] RefreshTokenRequestDto request)
-    {
-        await _mediator.Send(new LogoutCommand(request.RefreshToken));
-        return NoContent();
-    }
+        => Ok(await _mediator.Send(new LogoutCommand(request.RefreshToken)));
 
     [Authorize]
     [HttpPost("change-password")]
@@ -43,7 +42,7 @@ public class AuthController : ControllerBase
     {
         var userId = User.GetUserId();
         if (userId == Guid.Empty)
-            return Unauthorized();
+            throw new ApiException(ResponseError.Unauthorized);
 
         return Ok(await _mediator.Send(new ChangePasswordCommand(userId, request)));
     }

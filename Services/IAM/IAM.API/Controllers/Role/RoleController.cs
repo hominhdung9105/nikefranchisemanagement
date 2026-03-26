@@ -11,6 +11,7 @@ namespace IAM.API.Controllers;
 public class RoleController : ControllerBase
 {
     private readonly IMediator _mediator;
+
     public RoleController(IMediator mediator) => _mediator = mediator;
 
     [HttpPost]
@@ -25,6 +26,6 @@ public class RoleController : ControllerBase
         => Ok(await _mediator.Send(new GetRoleByIdQuery(id)));
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
-        => Ok(await _mediator.Send(new GetAllRolesQuery()));
+    public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+        => Ok(await _mediator.Send(new GetAllRolesQuery(page, pageSize)));
 }

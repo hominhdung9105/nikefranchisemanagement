@@ -3,22 +3,29 @@ using IAM.Application.Features.Common.Dtos.UserDtos;
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Shared.Common;
+using Shared.Common.Dtos;
+using Shared.Common.Extensions;
 
 namespace IAM.Application.Features.User.Queries.GetStaffByStores;
 
-public class GetStaffByStoresQuery : IRequest<ApiResponse<IReadOnlyList<StaffUserResponseDto>>>
+public class GetStaffByStoresQuery : IRequest<ApiResponse<PagedResult<StaffUserResponseDto>>>
 {
     public List<Guid> StoreIds { get; }
     public string? Role { get; }
+    public int Page { get; }
+    public int PageSize { get; }
 
-    public GetStaffByStoresQuery(List<Guid> storeIds, string? role = null)
+    public GetStaffByStoresQuery(List<Guid> storeIds, string? role = null, int page = 1, int pageSize = 20)
     {
         StoreIds = storeIds;
-        Role     = role;
+        Role = role;
+        Page = page;
+        PageSize = pageSize;
     }
 }
 
-public class GetStaffByStoresQueryHandler : IRequestHandler<GetStaffByStoresQuery, ApiResponse<IReadOnlyList<StaffUserResponseDto>>>
+public class GetStaffByStoresQueryHandler
+    : IRequestHandler<GetStaffByStoresQuery, ApiResponse<PagedResult<StaffUserResponseDto>>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<GetStaffByStoresQueryHandler> _logger;
@@ -28,12 +35,11 @@ public class GetStaffByStoresQueryHandler : IRequestHandler<GetStaffByStoresQuer
         ILogger<GetStaffByStoresQueryHandler> logger)
     {
         _unitOfWork = unitOfWork;
-        _logger     = logger;
+        _logger = logger;
     }
 
-    public async Task<ApiResponse<IReadOnlyList<StaffUserResponseDto>>> Handle(GetStaffByStoresQuery request, CancellationToken cancellationToken)
+    public async Task<ApiResponse<PagedResult<StaffUserResponseDto>>> Handle(GetStaffByStoresQuery request, CancellationToken cancellationToken)
     {
-        // Query filtered directly at DB level — no full-table scan
         var staffUsers = await _unitOfWork.Auth.GetStaffByStoreIdsAsync(request.StoreIds, request.Role);
 
         _logger.LogInformation(
@@ -42,19 +48,22 @@ public class GetStaffByStoresQueryHandler : IRequestHandler<GetStaffByStoresQuer
             string.Join(",", request.StoreIds),
             request.Role ?? "ALL");
 
-        var result = staffUsers.Select(u => new StaffUserResponseDto
-        {
-            UserId    = u.Id,
-            Username  = u.Username,
-            FullName  = string.IsNullOrWhiteSpace(u.StaffProfile?.FullName) ? u.Username : u.StaffProfile.FullName,
-            Email     = u.Email,
-            Status    = u.Status.ToString(),
-            StoreId   = u.StaffProfile!.StoreId,
-            Position  = u.StaffProfile.Position.ToString(),
-            Roles     = u.UserRoles.Select(ur => ur.Role.Name).ToList(),
-            CreatedAt = u.CreatedAt
-        }).ToList();
+        var projected = staffUsers
+            .OrderByDescending(u => u.CreatedAt)
+            .Select(u => new StaffUserResponseDto
+            {
+                UserId = u.Id,
+                Username = u.Username,
+                FullName = string.IsNullOrWhiteSpace(u.StaffProfile?.FullName) ? u.Username : u.StaffProfile.FullName,
+                Email = u.Email,
+                Status = u.Status.ToString(),
+                StoreId = u.StaffProfile!.StoreId,
+                Position = u.StaffProfile.Position.ToString(),
+                Roles = u.UserRoles.Select(ur => ur.Role.Name).ToList(),
+                CreatedAt = u.CreatedAt
+            });
 
-        return ApiResponse<IReadOnlyList<StaffUserResponseDto>>.Success(result);
+        var paged = projected.ToPagedResult(request.Page, request.PageSize);
+        return ApiResponse<PagedResult<StaffUserResponseDto>>.Success(paged);
     }
 }

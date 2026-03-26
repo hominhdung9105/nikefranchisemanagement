@@ -2,45 +2,55 @@ using IAM.Application.Common.Interfaces.Repositories;
 using IAM.Application.Features.Common.Dtos.UserDtos;
 using MediatR;
 using Shared.Common;
+using Shared.Common.Dtos;
+using Shared.Common.Extensions;
 
 namespace IAM.Application.Features.User.Queries.GetStaffByFranchisee;
 
-public class GetStaffByFranchiseeQuery : IRequest<ApiResponse<IReadOnlyList<StaffUserResponseDto>>>
+public class GetStaffByFranchiseeQuery : IRequest<ApiResponse<PagedResult<StaffUserResponseDto>>>
 {
     public Guid FranchiseeId { get; }
     public string? Role { get; }
+    public int Page { get; }
+    public int PageSize { get; }
 
-    public GetStaffByFranchiseeQuery(Guid franchiseeId, string? role = null)
+    public GetStaffByFranchiseeQuery(Guid franchiseeId, string? role = null, int page = 1, int pageSize = 20)
     {
         FranchiseeId = franchiseeId;
-        Role         = role;
+        Role = role;
+        Page = page;
+        PageSize = pageSize;
     }
 }
 
-public class GetStaffByFranchiseeQueryHandler : IRequestHandler<GetStaffByFranchiseeQuery, ApiResponse<IReadOnlyList<StaffUserResponseDto>>>
+public class GetStaffByFranchiseeQueryHandler
+    : IRequestHandler<GetStaffByFranchiseeQuery, ApiResponse<PagedResult<StaffUserResponseDto>>>
 {
     private readonly IUnitOfWork _unitOfWork;
+
     public GetStaffByFranchiseeQueryHandler(IUnitOfWork unitOfWork) => _unitOfWork = unitOfWork;
 
-    public async Task<ApiResponse<IReadOnlyList<StaffUserResponseDto>>> Handle(GetStaffByFranchiseeQuery request, CancellationToken cancellationToken)
+    public async Task<ApiResponse<PagedResult<StaffUserResponseDto>>> Handle(GetStaffByFranchiseeQuery request, CancellationToken cancellationToken)
     {
-        // Query filtered directly at DB level — no full-table scan
         var staffUsers = await _unitOfWork.Auth.GetStaffByFranchiseeAsync(request.FranchiseeId, request.Role);
 
-        var result = staffUsers.Select(u => new StaffUserResponseDto
-        {
-            UserId       = u.Id,
-            Username     = u.Username,
-            FullName     = string.IsNullOrWhiteSpace(u.StaffProfile?.FullName) ? u.Username : u.StaffProfile.FullName,
-            Email        = u.Email,
-            Status       = u.Status.ToString(),
-            StoreId      = u.StaffProfile!.StoreId,
-            FranchiseeId = u.StaffProfile.AssignedBy,
-            Position     = u.StaffProfile.Position.ToString(),
-            Roles        = u.UserRoles.Select(ur => ur.Role.Name).ToList(),
-            CreatedAt    = u.CreatedAt
-        }).ToList();
+        var projected = staffUsers
+            .OrderByDescending(u => u.CreatedAt)
+            .Select(u => new StaffUserResponseDto
+            {
+                UserId = u.Id,
+                Username = u.Username,
+                FullName = string.IsNullOrWhiteSpace(u.StaffProfile?.FullName) ? u.Username : u.StaffProfile.FullName,
+                Email = u.Email,
+                Status = u.Status.ToString(),
+                StoreId = u.StaffProfile!.StoreId,
+                FranchiseeId = u.StaffProfile.AssignedBy,
+                Position = u.StaffProfile.Position.ToString(),
+                Roles = u.UserRoles.Select(ur => ur.Role.Name).ToList(),
+                CreatedAt = u.CreatedAt
+            });
 
-        return ApiResponse<IReadOnlyList<StaffUserResponseDto>>.Success(result);
+        var paged = projected.ToPagedResult(request.Page, request.PageSize);
+        return ApiResponse<PagedResult<StaffUserResponseDto>>.Success(paged);
     }
 }

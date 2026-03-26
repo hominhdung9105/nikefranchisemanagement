@@ -1,6 +1,12 @@
 namespace IAM.Application.Features.Common.Dtos.UserDtos
 {
-    public class StaffUserRequestDto
+    public class PaginationRequestDto
+    {
+        public int Page { get; set; }
+        public int PageSize { get; set; }
+    }
+
+    public class StaffUserRequestDto : PaginationRequestDto
     {
         public List<Guid>? StoreIds { get; set; }
         public string? Role { get; set; }

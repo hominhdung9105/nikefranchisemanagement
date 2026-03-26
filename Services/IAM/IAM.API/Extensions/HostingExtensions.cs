@@ -10,10 +10,13 @@ using IAM.Application.Common.Interfaces.Services;
 using IAM.Infrastructure.Services;
 using IAM.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
+using Shared.Common;
 using Shared.Common.Extensions;
+using Shared.Common.Exceptions;
 using Shared.EventBus.Abstractions;
 using Shared.EventBus.Extensions;
 using Shared.IntegrationEvents.Events.Franchise;
@@ -31,6 +34,25 @@ public static class HostingExtensions
                 policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()));
 
         builder.Services.AddControllers();
+        builder.Services.Configure<ApiBehaviorOptions>(options =>
+        {
+            options.InvalidModelStateResponseFactory = context =>
+            {
+                var validationError = ResponseError.ValidationFailed.GetAttr();
+                var messages = context.ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => string.IsNullOrWhiteSpace(e.ErrorMessage) ? validationError.Message : e.ErrorMessage)
+                    .Distinct()
+                    .ToList();
+
+                return new BadRequestObjectResult(new ApiResponse<object>
+                {
+                    Succeeded = false,
+                    Code = validationError.Code,
+                    Message = messages.Count > 0 ? string.Join(" ", messages) : validationError.Message
+                });
+            };
+        });
         builder.Services.AddOpenApi();
         builder.Services.AddHealthChecks();
 

@@ -96,6 +96,12 @@ public enum ResponseError
     [ResponseErrorAttr("Royalty fee must be greater than 0.", 400, 2022)]
     RoyaltyFeeMustBePositive,
 
+    [ResponseErrorAttr("Validation failed for the request payload.", 400, 2023)]
+    ValidationFailed,
+
+    [ResponseErrorAttr("StoreIds cannot be empty.", 400, 2024)]
+    StoreIdsRequired,
+
     // ══════════════════════════════════════════════════════════════════════════
     // 3xxx — 403 Forbidden (Ownership)
     // ══════════════════════════════════════════════════════════════════════════
