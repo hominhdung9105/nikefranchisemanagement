@@ -163,18 +163,21 @@ namespace IAM.Infrastructure.Persistence
             users.Single(u => u.Id == ManagerUserId).StaffProfile = CreateStaffProfile(
                 ManagerUserId,
                 SharedStoreId,
+                "Pham Minh Hoang",
                 StaffPosition.Manager,
                 Franchisee1Id);
 
             users.Single(u => u.Id == Staff1UserId).StaffProfile = CreateStaffProfile(
                 Staff1UserId,
                 SharedStoreId,
+                "Nguyen Van Binh",
                 StaffPosition.Staff,
                 Franchisee1Id);
 
             users.Single(u => u.Id == Staff2UserId).StaffProfile = CreateStaffProfile(
                 Staff2UserId,
                 SharedStoreId,
+                "Tran Quoc An",
                 StaffPosition.Staff,
                 Franchisee1Id);
 
@@ -195,12 +198,13 @@ namespace IAM.Infrastructure.Persistence
             };
         }
 
-        private static StaffProfile CreateStaffProfile(Guid userId, Guid storeId, StaffPosition position, Guid assignedBy)
+        private static StaffProfile CreateStaffProfile(Guid userId, Guid storeId, string fullName, StaffPosition position, Guid assignedBy)
         {
             return new StaffProfile
             {
                 UserId = userId,
                 StoreId = storeId,
+                FullName = fullName,
                 Position = position,
                 AssignedBy = assignedBy,
                 AssignedAt = DateTime.UtcNow.AddMonths(-4)

@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace IAM.Infrastructure.Migrations
 {
     [DbContext(typeof(IAMDbContext))]
-    [Migration("20260324062349_Init")]
+    [Migration("20260326052148_Init")]
     partial class Init
     {
         /// <inheritdoc />
@@ -124,6 +124,11 @@ namespace IAM.Infrastructure.Migrations
 
                     b.Property<Guid?>("AssignedBy")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<int>("Position")
                         .HasColumnType("int");

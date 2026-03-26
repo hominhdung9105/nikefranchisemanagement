@@ -1,0 +1,11 @@
+-AccountList Show Full Name không do không lưu tên của user nên đang show theo username
+-sửa lại api khi mà tạo PO thì response thể hiện là tạo PO thành công thôi không cần trả response chi tiết ra đâu - Pending
+-trong PO khi get có trả về là storeId thì nên get luôn cả tên của store
+-API get các loại statsu của application inspection franchisee store PO trên ADMIN
+-trang inventory của admin đang rất lởm và nên bỏ chức năng report
+-URL của consultant đang chưa nhập ảnh phải cho chọn ảnh chứ k phải nhập url ảnh
+-chữ ký số: đã chuyển thành cho user ký gửi pdf thì phải làm thêm handle việc khoá hợp đồng = 1 token có thời hạn để user ký vào và gửi đúng bản có khoá đó sai báo lỗi
+-đang hard code chỗ chọn package
+
+-API dashboard còn vài chỗ đang nằm ở Franchise service
+
