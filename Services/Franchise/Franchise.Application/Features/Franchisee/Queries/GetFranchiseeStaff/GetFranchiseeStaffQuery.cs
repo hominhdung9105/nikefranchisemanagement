@@ -53,7 +53,7 @@ public class GetFranchiseeStaffQueryHandler : IRequestHandler<GetFranchiseeStaff
         var projected = staffList.Select(s => new FranchiseeStaffResponse
         {
             UserId = s.UserId,
-            FullName = s.Username,
+            FullName = s.FullName,
             Email = s.Email,
             Role = s.Roles.FirstOrDefault() ?? "Staff",
             StoreId = s.StoreId,

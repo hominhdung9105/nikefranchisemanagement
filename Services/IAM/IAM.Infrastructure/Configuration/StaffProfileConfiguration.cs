@@ -15,6 +15,10 @@ namespace IAM.Infrastructure.Configuration
             builder.Property(x => x.StoreId)
                 .IsRequired();
 
+            builder.Property(x => x.FullName)
+                .IsRequired()
+                .HasMaxLength(200);
+
             builder.Property(x => x.Position)
                 .IsRequired()
                 .HasConversion<int>();

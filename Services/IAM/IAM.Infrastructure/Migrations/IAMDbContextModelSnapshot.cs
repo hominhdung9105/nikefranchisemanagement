@@ -122,6 +122,11 @@ namespace IAM.Infrastructure.Migrations
                     b.Property<Guid?>("AssignedBy")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<int>("Position")
                         .HasColumnType("int");
 

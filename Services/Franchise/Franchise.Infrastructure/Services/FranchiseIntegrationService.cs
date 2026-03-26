@@ -329,6 +329,7 @@ namespace Franchise.Infrastructure.Services
                     {
                         UserId = s.UserId,
                         Username = s.Username,
+                        FullName = s.FullName,
                         Email = s.Email,
                         Status = s.Status,
                         StoreId = s.StoreId,
@@ -356,6 +357,7 @@ namespace Franchise.Infrastructure.Services
                 var payload = new
                 {
                     Username = $"{usernameBase}{randomSuffix}",
+                    FullName = request.FullName,
                     Email = request.Email,
                     Password = GenerateTemporaryPassword(),
                     StoreId = request.StoreId,
@@ -559,6 +561,7 @@ namespace Franchise.Infrastructure.Services
         {
             public Guid UserId { get; set; }
             public string Username { get; set; } = string.Empty;
+            public string FullName { get; set; } = string.Empty;
             public string Email { get; set; } = string.Empty;
             public string Status { get; set; } = string.Empty;
             public Guid StoreId { get; set; }

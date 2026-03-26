@@ -37,6 +37,11 @@ public class UpdateStaffCommandHandler : IRequestHandler<UpdateStaffCommand, Api
 
         var dto = request.Dto;
 
+        if (!string.IsNullOrWhiteSpace(dto.FullName))
+        {
+            staffProfile.FullName = dto.FullName.Trim();
+        }
+
         // Update Email if provided and not taken
         if (!string.IsNullOrWhiteSpace(dto.Email) && dto.Email != user.Email)
         {

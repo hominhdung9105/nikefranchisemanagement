@@ -31,6 +31,7 @@ public class GetStaffByFranchiseeQueryHandler : IRequestHandler<GetStaffByFranch
         {
             UserId       = u.Id,
             Username     = u.Username,
+            FullName     = string.IsNullOrWhiteSpace(u.StaffProfile?.FullName) ? u.Username : u.StaffProfile.FullName,
             Email        = u.Email,
             Status       = u.Status.ToString(),
             StoreId      = u.StaffProfile!.StoreId,

@@ -46,6 +46,7 @@ public class StaffAccountCreationRequestedIntegrationEventHandler
             var dto = new CreateStaffRequestDto
             {
                 Username = username,
+                FullName = @event.FullName,
                 Email = @event.Email,
                 Password = password,
                 StoreId = @event.StoreId,

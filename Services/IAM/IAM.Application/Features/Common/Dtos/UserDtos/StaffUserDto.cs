@@ -8,6 +8,7 @@ namespace IAM.Application.Features.Common.Dtos.UserDtos
 
     public class UpdateStaffRequestDto
     {
+        public string? FullName { get; set; }
         public string? Email { get; set; }
         public Guid? StoreId { get; set; }
         public string? Role { get; set; }
@@ -16,6 +17,7 @@ namespace IAM.Application.Features.Common.Dtos.UserDtos
     public class CreateStaffRequestDto
     {
         public string Username { get; set; } = string.Empty;
+        public string FullName { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
         public Guid? StoreId { get; set; }
@@ -31,6 +33,7 @@ namespace IAM.Application.Features.Common.Dtos.UserDtos
     {
         public Guid UserId { get; set; }
         public string Username { get; set; } = string.Empty;
+        public string FullName { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
         public Guid StoreId { get; set; }

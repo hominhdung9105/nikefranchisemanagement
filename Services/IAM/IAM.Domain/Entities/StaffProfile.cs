@@ -8,6 +8,7 @@ namespace IAM.Domain.Entities
 
         // Cross-service reference to Inventory.Stores (no physical FK)
         public Guid StoreId { get; set; }
+        public string FullName { get; set; } = string.Empty;
 
         public StaffPosition Position { get; set; }
         public DateTime AssignedAt { get; set; } = DateTime.UtcNow;
