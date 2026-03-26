@@ -1,5 +1,6 @@
 using Franchise.Application.Interface.Services;
 using Franchise.Infrastructure.Settings;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Net;
 using System.Net.Mail;
@@ -11,13 +12,16 @@ public class EmailService : IEmailService
 {
     private readonly EmailSettings _settings;
     private readonly IContractAccessTokenService _contractAccessTokenService;
+    private readonly ILogger<EmailService> _logger;
 
     public EmailService(
         IOptions<EmailSettings> options,
-        IContractAccessTokenService contractAccessTokenService)
+        IContractAccessTokenService contractAccessTokenService,
+        ILogger<EmailService> logger)
     {
         _settings = options.Value;
         _contractAccessTokenService = contractAccessTokenService;
+        _logger = logger;
     }
 
     public async Task SendAsync(string toEmail, string subject, string body)
@@ -25,28 +29,63 @@ public class EmailService : IEmailService
         if (string.IsNullOrWhiteSpace(_settings.SmtpHost) ||
             string.IsNullOrWhiteSpace(_settings.FromEmail))
         {
+            _logger.LogError(
+                "Email settings are invalid. SmtpHost configured: {HasSmtpHost}, FromEmail configured: {HasFromEmail}",
+                !string.IsNullOrWhiteSpace(_settings.SmtpHost),
+                !string.IsNullOrWhiteSpace(_settings.FromEmail));
             throw new InvalidOperationException("EmailSettings is not configured correctly.");
         }
 
-        using var client = new SmtpClient(_settings.SmtpHost, _settings.SmtpPort)
+        try
         {
-            EnableSsl = _settings.UseSsl,
-            Credentials = new NetworkCredential(_settings.SmtpUser, _settings.SmtpPassword)
-        };
+            _logger.LogInformation(
+                "Sending email to {ToEmail} via {SmtpHost}:{SmtpPort} (UseSsl={UseSsl}, HasUsername={HasUsername}) with subject {Subject}",
+                toEmail,
+                _settings.SmtpHost,
+                _settings.SmtpPort,
+                _settings.UseSsl,
+                !string.IsNullOrWhiteSpace(_settings.SmtpUser),
+                subject);
 
-        var message = new MailMessage
+            using var client = new SmtpClient(_settings.SmtpHost, _settings.SmtpPort)
+            {
+                EnableSsl = _settings.UseSsl,
+                Credentials = string.IsNullOrWhiteSpace(_settings.SmtpUser)
+                    ? null
+                    : new NetworkCredential(_settings.SmtpUser, _settings.SmtpPassword)
+            };
+
+            var message = new MailMessage
+            {
+                From = new MailAddress(_settings.FromEmail, _settings.FromName),
+                Subject = subject,
+                Body = body,
+                IsBodyHtml = true,
+                BodyEncoding = Encoding.UTF8,
+                SubjectEncoding = Encoding.UTF8
+            };
+
+            message.To.Add(toEmail);
+
+            await client.SendMailAsync(message);
+
+            _logger.LogInformation(
+                "Email sent successfully to {ToEmail} with subject {Subject}",
+                toEmail,
+                subject);
+        }
+        catch (Exception ex)
         {
-            From = new MailAddress(_settings.FromEmail, _settings.FromName),
-            Subject = subject,
-            Body = body,
-            IsBodyHtml = true,
-            BodyEncoding = Encoding.UTF8,
-            SubjectEncoding = Encoding.UTF8
-        };
-
-        message.To.Add(toEmail);
-
-        await client.SendMailAsync(message);
+            _logger.LogError(
+                ex,
+                "Failed to send email to {ToEmail} via {SmtpHost}:{SmtpPort} (UseSsl={UseSsl}, HasUsername={HasUsername})",
+                toEmail,
+                _settings.SmtpHost,
+                _settings.SmtpPort,
+                _settings.UseSsl,
+                !string.IsNullOrWhiteSpace(_settings.SmtpUser));
+            throw;
+        }
     }
 
     public async Task SendContractNotificationAsync(

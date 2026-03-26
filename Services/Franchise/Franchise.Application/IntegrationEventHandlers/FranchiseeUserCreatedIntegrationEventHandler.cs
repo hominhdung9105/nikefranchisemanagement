@@ -46,9 +46,10 @@ public class FranchiseeUserCreatedIntegrationEventHandler : IIntegrationEventHan
 
             if (string.IsNullOrWhiteSpace(@event.TemporaryPassword))
             {
-                _logger.LogInformation(
-                    "Skipping welcome email for FranchiseeId={FranchiseeId} because no temporary password was provided.",
-                    @event.FranchiseeId);
+                _logger.LogWarning(
+                    "Skipping welcome email for FranchiseeId={FranchiseeId}, Email={Email} because no temporary password was provided. This usually means the IAM user already existed and the event was replayed or reused.",
+                    @event.FranchiseeId,
+                    @event.Email);
                 return;
             }
 
@@ -61,7 +62,19 @@ public class FranchiseeUserCreatedIntegrationEventHandler : IIntegrationEventHan
                          </ul>
                          <p>Vui long dang nhap tren he thong va thao tac doi mat khau ngay lap tuc.</p>";
 
+            _logger.LogInformation(
+                "Attempting to send franchisee welcome email for FranchiseeId={FranchiseeId}, UserId={UserId}, Email={Email}",
+                @event.FranchiseeId,
+                @event.UserId,
+                @event.Email);
+
             await _emailService.SendAsync(@event.Email, subject, body);
+
+            _logger.LogInformation(
+                "Franchisee welcome email sent for FranchiseeId={FranchiseeId}, UserId={UserId}, Email={Email}",
+                @event.FranchiseeId,
+                @event.UserId,
+                @event.Email);
         }
         catch (Exception ex)
         {
