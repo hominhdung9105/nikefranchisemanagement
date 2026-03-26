@@ -117,6 +117,15 @@ public enum ResponseError
     [ResponseErrorAttr("No valid files were uploaded.", 400, 2029)]
     NoValidFilesUploaded,
 
+    [ResponseErrorAttr("Order items cannot be empty.", 400, 2030)]
+    OrderItemsEmpty,
+
+    [ResponseErrorAttr("Period must be 'month' or in 'yyyy-MM' format.", 400, 2031)]
+    InvalidPeriodFormat,
+
+    [ResponseErrorAttr("StaffId is required.", 400, 2032)]
+    StaffIdRequired,
+
     // ══════════════════════════════════════════════════════════════════════════
     // 3xxx — 403 Forbidden (Ownership)
     // ══════════════════════════════════════════════════════════════════════════
@@ -163,6 +172,9 @@ public enum ResponseError
 
     [ResponseErrorAttr("No stores found for franchisee.", 404, 4009)]
     NoStoresFound,
+
+    [ResponseErrorAttr("Product variant not found in catalog.", 404, 4010)]
+    ProductVariantNotFoundInCatalog,
 
     // ══════════════════════════════════════════════════════════════════════════
     // 5xxx — 409 Conflict / Wrong Status

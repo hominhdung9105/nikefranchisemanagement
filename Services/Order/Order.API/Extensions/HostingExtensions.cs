@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Order.Application.Interface.Repositories;
@@ -10,6 +11,8 @@ using Order.Infrastructure.Persistence;
 using Order.Infrastructure.Repositories;
 using Order.Infrastructure.Services;
 using Scalar.AspNetCore;
+using Shared.Common;
+using Shared.Common.Exceptions;
 using Shared.Common.Extensions;
 
 namespace Order.API.Extensions;
@@ -27,6 +30,20 @@ public static class HostingExtensions
         });
 
         builder.Services.AddControllers();
+        builder.Services.Configure<ApiBehaviorOptions>(options =>
+        {
+            options.InvalidModelStateResponseFactory = context =>
+            {
+                var error = ResponseError.ValidationFailed.GetAttr();
+                return new BadRequestObjectResult(new ApiResponse<object>
+                {
+                    Succeeded = false,
+                    Code = error.Code,
+                    Message = error.Message,
+                    Data = context.ModelState
+                });
+            };
+        });
         builder.Services.AddOpenApi();
         builder.Services.AddHealthChecks();
 
@@ -88,10 +105,10 @@ public static class HostingExtensions
         var publicKeyPath = jwtSection["PublicKeyPath"];
 
         if (string.IsNullOrEmpty(publicKeyPath))
-            throw new Exception("JwtConfig:PublicKeyPath is not configured.");
+            throw new InvalidOperationException("JwtConfig:PublicKeyPath is not configured.");
 
         if (!File.Exists(publicKeyPath))
-            throw new Exception($"Public key not found at: {publicKeyPath}");
+            throw new InvalidOperationException($"Public key not found at: {publicKeyPath}");
 
         var rsa = RSA.Create();
         rsa.ImportFromPem(File.ReadAllText(publicKeyPath));

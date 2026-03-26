@@ -17,17 +17,17 @@ public class InternalOrdersController : ControllerBase
 
     [HttpGet("metrics/{storeId:guid}")]
     public async Task<IActionResult> GetStoreMetrics(Guid storeId)
-        => Ok(await _mediator.Send(new GetStoreMetricsQuery(storeId)));
+        => Ok((await _mediator.Send(new GetStoreMetricsQuery(storeId))).Data);
 
     [HttpGet("franchisee/{franchiseeId:guid}/revenue")]
     public async Task<IActionResult> GetFranchiseeRevenue(Guid franchiseeId, [FromQuery] string period = "month")
-        => Ok(await _mediator.Send(new GetFranchiseeRevenueQuery(franchiseeId, period)));
+        => Ok((await _mediator.Send(new GetFranchiseeRevenueQuery(franchiseeId, period))).Data);
 
     [HttpGet("franchisee/{franchiseeId:guid}/revenue/monthly")]
     public async Task<IActionResult> GetFranchiseeMonthlyRevenue(Guid franchiseeId, [FromQuery] int monthsBack = 6)
-        => Ok(await _mediator.Send(new GetFranchiseeMonthlyRevenueQuery(franchiseeId, monthsBack)));
+        => Ok((await _mediator.Send(new GetFranchiseeMonthlyRevenueQuery(franchiseeId, monthsBack))).Data);
 
     [HttpGet("franchisee/{franchiseeId:guid}/revenue/by-store")]
     public async Task<IActionResult> GetFranchiseeRevenueByStore(Guid franchiseeId)
-        => Ok(await _mediator.Send(new GetFranchiseeRevenueByStoreQuery(franchiseeId)));
+        => Ok((await _mediator.Send(new GetFranchiseeRevenueByStoreQuery(franchiseeId))).Data);
 }
