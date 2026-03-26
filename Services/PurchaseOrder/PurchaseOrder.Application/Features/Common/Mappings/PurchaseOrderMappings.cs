@@ -135,7 +135,7 @@ internal static class PurchaseOrderMappings
         return new POEntity
         {
             Id = purchaseOrderId,
-            Code = GeneratePOCode(),
+            Code = GeneratePOCode(status),
             FranchiseeId = franchiseeId,
             StoreId = storeId,
             Status = status,
@@ -155,8 +155,12 @@ internal static class PurchaseOrderMappings
         };
     }
 
-    private static string GeneratePOCode()
+    private static string GeneratePOCode(PurchaseOrderStatus status)
     {
-        return $"PO-{DateTime.Now:yyMMdd-HHmm}";
+        var prefix = status == PurchaseOrderStatus.PendingFranchiseeApproval ? "MPO" : "PO";
+        var timestamp = DateTime.UtcNow;
+        var suffix = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+
+        return $"{prefix}-{timestamp:yyMMdd-HHmmssfff}-{suffix}";
     }
 }
