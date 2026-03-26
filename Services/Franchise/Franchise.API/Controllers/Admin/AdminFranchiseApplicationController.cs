@@ -32,16 +32,8 @@ namespace Franchise.API.Controllers
 
         /// <summary>Lấy danh sách hồ sơ đăng ký</summary>
         [HttpGet]
-        public async Task<IActionResult> GetApplications(
-            [FromQuery] ApplicationStatus? status,
-            [FromQuery] string? region,
-            [FromQuery] string? search,
-            [FromQuery] int page = 1,
-            [FromQuery] int pageSize = 20)
-        {
-            var filter = new ApplicationFilterDto { Status = status, Region = region, Search = search, Page = page, PageSize = pageSize };
-            return Ok(await _mediator.Send(new GetApplicationsQuery(filter)));
-        }
+        public async Task<IActionResult> GetApplications([FromQuery] ApplicationFilterDto filter)
+            => Ok(await _mediator.Send(new GetApplicationsQuery(filter)));
 
         /// <summary>Xem chi tiết hồ sơ</summary>
         [HttpGet("{id}")]

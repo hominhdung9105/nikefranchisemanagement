@@ -18,12 +18,6 @@ namespace Franchise.API.Controllers
 
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateFranchiseApplicationRequest request)
-        {
-            if (!ModelState.IsValid)
-                return ValidationProblem(ModelState);
-
-            var result = await _mediator.Send(new CreateFranchiseApplicationCommand(request));
-            return StatusCode(StatusCodes.Status201Created, result);
-        }
+            => StatusCode(StatusCodes.Status201Created, await _mediator.Send(new CreateFranchiseApplicationCommand(request)));
     }
 }

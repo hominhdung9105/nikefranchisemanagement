@@ -12,15 +12,13 @@ public class GetStaffByStoresQuery : IRequest<ApiResponse<PagedResult<StaffUserR
 {
     public List<Guid> StoreIds { get; }
     public string? Role { get; }
-    public int Page { get; }
-    public int PageSize { get; }
+    public PaginationRequest? Request { get; }
 
-    public GetStaffByStoresQuery(List<Guid> storeIds, string? role = null, int page = 1, int pageSize = 20)
+    public GetStaffByStoresQuery(List<Guid> storeIds, string? role = null, PaginationRequest? request = null)
     {
         StoreIds = storeIds;
         Role = role;
-        Page = page;
-        PageSize = pageSize;
+        Request = request;
     }
 }
 
@@ -40,6 +38,7 @@ public class GetStaffByStoresQueryHandler
 
     public async Task<ApiResponse<PagedResult<StaffUserResponseDto>>> Handle(GetStaffByStoresQuery request, CancellationToken cancellationToken)
     {
+        var pagination = request.Request ?? new PaginationRequest();
         var staffUsers = await _unitOfWork.Auth.GetStaffByStoreIdsAsync(request.StoreIds, request.Role);
 
         _logger.LogInformation(
@@ -63,7 +62,7 @@ public class GetStaffByStoresQueryHandler
                 CreatedAt = u.CreatedAt
             });
 
-        var paged = projected.ToPagedResult(request.Page, request.PageSize);
+        var paged = projected.ToPagedResult(pagination.Page, pagination.PageSize);
         return ApiResponse<PagedResult<StaffUserResponseDto>>.Success(paged);
     }
 }

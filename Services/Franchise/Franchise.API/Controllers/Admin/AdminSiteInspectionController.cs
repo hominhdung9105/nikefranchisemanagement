@@ -22,16 +22,8 @@ namespace Franchise.API.Controllers
 
         /// <summary>Danh sách kết quả khảo sát địa điểm</summary>
         [HttpGet]
-        public async Task<IActionResult> GetSiteInspections(
-            [FromQuery] InspectionStatus? status,
-            [FromQuery] string? region,
-            [FromQuery] string? search,
-            [FromQuery] int page = 1,
-            [FromQuery] int pageSize = 20)
-        {
-            var filter = new SiteInspectionFilterDto { Status = status, Region = region, Search = search, Page = page, PageSize = pageSize };
-            return Ok(await _mediator.Send(new GetSiteInspectionsQuery(filter)));
-        }
+        public async Task<IActionResult> GetSiteInspections([FromQuery] SiteInspectionFilterDto filter)
+            => Ok(await _mediator.Send(new GetSiteInspectionsQuery(filter)));
 
         /// <summary>Lấy danh sách các trạng thái InspectionStatus</summary>
         [HttpGet("statuses")]

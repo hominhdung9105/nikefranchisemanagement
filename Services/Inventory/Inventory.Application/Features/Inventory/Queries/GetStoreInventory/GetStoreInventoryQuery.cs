@@ -1,21 +1,24 @@
 using Inventory.Application.Common.Interfaces;
+using Inventory.Application.Features.Common.Dtos;
 using MediatR;
 using Shared.Common;
 using Shared.Common.Dtos;
+using Shared.Common.Extensions;
 
 namespace Inventory.Application.Features.Inventory.Queries.GetStoreInventory;
 
-public record GetStoreInventoryQuery(Guid StoreId)
-    : IRequest<ApiResponse<IReadOnlyList<StockInventoryDto>>>;
+public record GetStoreInventoryQuery(Guid StoreId, PaginationRequest? Request = null)
+    : IRequest<ApiResponse<PagedResult<StockInventoryDto>>>;
 
-public class GetStoreInventoryQueryHandler : IRequestHandler<GetStoreInventoryQuery, ApiResponse<IReadOnlyList<StockInventoryDto>>>
+public class GetStoreInventoryQueryHandler : IRequestHandler<GetStoreInventoryQuery, ApiResponse<PagedResult<StockInventoryDto>>>
 {
     private readonly IUnitOfWork _unitOfWork;
 
     public GetStoreInventoryQueryHandler(IUnitOfWork unitOfWork) => _unitOfWork = unitOfWork;
 
-    public async Task<ApiResponse<IReadOnlyList<StockInventoryDto>>> Handle(GetStoreInventoryQuery query, CancellationToken cancellationToken)
+    public async Task<ApiResponse<PagedResult<StockInventoryDto>>> Handle(GetStoreInventoryQuery query, CancellationToken cancellationToken)
     {
+        var pagination = query.Request ?? new PaginationRequest();
         var inventories = await _unitOfWork.StoreInventories.GetInventoriesByStoreIdAsync(query.StoreId);
 
         var result = inventories.Select(i => new StockInventoryDto
@@ -26,8 +29,10 @@ public class GetStoreInventoryQueryHandler : IRequestHandler<GetStoreInventoryQu
             Quantity          = i.Quantity,
             LowStockThreshold = i.LowStockThreshold,
             UpdatedAt         = i.UpdatedAt
-        }).ToList();
+        })
+        .OrderByDescending(i => i.UpdatedAt ?? DateTime.MinValue)
+        .ToPagedResult(pagination.Page, pagination.PageSize);
 
-        return ApiResponse<IReadOnlyList<StockInventoryDto>>.Success(result);
+        return ApiResponse<PagedResult<StockInventoryDto>>.Success(result);
     }
 }

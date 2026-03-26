@@ -1,4 +1,5 @@
 using Inventory.Domain.Enums;
+using Shared.Common.Dtos;
 
 namespace Inventory.Application.Features.Common.Dtos;
 
@@ -53,11 +54,20 @@ public class UpdateStoreStatusRequest
     public string? Note { get; set; }
 }
 
-public class AdminStoreSearchRequest
+public class AdminStoreSearchRequest : PaginationRequest
 {
     public string? SearchTerm { get; set; }
     public StoreStatus? Status { get; set; }
     public Guid? FranchiseeId { get; set; }
-    public int PageIndex { get; set; } = 1;
-    public int PageSize { get; set; } = 10;
+
+    public AdminStoreSearchRequest()
+    {
+        PageSize = 10;
+    }
+
+    public int PageIndex
+    {
+        get => Page;
+        set => Page = value;
+    }
 }

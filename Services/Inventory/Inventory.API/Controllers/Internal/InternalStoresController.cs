@@ -5,6 +5,7 @@ using Inventory.Application.Features.Admin.Queries.ValidateStoreOwnership;
 using Inventory.Application.Features.Common.Dtos;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Common.Dtos;
 
 namespace Inventory.API.Controllers.Internal;
 
@@ -19,8 +20,13 @@ public class InternalStoresController : ControllerBase
     [HttpGet("franchisee/{franchiseeId:guid}")]
     public async Task<IActionResult> GetStoresByFranchisee(Guid franchiseeId)
     {
-        var result = await _mediator.Send(new GetStoresByFranchiseeQuery(franchiseeId));
-        return Ok(result.Data ?? new List<StoreResponse>());
+        var result = await _mediator.Send(new GetStoresByFranchiseeQuery(franchiseeId, new PaginationRequest
+        {
+            Page = 1,
+            PageSize = int.MaxValue
+        }));
+
+        return Ok(result.Data?.Items ?? new List<StoreResponse>());
     }
 
     [HttpGet("franchisee/{franchiseeId:guid}/count-operational")]

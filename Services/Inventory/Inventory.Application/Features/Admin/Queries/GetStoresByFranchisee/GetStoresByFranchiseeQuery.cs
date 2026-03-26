@@ -1,21 +1,30 @@
 using Inventory.Application.Common.Interfaces;
+using Inventory.Application.Features.Common.Dtos;
 using MediatR;
 using Shared.Common;
+using Shared.Common.Dtos;
+using Shared.Common.Extensions;
 
 namespace Inventory.Application.Features.Admin.Queries.GetStoresByFranchisee;
 
-public record GetStoresByFranchiseeQuery(Guid FranchiseeId)
-    : IRequest<ApiResponse<List<StoreResponse>>>;
+public record GetStoresByFranchiseeQuery(Guid FranchiseeId, PaginationRequest? Request = null)
+    : IRequest<ApiResponse<PagedResult<StoreResponse>>>;
 
-public class GetStoresByFranchiseeQueryHandler : IRequestHandler<GetStoresByFranchiseeQuery, ApiResponse<List<StoreResponse>>>
+public class GetStoresByFranchiseeQueryHandler : IRequestHandler<GetStoresByFranchiseeQuery, ApiResponse<PagedResult<StoreResponse>>>
 {
     private readonly IStoreRepository _storeRepo;
 
     public GetStoresByFranchiseeQueryHandler(IStoreRepository storeRepo) => _storeRepo = storeRepo;
 
-    public async Task<ApiResponse<List<StoreResponse>>> Handle(GetStoresByFranchiseeQuery query, CancellationToken cancellationToken)
+    public async Task<ApiResponse<PagedResult<StoreResponse>>> Handle(GetStoresByFranchiseeQuery query, CancellationToken cancellationToken)
     {
+        var pagination = query.Request ?? new PaginationRequest();
         var stores = await _storeRepo.GetByFranchiseeIdAsync(query.FranchiseeId);
-        return ApiResponse<List<StoreResponse>>.Success(stores.Select(s => s.ToResponse()).ToList());
+        var result = stores
+            .Select(s => s.ToResponse())
+            .OrderByDescending(s => s.CreatedAt)
+            .ToPagedResult(pagination.Page, pagination.PageSize);
+
+        return ApiResponse<PagedResult<StoreResponse>>.Success(result);
     }
 }

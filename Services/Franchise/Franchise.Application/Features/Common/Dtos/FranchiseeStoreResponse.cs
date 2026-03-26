@@ -1,3 +1,5 @@
+using Shared.Common.Dtos;
+
 namespace Franchise.Application.Features.Common.Dtos
 {
     public class FranchiseeStoreResponse
@@ -9,11 +11,9 @@ namespace Franchise.Application.Features.Common.Dtos
         public string? ManagerName { get; set; }
     }
 
-    public class StoreFilterDto
+    public class StoreFilterDto : PaginationRequest
     {
         public string? Search { get; set; }
         public string? Status { get; set; }
-        public int Page { get; set; } = 1;
-        public int PageSize { get; set; } = 20;
     }
 }

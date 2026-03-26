@@ -15,7 +15,7 @@ public class FranchiseeStoreInventoryItemDto
     public decimal Price { get; set; }
     public int Quantity { get; set; }
     public int LowStockThreshold { get; set; }
-    public DateTime UpdatedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
 }
 
 public class ProductVariantDetailsDto

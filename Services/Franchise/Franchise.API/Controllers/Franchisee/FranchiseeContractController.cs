@@ -3,7 +3,6 @@ using Franchise.Application.Features.Common.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MediatR;
-//using Franchise.Application.Features.Franchisee.Commands.FranchiseeSignContract;
 using Franchise.Application.Features.Franchisee.Commands.FranchiseeRejectContract;
 using Franchise.Application.Features.Franchisee.Commands.UploadSignedContract;
 using Franchise.Application.Features.Franchisee.Queries.GetFranchiseeContracts;
@@ -18,11 +17,6 @@ namespace Franchise.API.Controllers
         private readonly IMediator _mediator;
 
         public FranchiseeContractController(IMediator mediator) => _mediator = mediator;
-
-        /// <summary>Task 3.1 — Franchisee ký hợp đồng số</summary>
-        //[HttpPatch("{id}/sign")]
-        //public async Task<IActionResult> SignContract(Guid id, [FromBody] SignContractRequest request)
-        //    => Ok(await _mediator.Send(new FranchiseeSignContractCommand(id, User.GetFranchiseeId(), request)));
 
         /// <summary>Task 3.2 — Franchisee từ chối hợp đồng</summary>
         [HttpPatch("{id}/reject")]
@@ -41,15 +35,8 @@ namespace Franchise.API.Controllers
 
         /// <summary>Task 3.9 — Franchisee xem hợp đồng (list)</summary>
         [HttpGet]
-        public async Task<IActionResult> GetContracts(
-            [FromQuery] string? status,
-            [FromQuery] string? search,
-            [FromQuery] int page = 1,
-            [FromQuery] int pageSize = 20)
-        {
-            var filter = new ContractFilterDto { Status = status, Search = search, Page = page, PageSize = pageSize };
-            return Ok(await _mediator.Send(new GetFranchiseeContractsQuery(User.GetFranchiseeId(), filter)));
-        }
+        public async Task<IActionResult> GetContracts([FromQuery] ContractFilterDto filter)
+            => Ok(await _mediator.Send(new GetFranchiseeContractsQuery(User.GetFranchiseeId(), filter)));
 
         /// <summary>Lấy danh sách hợp đồng đã ký đầy đủ (FullySigned)</summary>
         [HttpGet("signed")]

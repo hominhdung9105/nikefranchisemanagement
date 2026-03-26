@@ -128,10 +128,10 @@ public static class HostingExtensions
         var publicKeyPath = jwtSection["PublicKeyPath"];
 
         if (string.IsNullOrEmpty(publicKeyPath))
-            throw new Exception("JwtConfig:PublicKeyPath is not configured.");
+            throw new InvalidOperationException("JwtConfig:PublicKeyPath is not configured.");
 
         if (!File.Exists(publicKeyPath))
-            throw new Exception($"Public key not found at: {publicKeyPath}");
+            throw new InvalidOperationException($"Public key not found at: {publicKeyPath}");
 
         var rsa = RSA.Create();
         rsa.ImportFromPem(File.ReadAllText(publicKeyPath));

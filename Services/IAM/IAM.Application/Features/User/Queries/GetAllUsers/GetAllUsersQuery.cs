@@ -9,14 +9,9 @@ namespace IAM.Application.Features.User.Queries.GetAllUsers;
 
 public class GetAllUsersQuery : IRequest<ApiResponse<PagedResult<UserResponseDto>>>
 {
-    public int Page { get; }
-    public int PageSize { get; }
+    public PaginationRequest? Request { get; }
 
-    public GetAllUsersQuery(int page = 1, int pageSize = 20)
-    {
-        Page = page;
-        PageSize = pageSize;
-    }
+    public GetAllUsersQuery(PaginationRequest? request = null) => Request = request;
 }
 
 public class GetAllUsersQueryHandler : IRequestHandler<GetAllUsersQuery, ApiResponse<PagedResult<UserResponseDto>>>
@@ -27,6 +22,7 @@ public class GetAllUsersQueryHandler : IRequestHandler<GetAllUsersQuery, ApiResp
 
     public async Task<ApiResponse<PagedResult<UserResponseDto>>> Handle(GetAllUsersQuery request, CancellationToken cancellationToken)
     {
+        var pagination = request.Request ?? new PaginationRequest();
         var users = await _unitOfWork.Auth.GetAllUsersAsync();
 
         var projected = users
@@ -42,7 +38,7 @@ public class GetAllUsersQueryHandler : IRequestHandler<GetAllUsersQuery, ApiResp
                 Roles = u.UserRoles.Select(ur => ur.Role.Name).ToList()
             });
 
-        var paged = projected.ToPagedResult(request.Page, request.PageSize);
+        var paged = projected.ToPagedResult(pagination.Page, pagination.PageSize);
         return ApiResponse<PagedResult<UserResponseDto>>.Success(paged);
     }
 }

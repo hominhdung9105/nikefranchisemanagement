@@ -1,3 +1,5 @@
+using Shared.Common.Dtos;
+
 namespace Franchise.Application.Features.Common.Dtos
 {
     public class FranchiseeStaffResponse
@@ -11,12 +13,10 @@ namespace Franchise.Application.Features.Common.Dtos
         public string Status { get; set; } = string.Empty; // Active or Inactive
     }
 
-    public class StaffFilterDto
+    public class StaffFilterDto : PaginationRequest
     {
         public Guid? StoreId { get; set; }
         public string? Role { get; set; } // Manager or Staff
-        public int Page { get; set; } = 1;
-        public int PageSize { get; set; } = 20;
     }
 
     public class ToggleStaffStatusResponse

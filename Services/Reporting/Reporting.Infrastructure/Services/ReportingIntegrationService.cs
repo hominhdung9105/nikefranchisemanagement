@@ -2,6 +2,8 @@ using System.Net.Http.Json;
 using Microsoft.Extensions.Logging;
 using Reporting.Application.Common.Interfaces.Services;
 using Reporting.Application.Features.Common.Dtos;
+using Shared.Common;
+using Shared.Common.Dtos;
 
 namespace Reporting.Infrastructure.Services;
 
@@ -174,8 +176,8 @@ public class ReportingIntegrationService : IReportingIntegrationService
             var response = await _httpClient.GetAsync($"/api/inventory/stores/{storeId}/low-stock");
             if (response.IsSuccessStatusCode)
             {
-                var data = await response.Content.ReadFromJsonAsync<List<LowStockProductDto>>();
-                if (data != null) return data;
+                var data = await response.Content.ReadFromJsonAsync<ApiResponse<PagedResult<LowStockProductDto>>>();
+                if (data?.Data?.Items != null) return data.Data.Items.ToList();
             }
         }
         catch (Exception ex)

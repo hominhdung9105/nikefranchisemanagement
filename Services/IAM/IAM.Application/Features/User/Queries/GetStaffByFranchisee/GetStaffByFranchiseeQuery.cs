@@ -11,15 +11,13 @@ public class GetStaffByFranchiseeQuery : IRequest<ApiResponse<PagedResult<StaffU
 {
     public Guid FranchiseeId { get; }
     public string? Role { get; }
-    public int Page { get; }
-    public int PageSize { get; }
+    public PaginationRequest? Request { get; }
 
-    public GetStaffByFranchiseeQuery(Guid franchiseeId, string? role = null, int page = 1, int pageSize = 20)
+    public GetStaffByFranchiseeQuery(Guid franchiseeId, string? role = null, PaginationRequest? request = null)
     {
         FranchiseeId = franchiseeId;
         Role = role;
-        Page = page;
-        PageSize = pageSize;
+        Request = request;
     }
 }
 
@@ -32,6 +30,7 @@ public class GetStaffByFranchiseeQueryHandler
 
     public async Task<ApiResponse<PagedResult<StaffUserResponseDto>>> Handle(GetStaffByFranchiseeQuery request, CancellationToken cancellationToken)
     {
+        var pagination = request.Request ?? new PaginationRequest();
         var staffUsers = await _unitOfWork.Auth.GetStaffByFranchiseeAsync(request.FranchiseeId, request.Role);
 
         var projected = staffUsers
@@ -50,7 +49,7 @@ public class GetStaffByFranchiseeQueryHandler
                 CreatedAt = u.CreatedAt
             });
 
-        var paged = projected.ToPagedResult(request.Page, request.PageSize);
+        var paged = projected.ToPagedResult(pagination.Page, pagination.PageSize);
         return ApiResponse<PagedResult<StaffUserResponseDto>>.Success(paged);
     }
 }

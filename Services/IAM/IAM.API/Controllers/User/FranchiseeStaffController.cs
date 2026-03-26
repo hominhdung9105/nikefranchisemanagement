@@ -5,6 +5,7 @@ using IAM.Application.Features.User.Queries.GetStaffByFranchisee;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Common.Dtos;
 using Shared.Common.Exceptions;
 using Shared.Common.Extensions;
 
@@ -22,14 +23,13 @@ public class FranchiseeStaffController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetMyStaff(
         [FromQuery] string? role = null,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20)
+        [FromQuery] PaginationRequest? request = null)
     {
         var franchiseeId = User.GetFranchiseeId();
         if (franchiseeId == Guid.Empty)
             throw new ApiException(ResponseError.FranchiseeIdRequired);
 
-        return Ok(await _mediator.Send(new GetStaffByFranchiseeQuery(franchiseeId, role, page, pageSize)));
+        return Ok(await _mediator.Send(new GetStaffByFranchiseeQuery(franchiseeId, role, request)));
     }
 
     [HttpPost]
@@ -47,7 +47,7 @@ public class FranchiseeStaffController : ControllerBase
         request.StoreId = storeId;
 
         var result = await _mediator.Send(new CreateStaffCommand(request));
-        return Created($"/api/franchisee/staff/{result.Data?.Id}", result);
+        return StatusCode(StatusCodes.Status201Created, result);
     }
 
     [HttpPut("{id:guid}")]

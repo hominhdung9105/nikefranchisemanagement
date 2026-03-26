@@ -128,7 +128,7 @@ namespace Inventory.Infrastructure.Repositories
 
             var items = await query
                 .OrderByDescending(s => s.CreatedAt)
-                .Skip((request.PageIndex - 1) * request.PageSize)
+                .Skip((request.Page - 1) * request.PageSize)
                 .Take(request.PageSize)
                 .ToListAsync();
 
@@ -136,7 +136,7 @@ namespace Inventory.Infrastructure.Repositories
             {
                 Items = items,
                 TotalCount = totalCount,
-                Page = request.PageIndex,
+                Page = request.Page,
                 PageSize = request.PageSize
             };
         }

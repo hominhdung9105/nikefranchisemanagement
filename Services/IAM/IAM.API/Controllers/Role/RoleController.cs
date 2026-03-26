@@ -3,6 +3,7 @@ using IAM.Application.Features.Role.Commands.CreateRole;
 using IAM.Application.Features.Role.Queries;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Common.Dtos;
 
 namespace IAM.API.Controllers;
 
@@ -26,6 +27,6 @@ public class RoleController : ControllerBase
         => Ok(await _mediator.Send(new GetRoleByIdQuery(id)));
 
     [HttpGet]
-    public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
-        => Ok(await _mediator.Send(new GetAllRolesQuery(page, pageSize)));
+    public async Task<IActionResult> GetAll([FromQuery] PaginationRequest request)
+        => Ok(await _mediator.Send(new GetAllRolesQuery(request)));
 }

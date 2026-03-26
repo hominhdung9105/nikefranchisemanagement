@@ -8,9 +8,12 @@ using Franchise.Infrastructure.Repositories;
 using Franchise.Infrastructure.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
+using Shared.Common;
+using Shared.Common.Exceptions;
 using Shared.Common.Extensions;
 using Shared.EventBus.Abstractions;
 using Shared.EventBus.Extensions;
@@ -34,6 +37,25 @@ public static class HostingExtensions
         });
 
         builder.Services.AddControllers();
+        builder.Services.Configure<ApiBehaviorOptions>(options =>
+        {
+            options.InvalidModelStateResponseFactory = context =>
+            {
+                var validationError = ResponseError.ValidationFailed.GetAttr();
+                var messages = context.ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => string.IsNullOrWhiteSpace(e.ErrorMessage) ? validationError.Message : e.ErrorMessage)
+                    .Distinct()
+                    .ToList();
+
+                return new BadRequestObjectResult(new ApiResponse<object>
+                {
+                    Succeeded = false,
+                    Code = validationError.Code,
+                    Message = messages.Count > 0 ? string.Join(" ", messages) : validationError.Message
+                });
+            };
+        });
         builder.Services.AddOpenApi();
         builder.Services.AddDataProtection();
         builder.Services.AddHealthChecks();
@@ -183,12 +205,12 @@ public static class HostingExtensions
 
         if (string.IsNullOrEmpty(publicKeyPath))
         {
-            throw new Exception("Jwt:PublicKeyPath is not configured.");
+            throw new InvalidOperationException("Jwt:PublicKeyPath is not configured.");
         }
 
         if (!File.Exists(publicKeyPath))
         {
-            throw new Exception($"Public key not found at: {publicKeyPath}");
+            throw new InvalidOperationException($"Public key not found at: {publicKeyPath}");
         }
 
         var publicKeyPem = File.ReadAllText(publicKeyPath);

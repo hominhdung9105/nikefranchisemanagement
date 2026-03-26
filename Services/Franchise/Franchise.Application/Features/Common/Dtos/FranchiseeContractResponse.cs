@@ -1,3 +1,5 @@
+using Shared.Common.Dtos;
+
 namespace Franchise.Application.Features.Common.Dtos
 {
     public class FranchiseeContractResponse
@@ -11,11 +13,9 @@ namespace Franchise.Application.Features.Common.Dtos
         public string Status { get; set; } = string.Empty;
     }
 
-    public class ContractFilterDto
+    public class ContractFilterDto : PaginationRequest
     {
         public string? Status { get; set; }
         public string? Search { get; set; }
-        public int Page { get; set; } = 1;
-        public int PageSize { get; set; } = 20;
     }
 }

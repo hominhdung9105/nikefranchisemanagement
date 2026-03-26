@@ -3,14 +3,16 @@ using Inventory.Application.Common.Interfaces.Services;
 using Inventory.Application.Features.Common.Dtos;
 using MediatR;
 using Shared.Common;
+using Shared.Common.Dtos;
+using Shared.Common.Extensions;
 
 namespace Inventory.Application.Features.Inventory.Queries.GetFranchiseeStoreInventory;
 
-public record GetFranchiseeStoreInventoryQuery(Guid StoreId)
-    : IRequest<ApiResponse<IReadOnlyList<FranchiseeStoreInventoryItemDto>>>;
+public record GetFranchiseeStoreInventoryQuery(Guid StoreId, PaginationRequest? Request = null)
+    : IRequest<ApiResponse<PagedResult<FranchiseeStoreInventoryItemDto>>>;
 
 public class GetFranchiseeStoreInventoryQueryHandler
-    : IRequestHandler<GetFranchiseeStoreInventoryQuery, ApiResponse<IReadOnlyList<FranchiseeStoreInventoryItemDto>>>
+    : IRequestHandler<GetFranchiseeStoreInventoryQuery, ApiResponse<PagedResult<FranchiseeStoreInventoryItemDto>>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IProductCatalogClient _productCatalogClient;
@@ -23,15 +25,22 @@ public class GetFranchiseeStoreInventoryQueryHandler
         _productCatalogClient = productCatalogClient;
     }
 
-    public async Task<ApiResponse<IReadOnlyList<FranchiseeStoreInventoryItemDto>>> Handle(
+    public async Task<ApiResponse<PagedResult<FranchiseeStoreInventoryItemDto>>> Handle(
         GetFranchiseeStoreInventoryQuery query,
         CancellationToken cancellationToken)
     {
+        var pagination = query.Request ?? new PaginationRequest();
         var inventories = await _unitOfWork.StoreInventories.GetInventoriesByStoreIdAsync(query.StoreId);
 
         if (inventories.Count == 0)
         {
-            return ApiResponse<IReadOnlyList<FranchiseeStoreInventoryItemDto>>.Success([]);
+            return ApiResponse<PagedResult<FranchiseeStoreInventoryItemDto>>.Success(new PagedResult<FranchiseeStoreInventoryItemDto>
+            {
+                Items = [],
+                TotalCount = 0,
+                Page = pagination.Page <= 0 ? 1 : pagination.Page,
+                PageSize = pagination.PageSize <= 0 ? 20 : pagination.PageSize
+            });
         }
 
         var variantIds = inventories
@@ -65,7 +74,7 @@ public class GetFranchiseeStoreInventoryQueryHandler
             pair => pair.Key,
             pair => pair.Value.Result);
 
-        var result = inventories.Select(inventory =>
+        IEnumerable<FranchiseeStoreInventoryItemDto> projected = inventories.Select(inventory =>
         {
             variants.TryGetValue(inventory.ProductVariantId, out var variant);
 
@@ -93,8 +102,12 @@ public class GetFranchiseeStoreInventoryQueryHandler
                 LowStockThreshold = inventory.LowStockThreshold,
                 UpdatedAt = inventory.UpdatedAt
             };
-        }).ToList();
+        });
 
-        return ApiResponse<IReadOnlyList<FranchiseeStoreInventoryItemDto>>.Success(result);
+        var result = projected
+            .OrderByDescending(i => i.UpdatedAt ?? DateTime.MinValue)
+            .ToPagedResult(pagination.Page, pagination.PageSize);
+
+        return ApiResponse<PagedResult<FranchiseeStoreInventoryItemDto>>.Success(result);
     }
 }

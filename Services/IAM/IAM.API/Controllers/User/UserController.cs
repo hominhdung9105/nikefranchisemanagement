@@ -9,6 +9,7 @@ using IAM.Application.Features.User.Queries.GetStaffByStores;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Common.Dtos;
 using Shared.Common.Exceptions;
 using Shared.Common.Extensions;
 
@@ -24,8 +25,8 @@ public class UserController : ControllerBase
 
     [HttpGet]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> GetAllUsers([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
-        => Ok(await _mediator.Send(new GetAllUsersQuery(page, pageSize)));
+    public async Task<IActionResult> GetAllUsers([FromQuery] PaginationRequest request)
+        => Ok(await _mediator.Send(new GetAllUsersQuery(request)));
 
     [HttpPost("{id:guid}/activate")]
     public async Task<IActionResult> Activate(Guid id)
@@ -49,7 +50,7 @@ public class UserController : ControllerBase
         if (request.StoreIds == null || request.StoreIds.Count == 0)
             throw new ApiException(ResponseError.StoreIdsRequired);
 
-        return Ok(await _mediator.Send(new GetStaffByStoresQuery(request.StoreIds, request.Role, request.Page, request.PageSize)));
+        return Ok(await _mediator.Send(new GetStaffByStoresQuery(request.StoreIds, request.Role, request)));
     }
 
     [HttpGet("store/{storeId:guid}/staff")]
@@ -57,9 +58,8 @@ public class UserController : ControllerBase
     public async Task<IActionResult> GetStaffByStore(
         Guid storeId,
         [FromQuery] string? role = null,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20)
-        => Ok(await _mediator.Send(new GetStaffByStoresQuery(new List<Guid> { storeId }, role, page, pageSize)));
+        [FromQuery] PaginationRequest? request = null)
+        => Ok(await _mediator.Send(new GetStaffByStoresQuery(new List<Guid> { storeId }, role, request)));
 
     [HttpPost("staff")]
     [Authorize(Roles = "Franchisee")]
@@ -77,7 +77,7 @@ public class UserController : ControllerBase
         request.StoreId = storeId;
 
         var result = await _mediator.Send(new CreateStaffCommand(request));
-        return Created($"/api/user/{result.Data?.Id}", result);
+        return StatusCode(StatusCodes.Status201Created, result);
     }
 
     [HttpPut("staff/{id:guid}")]
@@ -90,7 +90,6 @@ public class UserController : ControllerBase
     public async Task<IActionResult> GetStaffByFranchisee(
         Guid franchiseeId,
         [FromQuery] string? role = null,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20)
-        => Ok(await _mediator.Send(new GetStaffByFranchiseeQuery(franchiseeId, role, page, pageSize)));
+        [FromQuery] PaginationRequest? request = null)
+        => Ok(await _mediator.Send(new GetStaffByFranchiseeQuery(franchiseeId, role, request)));
 }

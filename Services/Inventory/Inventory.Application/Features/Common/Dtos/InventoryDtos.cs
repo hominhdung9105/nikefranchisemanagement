@@ -1,3 +1,5 @@
+using Shared.Common.Dtos;
+
 namespace Inventory.Application.Features.Common.Dtos;
 
 public class StockInventoryDto
@@ -19,7 +21,7 @@ public class LowStockProductDto
     public int LowStockThreshold { get; set; }
 }
 
-public class InventorySearchRequest
+public class InventorySearchRequest : PaginationRequest
 {
     public string? SearchTerm { get; set; }
     public Guid? StoreId { get; set; }
@@ -28,8 +30,6 @@ public class InventorySearchRequest
     public int? MaxQuantity { get; set; }
     public bool? IsLowStock { get; set; }
     public int LowStockThreshold { get; set; } = 10;
-    public int Page { get; set; } = 1;
-    public int PageSize { get; set; } = 20;
 }
 
 public class UpdateStockRequest

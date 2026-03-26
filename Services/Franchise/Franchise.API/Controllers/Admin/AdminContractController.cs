@@ -29,7 +29,7 @@ namespace Franchise.API.Controllers
         public async Task<IActionResult> CreateContract([FromBody] CreateContractRequest request)
         {
             var result = await _mediator.Send(new CreateContractCommand(request, User.GetUserId()));
-            return CreatedAtAction(null, new { id = result.Data!.Id }, result);
+            return StatusCode(StatusCodes.Status201Created, result);
         }
 
         /// <summary>Gửi hợp đồng cho Franchisee ký</summary>

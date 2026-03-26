@@ -1,20 +1,24 @@
 using Inventory.Application.Common.Interfaces;
+using Inventory.Application.Features.Common.Dtos;
 using MediatR;
 using Shared.Common;
+using Shared.Common.Dtos;
+using Shared.Common.Extensions;
 
 namespace Inventory.Application.Features.Inventory.Queries.GetLowStockProducts;
 
-public record GetLowStockProductsQuery(Guid StoreId)
-    : IRequest<ApiResponse<IReadOnlyList<LowStockProductDto>>>;
+public record GetLowStockProductsQuery(Guid StoreId, PaginationRequest? Request = null)
+    : IRequest<ApiResponse<PagedResult<LowStockProductDto>>>;
 
-public class GetLowStockProductsQueryHandler : IRequestHandler<GetLowStockProductsQuery, ApiResponse<IReadOnlyList<LowStockProductDto>>>
+public class GetLowStockProductsQueryHandler : IRequestHandler<GetLowStockProductsQuery, ApiResponse<PagedResult<LowStockProductDto>>>
 {
     private readonly IUnitOfWork _unitOfWork;
 
     public GetLowStockProductsQueryHandler(IUnitOfWork unitOfWork) => _unitOfWork = unitOfWork;
 
-    public async Task<ApiResponse<IReadOnlyList<LowStockProductDto>>> Handle(GetLowStockProductsQuery query, CancellationToken cancellationToken)
+    public async Task<ApiResponse<PagedResult<LowStockProductDto>>> Handle(GetLowStockProductsQuery query, CancellationToken cancellationToken)
     {
+        var pagination = query.Request ?? new PaginationRequest();
         var lowStockItems = await _unitOfWork.StoreInventories.GetLowStockInventoriesAsync(query.StoreId);
 
         var result = lowStockItems.Select(i => new LowStockProductDto
@@ -24,8 +28,10 @@ public class GetLowStockProductsQueryHandler : IRequestHandler<GetLowStockProduc
             SKU               = string.Empty,
             Quantity          = i.Quantity,
             LowStockThreshold = i.LowStockThreshold
-        }).ToList();
+        })
+        .OrderBy(i => i.Quantity)
+        .ToPagedResult(pagination.Page, pagination.PageSize);
 
-        return ApiResponse<IReadOnlyList<LowStockProductDto>>.Success(result);
+        return ApiResponse<PagedResult<LowStockProductDto>>.Success(result);
     }
 }

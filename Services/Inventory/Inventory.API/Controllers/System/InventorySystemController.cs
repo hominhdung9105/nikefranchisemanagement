@@ -11,6 +11,7 @@ using Inventory.Application.Features.Inventory.Queries.SearchInventory;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Common.Dtos;
 using Shared.Common.Extensions;
 
 namespace Inventory.API.Controllers.System;
@@ -24,8 +25,8 @@ public class InventorySystemController : ControllerBase
     public InventorySystemController(IMediator mediator) => _mediator = mediator;
 
     [HttpGet("store/{storeId:guid}")]
-    public async Task<IActionResult> GetStoreInventory(Guid storeId)
-        => Ok(await _mediator.Send(new GetStoreInventoryQuery(storeId)));
+    public async Task<IActionResult> GetStoreInventory(Guid storeId, [FromQuery] PaginationRequest request)
+        => Ok(await _mediator.Send(new GetStoreInventoryQuery(storeId, request)));
 
     [HttpGet("search")]
     public async Task<IActionResult> SearchInventory([FromQuery] InventorySearchRequest request)
@@ -52,8 +53,8 @@ public class InventorySystemController : ControllerBase
         => Ok(await _mediator.Send(new AddStockCommand(storeId, request, User.GetUserId())));
 
     [HttpGet("stores/{storeId:guid}/low-stock")]
-    public async Task<IActionResult> GetLowStockProducts(Guid storeId)
-        => Ok(await _mediator.Send(new GetLowStockProductsQuery(storeId)));
+    public async Task<IActionResult> GetLowStockProducts(Guid storeId, [FromQuery] PaginationRequest request)
+        => Ok(await _mediator.Send(new GetLowStockProductsQuery(storeId, request)));
 
     [HttpPost("check-availability")]
     public async Task<IActionResult> CheckAvailability([FromBody] CheckAvailabilityRequest request)

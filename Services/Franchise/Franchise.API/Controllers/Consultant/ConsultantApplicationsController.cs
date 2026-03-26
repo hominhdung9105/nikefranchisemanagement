@@ -30,46 +30,15 @@ namespace Franchise.API.Controllers
         /// Task 1.5 — Consultant xem pool hồ sơ chờ
         /// </summary>
         [HttpGet("pool")]
-        public async Task<IActionResult> GetPool(
-            [FromQuery] string? region,
-            [FromQuery] int page = 1,
-            [FromQuery] int pageSize = 20)
-        {
-            var filter = new ApplicationPoolFilterDto
-            {
-                Region = region,
-                Page = page,
-                PageSize = pageSize
-            };
-
-            if (!TryValidateModel(filter))
-            {
-                return ValidationProblem(ModelState);
-            }
-
-            var result = await _mediator.Send(new GetApplicationPoolQuery(filter));
-            return Ok(result);
-        }
+        public async Task<IActionResult> GetPool([FromQuery] ApplicationPoolFilterDto filter)
+            => Ok(await _mediator.Send(new GetApplicationPoolQuery(filter)));
 
         /// <summary>
         /// Task 1.10 — Consultant xem danh sách hồ sơ của mình
         /// </summary>
         [HttpGet("mine")]
-        public async Task<IActionResult> GetMyApplications(
-            [FromQuery] ApplicationStatus? status,
-            [FromQuery] int page = 1,
-            [FromQuery] int pageSize = 20)
-        {
-            var filter = new ApplicationFilterDto
-            {
-                Status = status,
-                Page = page,
-                PageSize = pageSize
-            };
-
-            var result = await _mediator.Send(new GetMyApplicationsQuery(User.GetUserId(), filter));
-            return Ok(result);
-        }
+        public async Task<IActionResult> GetMyApplications([FromQuery] ApplicationFilterDto filter)
+            => Ok(await _mediator.Send(new GetMyApplicationsQuery(User.GetUserId(), filter)));
 
         /// <summary>
         /// Task 1.6 — Consultant nhận hồ sơ từ pool
@@ -87,7 +56,7 @@ namespace Franchise.API.Controllers
         public async Task<IActionResult> CreateConsultationLog(Guid id, [FromBody] CreateConsultationLogRequest request)
         {
             var result = await _mediator.Send(new CreateConsultationLogCommand(id, User.GetUserId(), request));
-            return CreatedAtAction(nameof(CreateConsultationLog), new { id }, result);
+            return StatusCode(StatusCodes.Status201Created, result);
         }
 
         /// <summary>
@@ -97,7 +66,7 @@ namespace Franchise.API.Controllers
         public async Task<IActionResult> CreateSiteInspection(Guid id, [FromBody] CreateSiteInspectionRequest request)
         {
             var result = await _mediator.Send(new CreateSiteInspectionCommand(id, User.GetUserId(), request));
-            return CreatedAtAction(nameof(CreateSiteInspection), new { id }, result);
+            return StatusCode(StatusCodes.Status201Created, result);
         }
 
         /// <summary>
@@ -107,7 +76,7 @@ namespace Franchise.API.Controllers
         public async Task<IActionResult> CreatePackageSelection(Guid id, [FromBody] CreatePackageSelectionRequest request)
         {
             var result = await _mediator.Send(new CreatePackageSelectionCommand(id, User.GetUserId(), request));
-            return CreatedAtAction(nameof(CreatePackageSelection), new { id }, result);
+            return StatusCode(StatusCodes.Status201Created, result);
         }
 
         /// <summary>

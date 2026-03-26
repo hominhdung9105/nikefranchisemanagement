@@ -1,8 +1,11 @@
 using Inventory.Application.Features.Admin.Queries.GetStoreById;
+using Inventory.Application.Features.Common.Dtos;
 using Inventory.Application.Features.Inventory.Queries.GetFranchiseeStoreInventory;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Common.Dtos;
+using Shared.Common.Exceptions;
 using Shared.Common.Extensions;
 
 namespace Inventory.API.Controllers.Manager;
@@ -21,24 +24,22 @@ public class ManagerStoreController : ControllerBase
     {
         var storeId = User.GetStoreId();
         if (storeId == Guid.Empty)
-            return Unauthorized(new { message = "Cannot identify store from token." });
+            throw new ApiException(ResponseError.Unauthorized);
 
-        var result = await _mediator.Send(new GetStoreByIdQuery(storeId));
-        return Ok(result);
+        return Ok(await _mediator.Send(new GetStoreByIdQuery(storeId)));
     }
 
     [HttpGet("stores/{storeId:guid}/inventory")]
-    public async Task<IActionResult> GetStoreInventory(Guid storeId)
+    public async Task<IActionResult> GetStoreInventory(Guid storeId, [FromQuery] PaginationRequest request)
     {
         var managerStoreId = User.GetStoreId();
         if (managerStoreId == Guid.Empty)
-            return Unauthorized(new { message = "Cannot identify store from token." });
+            throw new ApiException(ResponseError.Unauthorized);
 
         if (managerStoreId != storeId)
-            return StatusCode(403, new { message = "You are not authorized to view inventory of this store." });
+            throw new ApiException(ResponseError.Forbidden);
 
-        var result = await _mediator.Send(new GetFranchiseeStoreInventoryQuery(storeId));
-        return Ok(result);
+        return Ok(await _mediator.Send(new GetFranchiseeStoreInventoryQuery(storeId, request)));
     }
 
     [HttpGet("stores/{storeId:guid}")]
@@ -46,12 +47,11 @@ public class ManagerStoreController : ControllerBase
     {
         var managerStoreId = User.GetStoreId();
         if (managerStoreId == Guid.Empty)
-            return Unauthorized(new { message = "Cannot identify store from token." });
+            throw new ApiException(ResponseError.Unauthorized);
 
         if (managerStoreId != storeId)
-            return StatusCode(403, new { message = "You are not authorized to view this store." });
+            throw new ApiException(ResponseError.Forbidden);
 
-        var result = await _mediator.Send(new GetStoreByIdQuery(storeId));
-        return Ok(result);
+        return Ok(await _mediator.Send(new GetStoreByIdQuery(storeId)));
     }
 }

@@ -1,13 +1,12 @@
 using Franchise.Domain.Enums;
+using Shared.Common.Dtos;
 
 namespace Franchise.Application.Features.Common.Dtos
 {
-    public class ApplicationFilterDto
+    public class ApplicationFilterDto : PaginationRequest
     {
         public ApplicationStatus? Status { get; set; }
         public string? Region { get; set; }
         public string? Search { get; set; }
-        public int Page { get; set; } = 1;
-        public int PageSize { get; set; } = 20;
     }
 }

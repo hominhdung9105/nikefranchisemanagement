@@ -102,6 +102,21 @@ public enum ResponseError
     [ResponseErrorAttr("StoreIds cannot be empty.", 400, 2024)]
     StoreIdsRequired,
 
+    [ResponseErrorAttr("File is required.", 400, 2025)]
+    FileRequired,
+
+    [ResponseErrorAttr("Files are required.", 400, 2026)]
+    FilesRequired,
+
+    [ResponseErrorAttr("Only image files are allowed.", 400, 2027)]
+    OnlyImageAllowed,
+
+    [ResponseErrorAttr("File size exceeds the maximum allowed limit.", 400, 2028)]
+    FileTooLarge,
+
+    [ResponseErrorAttr("No valid files were uploaded.", 400, 2029)]
+    NoValidFilesUploaded,
+
     // ══════════════════════════════════════════════════════════════════════════
     // 3xxx — 403 Forbidden (Ownership)
     // ══════════════════════════════════════════════════════════════════════════
@@ -235,6 +250,9 @@ public enum ResponseError
 
     [ResponseErrorAttr("Failed to assign consultant.", 502, 7005)]
     AssignConsultantFailed,
+
+    [ResponseErrorAttr("Cloudinary is not configured.", 500, 7006)]
+    CloudinaryNotConfigured,
 
     // ══════════════════════════════════════════════════════════════════════════
     // 8xxx — IAM: Authentication / Users / Roles

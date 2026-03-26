@@ -9,6 +9,7 @@ using Inventory.Application.Features.Common.Dtos;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Common.Dtos;
 using Shared.Common.Extensions;
 
 namespace Inventory.API.Controllers.Admin;
@@ -32,7 +33,7 @@ public class AdminStoreController : ControllerBase
     public async Task<IActionResult> CreateStore([FromBody] CreateStoreRequest request)
     {
         var result = await _mediator.Send(new CreateStoreCommand(User.GetUserId(), request));
-        return CreatedAtAction(null, new { id = result.Data!.Id }, result);
+        return StatusCode(StatusCodes.Status201Created, result);
     }
 
     /// <summary>Task 2.8 — Cập nhật giai đoạn Store (Construction → … → Operational)</summary>
@@ -42,8 +43,8 @@ public class AdminStoreController : ControllerBase
 
     /// <summary>Lấy stores theo franchisee</summary>
     [HttpGet("franchisee/{franchiseeId:guid}")]
-    public async Task<IActionResult> GetStoresByFranchisee(Guid franchiseeId)
-        => Ok(await _mediator.Send(new GetStoresByFranchiseeQuery(franchiseeId)));
+    public async Task<IActionResult> GetStoresByFranchisee(Guid franchiseeId, [FromQuery] PaginationRequest request)
+        => Ok(await _mediator.Send(new GetStoresByFranchiseeQuery(franchiseeId, request)));
 
     /// <summary>Đếm số stores Operational của một franchisee — internal call từ Franchise service</summary>
     [AllowAnonymous]

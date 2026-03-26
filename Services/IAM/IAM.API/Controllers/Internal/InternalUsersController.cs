@@ -5,6 +5,7 @@ using IAM.Application.Features.User.Queries.GetStaffByFranchisee;
 using IAM.Application.Features.User.Queries.GetStaffByStores;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Common.Dtos;
 using Shared.Common.Exceptions;
 
 namespace IAM.API.Controllers.Internal;
@@ -25,7 +26,8 @@ public class InternalUsersController : ControllerBase
 
         var page = request.Page > 0 ? request.Page : 1;
         var pageSize = request.PageSize > 0 ? request.PageSize : int.MaxValue;
-        var result = await _mediator.Send(new GetStaffByStoresQuery(request.StoreIds, request.Role, page, pageSize));
+        var pagination = new PaginationRequest { Page = page, PageSize = pageSize };
+        var result = await _mediator.Send(new GetStaffByStoresQuery(request.StoreIds, request.Role, pagination));
         return Ok(result.Data?.Items ?? Array.Empty<StaffUserResponseDto>());
     }
 
@@ -36,7 +38,8 @@ public class InternalUsersController : ControllerBase
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = int.MaxValue)
     {
-        var result = await _mediator.Send(new GetStaffByFranchiseeQuery(franchiseeId, role, page, pageSize));
+        var pagination = new PaginationRequest { Page = page, PageSize = pageSize };
+        var result = await _mediator.Send(new GetStaffByFranchiseeQuery(franchiseeId, role, pagination));
         return Ok(result.Data?.Items ?? Array.Empty<StaffUserResponseDto>());
     }
 
@@ -48,7 +51,7 @@ public class InternalUsersController : ControllerBase
     public async Task<IActionResult> CreateStaff([FromBody] CreateStaffRequestDto request)
     {
         var result = await _mediator.Send(new CreateStaffCommand(request));
-        return Created($"/api/internal/users/staff/{result.Data?.Id}", result);
+        return StatusCode(StatusCodes.Status201Created, result);
     }
 
     [HttpPost("{id:guid}/activate")]

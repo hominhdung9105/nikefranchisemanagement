@@ -37,14 +37,9 @@ public class GetRoleByIdQueryHandler : IRequestHandler<GetRoleByIdQuery, ApiResp
 
 public class GetAllRolesQuery : IRequest<ApiResponse<PagedResult<RoleResponseDto>>>
 {
-    public int Page { get; }
-    public int PageSize { get; }
+    public PaginationRequest? Request { get; }
 
-    public GetAllRolesQuery(int page = 1, int pageSize = 20)
-    {
-        Page = page;
-        PageSize = pageSize;
-    }
+    public GetAllRolesQuery(PaginationRequest? request = null) => Request = request;
 }
 
 public class GetAllRolesQueryHandler : IRequestHandler<GetAllRolesQuery, ApiResponse<PagedResult<RoleResponseDto>>>
@@ -55,6 +50,7 @@ public class GetAllRolesQueryHandler : IRequestHandler<GetAllRolesQuery, ApiResp
 
     public async Task<ApiResponse<PagedResult<RoleResponseDto>>> Handle(GetAllRolesQuery request, CancellationToken cancellationToken)
     {
+        var pagination = request.Request ?? new PaginationRequest();
         var roles = await _unitOfWork.Roles.GetAllRolesAsync();
 
         var projected = roles
@@ -66,7 +62,7 @@ public class GetAllRolesQueryHandler : IRequestHandler<GetAllRolesQuery, ApiResp
                 Description = r.Description
             });
 
-        var paged = projected.ToPagedResult(request.Page, request.PageSize);
+        var paged = projected.ToPagedResult(pagination.Page, pagination.PageSize);
         return ApiResponse<PagedResult<RoleResponseDto>>.Success(paged);
     }
 }

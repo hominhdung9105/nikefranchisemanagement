@@ -1,3 +1,5 @@
+using Shared.Common.Dtos;
+
 namespace Franchise.Application.Features.Common.Dtos
 {
     public class FranchiseePurchaseOrderResponse
@@ -31,11 +33,14 @@ namespace Franchise.Application.Features.Common.Dtos
         public decimal TotalPrice { get; set; }
     }
 
-    public class PurchaseOrderFilterDto
+    public class PurchaseOrderFilterDto : PaginationRequest
     {
+        public PurchaseOrderFilterDto()
+        {
+            PageSize = 10;
+        }
+
         public Guid? StoreId { get; set; }
         public string? Status { get; set; } // Submitted | Approved | Rejected | Shipped | Delivered
-        public int Page { get; set; } = 1;
-        public int PageSize { get; set; } = 10;
     }
 }
