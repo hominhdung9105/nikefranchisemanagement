@@ -4,6 +4,7 @@ using IAM.Application.Features.Common.Dtos.AuthDtos;
 using IAM.Domain.Entities;
 using MediatR;
 using Microsoft.Extensions.Logging;
+using Shared.Common.Exceptions;
 using Shared.EventBus.Abstractions;
 using Shared.IntegrationEvents.Events.Franchise;
 using Shared.IntegrationEvents.Events.IAM;
@@ -33,63 +34,137 @@ public class FranchiseContractSignedIntegrationEventHandler : IIntegrationEventH
     {
         try
         {
-            _logger.LogInformation("Handling FranchiseContractSignedIntegrationEvent for ContractId: {ContractId}", @event.ContractId);
+            _logger.LogInformation(
+                "Handling FranchiseContractSignedIntegrationEvent for ContractId: {ContractId}",
+                @event.ContractId);
 
-            string username = @event.FranchiseeEmail.Split('@')[0];
-            string password = GenerateTemporaryPassword();
-
-            var registerDto = new RegisterRequestDto
+            var existingProfile = await _unitOfWork.FranchiseeProfiles.GetByFranchiseeIdAsync(@event.FranchiseeId);
+            if (existingProfile != null)
             {
-                Username = username,
-                Email    = @event.FranchiseeEmail,
-                Password = password,
-                Role     = "Franchisee"
-            };
-
-            // 1. Register user (đồng thời tạo UserRole = Franchisee bên trong RegisterAsync)
-            //var tokenResponse = await _authService.RegisterAsync(registerDto);
-            //var userId = Guid.Parse(tokenResponse.User.Id); TODO: Check later
-            var registerResponse = await _mediator.Send(new RegisterCommand(registerDto));
-            var userIdRaw = registerResponse.Data?.User?.Id;
-            if (!Guid.TryParse(userIdRaw, out var userId))
-            {
-                _logger.LogError("Unable to parse UserId from register response for FranchiseeId: {FranchiseeId}", @event.FranchiseeId);
+                _logger.LogInformation(
+                    "FranchiseeProfile already exists for FranchiseeId={FranchiseeId}. Skipping duplicate account creation.",
+                    @event.FranchiseeId);
                 return;
             }
 
-            // 2. Tạo FranchiseeProfile liên kết UserId ↔ FranchiseeId trong IAM DB
-            var profile = new FranchiseeProfile
+            var existingUser = await _unitOfWork.Auth.GetUserByEmail(@event.FranchiseeEmail);
+            Guid userId;
+            var temporaryPassword = string.Empty;
+
+            if (existingUser == null)
             {
-                UserId       = userId,
-                FranchiseeId = @event.FranchiseeId,
-                FullName     = @event.FranchiseeName,
-                PhoneNumber  = string.IsNullOrWhiteSpace(@event.PhoneNumber) ? null : @event.PhoneNumber,
-                NationalId   = string.IsNullOrWhiteSpace(@event.NationalId) ? null : @event.NationalId,
-                CreatedAt    = DateTime.UtcNow
-            };
-            await _unitOfWork.FranchiseeProfiles.AddAsync(profile);
-            await _unitOfWork.SaveChangesAsync();
+                var username = await GenerateUniqueUsernameAsync(@event.FranchiseeEmail);
+                temporaryPassword = GenerateTemporaryPassword();
 
-            _logger.LogInformation(
-                "FranchiseeProfile created. UserId={UserId}, FranchiseeId={FranchiseeId}",
-                userId, @event.FranchiseeId);
+                var registerDto = new RegisterRequestDto
+                {
+                    Username = username,
+                    Email = @event.FranchiseeEmail,
+                    Password = temporaryPassword,
+                    Role = "Franchisee"
+                };
 
-            // Publish event to notify other services about the new franchisee user
+                var registerResponse = await _mediator.Send(new RegisterCommand(registerDto));
+                var userIdRaw = registerResponse.Data?.User?.Id;
+                if (!Guid.TryParse(userIdRaw, out userId))
+                {
+                    _logger.LogError(
+                        "Unable to parse UserId from register response for FranchiseeId: {FranchiseeId}",
+                        @event.FranchiseeId);
+                    return;
+                }
+            }
+            else
+            {
+                userId = existingUser.Id;
+                _logger.LogInformation(
+                    "Reusing existing IAM user for FranchiseeId={FranchiseeId}, UserId={UserId}, Email={Email}",
+                    @event.FranchiseeId, userId, @event.FranchiseeEmail);
+            }
+
+            var existingProfileByUser = await _unitOfWork.FranchiseeProfiles.GetByUserIdAsync(userId);
+            if (existingProfileByUser != null)
+            {
+                if (existingProfileByUser.FranchiseeId != @event.FranchiseeId)
+                {
+                    _logger.LogError(
+                        "UserId={UserId} is already linked to FranchiseeId={ExistingFranchiseeId}; cannot relink to FranchiseeId={FranchiseeId}.",
+                        userId, existingProfileByUser.FranchiseeId, @event.FranchiseeId);
+                    return;
+                }
+
+                _logger.LogInformation(
+                    "FranchiseeProfile already linked for UserId={UserId}, FranchiseeId={FranchiseeId}.",
+                    userId, @event.FranchiseeId);
+            }
+            else
+            {
+                var profile = new FranchiseeProfile
+                {
+                    UserId = userId,
+                    FranchiseeId = @event.FranchiseeId,
+                    FullName = @event.FranchiseeName,
+                    PhoneNumber = string.IsNullOrWhiteSpace(@event.PhoneNumber) ? null : @event.PhoneNumber,
+                    NationalId = string.IsNullOrWhiteSpace(@event.NationalId) ? null : @event.NationalId,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                await _unitOfWork.FranchiseeProfiles.AddAsync(profile);
+                await _unitOfWork.SaveChangesAsync();
+
+                _logger.LogInformation(
+                    "FranchiseeProfile created. UserId={UserId}, FranchiseeId={FranchiseeId}",
+                    userId, @event.FranchiseeId);
+            }
+
             var successEvent = new FranchiseeUserCreatedIntegrationEvent
             {
-                UserId            = userId,
-                FranchiseeId      = @event.FranchiseeId,
-                FullName          = @event.FranchiseeName,
-                Email             = @event.FranchiseeEmail,
-                TemporaryPassword = password
+                UserId = userId,
+                FranchiseeId = @event.FranchiseeId,
+                FullName = @event.FranchiseeName,
+                Email = @event.FranchiseeEmail,
+                TemporaryPassword = temporaryPassword
             };
 
             await _eventBus.PublishAsync(successEvent);
         }
+        catch (ApiException ex) when (ex.Error == ResponseError.EmailAlreadyExists || ex.Error == ResponseError.UserAlreadyExists)
+        {
+            _logger.LogWarning(
+                "Duplicate franchisee account creation skipped for FranchiseeId={FranchiseeId}, Email={Email}. Reason={Reason}",
+                @event.FranchiseeId, @event.FranchiseeEmail, ex.Message);
+        }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error handling FranchiseContractSignedIntegrationEvent (ContractId: {ContractId})", @event.ContractId);
+            _logger.LogError(
+                ex,
+                "Error handling FranchiseContractSignedIntegrationEvent (ContractId: {ContractId})",
+                @event.ContractId);
         }
+    }
+
+    private async Task<string> GenerateUniqueUsernameAsync(string email)
+    {
+        var baseUsername = email.Split('@')[0].Trim().ToLowerInvariant();
+        baseUsername = new string(baseUsername
+            .Select(ch => char.IsLetterOrDigit(ch) || ch is '.' or '_' ? ch : '.')
+            .ToArray())
+            .Trim('.');
+
+        if (string.IsNullOrWhiteSpace(baseUsername))
+        {
+            baseUsername = "franchisee";
+        }
+
+        var candidate = baseUsername;
+        var suffix = 1;
+
+        while (await _unitOfWork.Auth.IsHaveUserByUsername(candidate))
+        {
+            candidate = $"{baseUsername}{suffix++}";
+        }
+
+        return candidate;
     }
 
     private string GenerateTemporaryPassword()

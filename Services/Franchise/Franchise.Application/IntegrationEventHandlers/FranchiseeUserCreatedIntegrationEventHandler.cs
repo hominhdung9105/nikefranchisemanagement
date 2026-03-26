@@ -18,8 +18,8 @@ public class FranchiseeUserCreatedIntegrationEventHandler : IIntegrationEventHan
         ILogger<FranchiseeUserCreatedIntegrationEventHandler> logger)
     {
         _franchiseeRepo = franchiseeRepo;
-        _emailService   = emailService;
-        _logger         = logger;
+        _emailService = emailService;
+        _logger = logger;
     }
 
     public async Task Handle(FranchiseeUserCreatedIntegrationEvent @event)
@@ -30,7 +30,6 @@ public class FranchiseeUserCreatedIntegrationEventHandler : IIntegrationEventHan
                 "Handling FranchiseeUserCreatedIntegrationEvent for FranchiseeId: {FranchiseeId}, UserId: {UserId}",
                 @event.FranchiseeId, @event.UserId);
 
-            // 1. Cập nhật Franchisee.UserId trong Franchise DB
             var updated = await _franchiseeRepo.UpdateUserIdAsync(@event.FranchiseeId, @event.UserId);
             if (updated)
             {
@@ -45,21 +44,29 @@ public class FranchiseeUserCreatedIntegrationEventHandler : IIntegrationEventHan
                     @event.FranchiseeId);
             }
 
-            // 2. Gửi email thông báo tài khoản
-            var subject = "Tài khoản đăng nhập hệ thống Quản lý Nhượng quyền";
-            var body = $@"<p>Chúc mừng {@event.FullName} đã chính thức trở thành Đối tác của hệ thống Nike!</p>
-                         <p>Tài khoản để bạn truy cập vào Portal Franchisee:</p>
+            if (string.IsNullOrWhiteSpace(@event.TemporaryPassword))
+            {
+                _logger.LogInformation(
+                    "Skipping welcome email for FranchiseeId={FranchiseeId} because no temporary password was provided.",
+                    @event.FranchiseeId);
+                return;
+            }
+
+            var subject = "Tai khoan dang nhap he thong Quan ly Nhuong quyen";
+            var body = $@"<p>Chuc mung {@event.FullName} da chinh thuc tro thanh Doi tac cua he thong Nike!</p>
+                         <p>Tai khoan de ban truy cap vao Portal Franchisee:</p>
                          <ul>
-                            <li>Email truy cập: <strong>{@event.Email}</strong></li>
-                            <li>Mật khẩu tạm thời: <strong>{@event.TemporaryPassword}</strong></li>
+                            <li>Email truy cap: <strong>{@event.Email}</strong></li>
+                            <li>Mat khau tam thoi: <strong>{@event.TemporaryPassword}</strong></li>
                          </ul>
-                         <p>Vui lòng đăng nhập trên hệ thống và thao tác đổi mật khẩu ngay lập tức.</p>";
+                         <p>Vui long dang nhap tren he thong va thao tac doi mat khau ngay lap tuc.</p>";
 
             await _emailService.SendAsync(@event.Email, subject, body);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex,
+            _logger.LogError(
+                ex,
                 "Error handling FranchiseeUserCreatedIntegrationEvent for FranchiseeId: {FranchiseeId}",
                 @event.FranchiseeId);
         }

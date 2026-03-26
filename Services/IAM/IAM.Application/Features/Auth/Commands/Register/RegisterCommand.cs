@@ -32,15 +32,22 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, ApiRespon
 
     public async Task<ApiResponse<TokenResponseDto>> Handle(RegisterCommand request, CancellationToken cancellationToken)
     {
-        var exists = await _unitOfWork.Auth.IsHaveUserByUsername(request.Dto.Username);
+        var username = request.Dto.Username.Trim();
+        var email = request.Dto.Email.Trim();
+
+        var exists = await _unitOfWork.Auth.IsHaveUserByUsername(username);
         if (exists)
             throw new ApiException(ResponseError.UserAlreadyExists);
+
+        var emailExists = await _unitOfWork.Auth.GetUserByEmail(email);
+        if (emailExists != null)
+            throw new ApiException(ResponseError.EmailAlreadyExists);
 
         var user = new DomainUser
         {
             Id                  = Guid.NewGuid(),
-            Username            = request.Dto.Username,
-            Email               = request.Dto.Email,
+            Username            = username,
+            Email               = email,
             Status              = UserStatus.Active,
             FailedLoginAttempts = 0,
             CreatedAt           = DateTime.UtcNow
