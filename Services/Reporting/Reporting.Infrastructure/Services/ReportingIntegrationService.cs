@@ -82,21 +82,33 @@ public class ReportingIntegrationService : IReportingIntegrationService
     {
         try
         {
-            var response = await _httpClient.GetAsync(
+            var revenueTask = _httpClient.GetAsync(
                 $"/api/internal/orders/franchisee/{franchiseeId}/revenue/by-store");
+            var storesTask = _httpClient.GetAsync(
+                $"/api/internal/stores/franchisee/{franchiseeId}");
+
+            await Task.WhenAll(revenueTask, storesTask);
+
+            var response = await revenueTask;
 
             if (response.IsSuccessStatusCode)
             {
                 var data = await response.Content.ReadFromJsonAsync<List<StoreRevenueResponse>>();
                 if (data != null)
+                {
+                    var storeNameMap = await BuildStoreNameMapAsync(await storesTask);
+
                     return data.Select(r => new StoreRevenueDto
                     {
                         StoreId      = r.StoreId,
-                        StoreName    = r.StoreName,
+                        StoreName    = !string.IsNullOrWhiteSpace(r.StoreName)
+                            ? r.StoreName
+                            : storeNameMap.GetValueOrDefault(r.StoreId, string.Empty),
                         TotalRevenue = r.TotalAmount,
                         TotalRoyalty = r.TotalRoyaltyFee,
                         NetRevenue   = r.TotalNetRevenue
                     }).ToList();
+                }
             }
         }
         catch (Exception ex)
@@ -269,5 +281,30 @@ public class ReportingIntegrationService : IReportingIntegrationService
     private class PagedCountResponse
     {
         public int TotalCount { get; set; }
+    }
+
+    private async Task<Dictionary<Guid, string>> BuildStoreNameMapAsync(HttpResponseMessage response)
+    {
+        if (!response.IsSuccessStatusCode)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        var stores = await response.Content.ReadFromJsonAsync<List<StoreLookupResponse>>();
+        if (stores == null || stores.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        return stores
+            .Where(store => store.Id != Guid.Empty)
+            .GroupBy(store => store.Id)
+            .ToDictionary(group => group.Key, group => group.First().Name);
+    }
+
+    private class StoreLookupResponse
+    {
+        public Guid Id { get; set; }
+        public string Name { get; set; } = string.Empty;
     }
 }
