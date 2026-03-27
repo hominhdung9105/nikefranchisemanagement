@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 using Product.Application.Dtos.ProductVariants.Responses;
 using Product.Application.Interface.Services;
 
-namespace Product.Infrastructure.ExternalServices
+namespace Product.Infrastructure.Services
 {
     public class InventoryApiClient : IInventoryApiClient
     {

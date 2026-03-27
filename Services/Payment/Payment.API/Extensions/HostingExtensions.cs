@@ -1,9 +1,12 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc;
 using Payment.Application.Interface.Repositories;
 using Payment.Infrastructure.Persistence;
 using Payment.Infrastructure.Repositories;
 using Scalar.AspNetCore;
+using Shared.Common;
+using Shared.Common.Exceptions;
 using Shared.Common.Extensions;
 
 namespace Payment.API.Extensions;
@@ -19,6 +22,20 @@ public static class HostingExtensions
         });
 
         builder.Services.AddControllers();
+        builder.Services.Configure<ApiBehaviorOptions>(options =>
+        {
+            options.InvalidModelStateResponseFactory = context =>
+            {
+                var error = ResponseError.ValidationFailed.GetAttr();
+                return new BadRequestObjectResult(new ApiResponse<object>
+                {
+                    Succeeded = false,
+                    Code = error.Code,
+                    Message = error.Message,
+                    Data = context.ModelState
+                });
+            };
+        });
         builder.Services.AddOpenApi();
         builder.Services.AddHealthChecks();
 

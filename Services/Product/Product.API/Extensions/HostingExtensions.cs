@@ -1,11 +1,14 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc;
 using Product.Application.Interface.Repositories;
 using Product.Application.Interface.Services;
-using Product.Infrastructure.ExternalServices;
 using Product.Infrastructure.Persistence;
 using Product.Infrastructure.Repositories;
+using Product.Infrastructure.Services;
 using Scalar.AspNetCore;
+using Shared.Common;
+using Shared.Common.Exceptions;
 using Shared.Common.Extensions;
 using System.Text.Json.Serialization;
 
@@ -42,6 +45,20 @@ public static class HostingExtensions
                 x.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
                 x.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
             });
+        builder.Services.Configure<ApiBehaviorOptions>(options =>
+        {
+            options.InvalidModelStateResponseFactory = context =>
+            {
+                var error = ResponseError.ValidationFailed.GetAttr();
+                return new BadRequestObjectResult(new ApiResponse<object>
+                {
+                    Succeeded = false,
+                    Code = error.Code,
+                    Message = error.Message,
+                    Data = context.ModelState
+                });
+            };
+        });
 
         builder.Services.AddOpenApi();
         builder.Services.AddHealthChecks();

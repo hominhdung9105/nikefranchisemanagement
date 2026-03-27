@@ -7,30 +7,33 @@ using Product.Application.Dtos.ProductVariants.Responses;
 using Product.Application.Interface.Repositories;
 using Product.Application.Interface.Services;
 using Product.Domain.Entities;
+using Shared.Common;
 using Shared.Common.Dtos;
+using Shared.Common.Exceptions;
 
 namespace Product.Application.Features.Products;
 
-public record GetAllProductsQuery(int Page = 1, int PageSize = 20) : IRequest<PagedResult<ProductListItemResponse>>;
-public record GetProductByIdQuery(Guid Id) : IRequest<ProductResponse?>;
-public record GetProductsByCategoryQuery(Guid CategoryId) : IRequest<IEnumerable<ProductResponse>>;
-public record SearchProductsQuery(string Term) : IRequest<IEnumerable<ProductResponse>>;
-public record SearchProductsAdvancedQuery(ProductSearchRequest Request) : IRequest<PagedResult<ProductResponse>>;
-public record CreateProductCommand(CreateProductRequest Request) : IRequest<ProductResponse>;
+public record GetAllProductsQuery(PaginationRequest? Request = null) : IRequest<ApiResponse<PagedResult<ProductListItemResponse>>>;
+public record GetProductByIdQuery(Guid Id) : IRequest<ApiResponse<ProductResponse>>;
+public record GetProductsByCategoryQuery(Guid CategoryId) : IRequest<ApiResponse<IEnumerable<ProductResponse>>>;
+public record SearchProductsQuery(string Term) : IRequest<ApiResponse<IEnumerable<ProductResponse>>>;
+public record SearchProductsAdvancedQuery(ProductSearchRequest Request) : IRequest<ApiResponse<PagedResult<ProductResponse>>>;
+public record CreateProductCommand(CreateProductRequest Request) : IRequest<ApiResponse<ProductResponse>>;
 public record UpdateProductCommand(UpdateProductRequest Request) : IRequest<Unit>;
 public record UpdateProductStatusCommand(Guid Id, UpdateProductStatusRequest Request) : IRequest<Unit>;
 public record DeleteProductCommand(Guid Id) : IRequest<Unit>;
 
-public class GetAllProductsQueryHandler : IRequestHandler<GetAllProductsQuery, PagedResult<ProductListItemResponse>>
+public class GetAllProductsQueryHandler : IRequestHandler<GetAllProductsQuery, ApiResponse<PagedResult<ProductListItemResponse>>>
 {
     private readonly IUnitOfWork _unitOfWork;
 
     public GetAllProductsQueryHandler(IUnitOfWork unitOfWork) => _unitOfWork = unitOfWork;
 
-    public async Task<PagedResult<ProductListItemResponse>> Handle(GetAllProductsQuery request, CancellationToken cancellationToken)
+    public async Task<ApiResponse<PagedResult<ProductListItemResponse>>> Handle(GetAllProductsQuery request, CancellationToken cancellationToken)
     {
-        var page = Math.Max(1, request.Page);
-        var pageSize = Math.Clamp(request.PageSize, 1, 100);
+        var pagination = request.Request ?? new PaginationRequest();
+        var page = Math.Max(1, pagination.Page);
+        var pageSize = Math.Clamp(pagination.PageSize, 1, 100);
         var allProducts = await _unitOfWork.Products.GetAllWithDetailsAsync();
         var query = allProducts.Where(p => p.Status == Product.Domain.Enums.ProductStatus.Active);
         var totalCount = query.Count();
@@ -53,17 +56,17 @@ public class GetAllProductsQueryHandler : IRequestHandler<GetAllProductsQuery, P
             };
         }).ToList();
 
-        return new PagedResult<ProductListItemResponse>
+        return ApiResponse<PagedResult<ProductListItemResponse>>.Success(new PagedResult<ProductListItemResponse>
         {
             Items = items,
             TotalCount = totalCount,
             Page = page,
             PageSize = pageSize
-        };
+        });
     }
 }
 
-public class GetProductByIdQueryHandler : IRequestHandler<GetProductByIdQuery, ProductResponse?>
+public class GetProductByIdQueryHandler : IRequestHandler<GetProductByIdQuery, ApiResponse<ProductResponse>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IInventoryApiClient _inventoryApiClient;
@@ -74,10 +77,11 @@ public class GetProductByIdQueryHandler : IRequestHandler<GetProductByIdQuery, P
         _inventoryApiClient = inventoryApiClient;
     }
 
-    public async Task<ProductResponse?> Handle(GetProductByIdQuery request, CancellationToken cancellationToken)
+    public async Task<ApiResponse<ProductResponse>> Handle(GetProductByIdQuery request, CancellationToken cancellationToken)
     {
         var product = await _unitOfWork.Products.GetProductWithDetailsAsync(request.Id);
-        if (product == null) return null;
+        if (product == null)
+            throw new ApiException(ResponseError.ProductNotFound);
 
         var response = ProductMappings.ToProductResponse(product);
         var variantIds = response.Variants.Select(v => v.Id).ToList();
@@ -91,62 +95,64 @@ public class GetProductByIdQueryHandler : IRequestHandler<GetProductByIdQuery, P
             }
         }
 
-        return response;
+        return ApiResponse<ProductResponse>.Success(response);
     }
 }
 
-public class GetProductsByCategoryQueryHandler : IRequestHandler<GetProductsByCategoryQuery, IEnumerable<ProductResponse>>
+public class GetProductsByCategoryQueryHandler : IRequestHandler<GetProductsByCategoryQuery, ApiResponse<IEnumerable<ProductResponse>>>
 {
     private readonly IUnitOfWork _unitOfWork;
 
     public GetProductsByCategoryQueryHandler(IUnitOfWork unitOfWork) => _unitOfWork = unitOfWork;
 
-    public async Task<IEnumerable<ProductResponse>> Handle(GetProductsByCategoryQuery request, CancellationToken cancellationToken)
-        => (await _unitOfWork.Products.GetProductsByCategoryAsync(request.CategoryId)).Select(ProductMappings.ToProductResponse);
+    public async Task<ApiResponse<IEnumerable<ProductResponse>>> Handle(GetProductsByCategoryQuery request, CancellationToken cancellationToken)
+        => ApiResponse<IEnumerable<ProductResponse>>.Success(
+            (await _unitOfWork.Products.GetProductsByCategoryAsync(request.CategoryId)).Select(ProductMappings.ToProductResponse).ToList());
 }
 
-public class SearchProductsQueryHandler : IRequestHandler<SearchProductsQuery, IEnumerable<ProductResponse>>
+public class SearchProductsQueryHandler : IRequestHandler<SearchProductsQuery, ApiResponse<IEnumerable<ProductResponse>>>
 {
     private readonly IUnitOfWork _unitOfWork;
 
     public SearchProductsQueryHandler(IUnitOfWork unitOfWork) => _unitOfWork = unitOfWork;
 
-    public async Task<IEnumerable<ProductResponse>> Handle(SearchProductsQuery request, CancellationToken cancellationToken)
-        => (await _unitOfWork.Products.SearchProductsAsync(request.Term)).Select(ProductMappings.ToProductResponse);
+    public async Task<ApiResponse<IEnumerable<ProductResponse>>> Handle(SearchProductsQuery request, CancellationToken cancellationToken)
+        => ApiResponse<IEnumerable<ProductResponse>>.Success(
+            (await _unitOfWork.Products.SearchProductsAsync(request.Term)).Select(ProductMappings.ToProductResponse).ToList());
 }
 
-public class SearchProductsAdvancedQueryHandler : IRequestHandler<SearchProductsAdvancedQuery, PagedResult<ProductResponse>>
+public class SearchProductsAdvancedQueryHandler : IRequestHandler<SearchProductsAdvancedQuery, ApiResponse<PagedResult<ProductResponse>>>
 {
     private readonly IUnitOfWork _unitOfWork;
 
     public SearchProductsAdvancedQueryHandler(IUnitOfWork unitOfWork) => _unitOfWork = unitOfWork;
 
-    public async Task<PagedResult<ProductResponse>> Handle(SearchProductsAdvancedQuery request, CancellationToken cancellationToken)
+    public async Task<ApiResponse<PagedResult<ProductResponse>>> Handle(SearchProductsAdvancedQuery request, CancellationToken cancellationToken)
     {
         request.Request.Page = Math.Max(1, request.Request.Page);
         request.Request.PageSize = Math.Clamp(request.Request.PageSize, 1, 100);
         var result = await _unitOfWork.Products.SearchAdvancedAsync(request.Request);
 
-        return new PagedResult<ProductResponse>
+        return ApiResponse<PagedResult<ProductResponse>>.Success(new PagedResult<ProductResponse>
         {
             Items = result.Items.Select(ProductMappings.ToProductResponse).ToList(),
             TotalCount = result.TotalCount,
             Page = request.Request.Page,
             PageSize = request.Request.PageSize
-        };
+        });
     }
 }
 
-public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand, ProductResponse>
+public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand, ApiResponse<ProductResponse>>
 {
     private readonly IUnitOfWork _unitOfWork;
 
     public CreateProductCommandHandler(IUnitOfWork unitOfWork) => _unitOfWork = unitOfWork;
 
-    public async Task<ProductResponse> Handle(CreateProductCommand request, CancellationToken cancellationToken)
+    public async Task<ApiResponse<ProductResponse>> Handle(CreateProductCommand request, CancellationToken cancellationToken)
     {
         if (!await _unitOfWork.Products.IsProductCodeUniqueAsync(request.Request.Code))
-            throw new InvalidOperationException($"Product with code {request.Request.Code} already exists.");
+            throw new ApiException(ResponseError.ProductCodeAlreadyExists);
 
         var product = new global::Product.Domain.Entities.Product
         {
@@ -162,7 +168,7 @@ public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand,
 
         await _unitOfWork.Products.AddAsync(product);
         await _unitOfWork.SaveChangesAsync();
-        return ProductMappings.ToProductResponse(product);
+        return ApiResponse<ProductResponse>.Success(ProductMappings.ToProductResponse(product));
     }
 }
 
@@ -175,26 +181,25 @@ public class UpdateProductCommandHandler : IRequestHandler<UpdateProductCommand,
     public async Task<Unit> Handle(UpdateProductCommand request, CancellationToken cancellationToken)
     {
         var product = await _unitOfWork.Products.GetProductWithDetailsAsync(request.Request.Id);
-        if (product != null)
-        {
-            product.Name = request.Request.Name;
-            product.Description = request.Request.Description;
-            product.Code = request.Request.Code;
-            product.Technology = request.Request.Technology;
-            product.Gender = request.Request.Gender;
-            product.BasePrice = request.Request.BasePrice;
-            product.Status = request.Request.Status;
-            product.LastModifiedDate = DateTime.UtcNow;
-            product.CategoryMappings.Clear();
-            foreach (var cid in request.Request.CategoryIds)
-            {
-                product.CategoryMappings.Add(new ProductCategoryMapping { ProductId = product.Id, CategoryId = cid });
-            }
+        if (product == null)
+            throw new ApiException(ResponseError.ProductNotFound);
 
-            await _unitOfWork.Products.UpdateAsync(product);
-            await _unitOfWork.SaveChangesAsync();
+        product.Name = request.Request.Name;
+        product.Description = request.Request.Description;
+        product.Code = request.Request.Code;
+        product.Technology = request.Request.Technology;
+        product.Gender = request.Request.Gender;
+        product.BasePrice = request.Request.BasePrice;
+        product.Status = request.Request.Status;
+        product.LastModifiedDate = DateTime.UtcNow;
+        product.CategoryMappings.Clear();
+        foreach (var cid in request.Request.CategoryIds)
+        {
+            product.CategoryMappings.Add(new ProductCategoryMapping { ProductId = product.Id, CategoryId = cid });
         }
 
+        await _unitOfWork.Products.UpdateAsync(product);
+        await _unitOfWork.SaveChangesAsync();
         return Unit.Value;
     }
 }
@@ -209,7 +214,7 @@ public class UpdateProductStatusCommandHandler : IRequestHandler<UpdateProductSt
     {
         var product = await _unitOfWork.Products.GetByIdAsync(request.Id);
         if (product == null)
-            throw new InvalidOperationException($"Product with ID {request.Id} not found.");
+            throw new ApiException(ResponseError.ProductNotFound);
 
         product.Status = request.Request.Status;
         product.LastModifiedDate = DateTime.UtcNow;
@@ -228,12 +233,11 @@ public class DeleteProductCommandHandler : IRequestHandler<DeleteProductCommand,
     public async Task<Unit> Handle(DeleteProductCommand request, CancellationToken cancellationToken)
     {
         var product = await _unitOfWork.Products.GetByIdAsync(request.Id);
-        if (product != null)
-        {
-            await _unitOfWork.Products.DeleteAsync(product);
-            await _unitOfWork.SaveChangesAsync();
-        }
+        if (product == null)
+            throw new ApiException(ResponseError.ProductNotFound);
 
+        await _unitOfWork.Products.DeleteAsync(product);
+        await _unitOfWork.SaveChangesAsync();
         return Unit.Value;
     }
 }

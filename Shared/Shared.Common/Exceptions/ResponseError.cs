@@ -126,6 +126,9 @@ public enum ResponseError
     [ResponseErrorAttr("StaffId is required.", 400, 2032)]
     StaffIdRequired,
 
+    [ResponseErrorAttr("Route ID does not match payload ID.", 400, 2033)]
+    IdMismatch,
+
     // ══════════════════════════════════════════════════════════════════════════
     // 3xxx — 403 Forbidden (Ownership)
     // ══════════════════════════════════════════════════════════════════════════
@@ -175,6 +178,21 @@ public enum ResponseError
 
     [ResponseErrorAttr("Product variant not found in catalog.", 404, 4010)]
     ProductVariantNotFoundInCatalog,
+
+    [ResponseErrorAttr("Payment not found.", 404, 4011)]
+    PaymentNotFound,
+
+    [ResponseErrorAttr("Category not found.", 404, 4012)]
+    CategoryNotFound,
+
+    [ResponseErrorAttr("Product not found.", 404, 4013)]
+    ProductNotFound,
+
+    [ResponseErrorAttr("Product variant not found.", 404, 4014)]
+    ProductVariantNotFound,
+
+    [ResponseErrorAttr("Product image not found.", 404, 4015)]
+    ProductImageNotFound,
 
     // ══════════════════════════════════════════════════════════════════════════
     // 5xxx — 409 Conflict / Wrong Status
@@ -233,6 +251,12 @@ public enum ResponseError
 
     [ResponseErrorAttr("Hợp đồng không ở trạng thái Sent. Không thể tải lên file mới.", 409, 5018)]
     ContractInvalidStatusForUpload,
+
+    [ResponseErrorAttr("Product code already exists.", 409, 5019)]
+    ProductCodeAlreadyExists,
+
+    [ResponseErrorAttr("Product variant SKU already exists.", 409, 5020)]
+    ProductVariantSkuAlreadyExists,
 
     // ══════════════════════════════════════════════════════════════════════════
     // 6xxx — 422 Unprocessable Entity (Business Rule Violations)

@@ -1,9 +1,10 @@
 using Product.Domain.Enums;
+using Shared.Common.Dtos;
 using System.Collections.Generic;
 
 namespace Product.Application.Dtos.Products.Requests
 {
-    public class ProductSearchRequest
+    public class ProductSearchRequest : PaginationRequest
     {
         /// <summary>
         /// Search term for product name, code, or description
@@ -39,16 +40,6 @@ namespace Product.Application.Dtos.Products.Requests
         /// Filter by product status
         /// </summary>
         public ProductStatus? Status { get; set; }
-
-        /// <summary>
-        /// Page number for pagination (default: 1)
-        /// </summary>
-        public int Page { get; set; } = 1;
-
-        /// <summary>
-        /// Page size for pagination (default: 20, max: 100)
-        /// </summary>
-        public int PageSize { get; set; } = 20;
 
         /// <summary>
         /// Field to sort by (e.g., Price, Name, CreatedDate)

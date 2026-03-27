@@ -1,6 +1,8 @@
+using Shared.Common.Dtos;
+
 namespace Product.Application.Dtos.ProductVariants.Requests
 {
-    public class ProductVariantSearchRequest
+    public class ProductVariantSearchRequest : PaginationRequest
     {
         /// <summary>
         /// Search term for SKU or color
@@ -42,14 +44,5 @@ namespace Product.Application.Dtos.ProductVariants.Requests
         /// </summary>
         public decimal? MaxPrice { get; set; }
 
-        /// <summary>
-        /// Page number for pagination (default: 1)
-        /// </summary>
-        public int Page { get; set; } = 1;
-
-        /// <summary>
-        /// Page size for pagination (default: 20, max: 100)
-        /// </summary>
-        public int PageSize { get; set; } = 20;
     }
 }

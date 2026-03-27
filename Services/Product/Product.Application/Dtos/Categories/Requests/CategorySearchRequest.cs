@@ -1,6 +1,8 @@
+using Shared.Common.Dtos;
+
 namespace Product.Application.Dtos.Categories.Requests
 {
-    public class CategorySearchRequest
+    public class CategorySearchRequest : PaginationRequest
     {
         /// <summary>
         /// Search term for category name
@@ -17,14 +19,5 @@ namespace Product.Application.Dtos.Categories.Requests
         /// </summary>
         public bool? RootOnly { get; set; }
 
-        /// <summary>
-        /// Page number for pagination (default: 1)
-        /// </summary>
-        public int Page { get; set; } = 1;
-
-        /// <summary>
-        /// Page size for pagination (default: 20, max: 100)
-        /// </summary>
-        public int PageSize { get; set; } = 20;
     }
 }

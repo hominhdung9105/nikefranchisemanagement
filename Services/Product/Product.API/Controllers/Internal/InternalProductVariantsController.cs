@@ -19,6 +19,6 @@ public class InternalProductVariantsController : ControllerBase
     public async Task<IActionResult> GetById(Guid id)
     {
         var result = await _mediator.Send(new GetProductVariantByIdQuery(id));
-        return result == null ? NotFound() : Ok(result);
+        return Ok(result.Data);
     }
 }

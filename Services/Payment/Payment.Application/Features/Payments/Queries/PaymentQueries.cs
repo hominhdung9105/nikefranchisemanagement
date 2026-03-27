@@ -1,12 +1,14 @@
 using MediatR;
 using Payment.Application.Dtos.Payments.Responses;
 using Payment.Application.Interface.Repositories;
+using Shared.Common;
+using Shared.Common.Exceptions;
 
 namespace Payment.Application.Features.Payments.Queries;
 
-public record GetPaymentByIdQuery(Guid Id) : IRequest<PaymentDto?>;
+public record GetPaymentByIdQuery(Guid Id) : IRequest<ApiResponse<PaymentDto>>;
 
-public class GetPaymentByIdQueryHandler : IRequestHandler<GetPaymentByIdQuery, PaymentDto?>
+public class GetPaymentByIdQueryHandler : IRequestHandler<GetPaymentByIdQuery, ApiResponse<PaymentDto>>
 {
     private readonly IUnitOfWork _uow;
 
@@ -15,10 +17,16 @@ public class GetPaymentByIdQueryHandler : IRequestHandler<GetPaymentByIdQuery, P
         _uow = uow;
     }
 
-    public async Task<PaymentDto?> Handle(GetPaymentByIdQuery request, CancellationToken cancellationToken)
+    public async Task<ApiResponse<PaymentDto>> Handle(GetPaymentByIdQuery request, CancellationToken cancellationToken)
     {
+        if (request.Id == Guid.Empty)
+            throw new ApiException(ResponseError.ReferenceIdRequired);
+
         var payment = await _uow.Payments.GetByIdAsync(request.Id);
-        return payment == null ? null : Map(payment);
+        if (payment == null)
+            throw new ApiException(ResponseError.PaymentNotFound);
+
+        return ApiResponse<PaymentDto>.Success(Map(payment));
     }
 
     private static PaymentDto Map(global::Payment.Domain.Entities.Payment payment)
@@ -39,9 +47,9 @@ public class GetPaymentByIdQueryHandler : IRequestHandler<GetPaymentByIdQuery, P
     }
 }
 
-public record GetPaymentByOrderIdQuery(Guid OrderId) : IRequest<PaymentDto?>;
+public record GetPaymentByOrderIdQuery(Guid OrderId) : IRequest<ApiResponse<PaymentDto>>;
 
-public class GetPaymentByOrderIdQueryHandler : IRequestHandler<GetPaymentByOrderIdQuery, PaymentDto?>
+public class GetPaymentByOrderIdQueryHandler : IRequestHandler<GetPaymentByOrderIdQuery, ApiResponse<PaymentDto>>
 {
     private readonly IUnitOfWork _uow;
 
@@ -50,10 +58,16 @@ public class GetPaymentByOrderIdQueryHandler : IRequestHandler<GetPaymentByOrder
         _uow = uow;
     }
 
-    public async Task<PaymentDto?> Handle(GetPaymentByOrderIdQuery request, CancellationToken cancellationToken)
+    public async Task<ApiResponse<PaymentDto>> Handle(GetPaymentByOrderIdQuery request, CancellationToken cancellationToken)
     {
+        if (request.OrderId == Guid.Empty)
+            throw new ApiException(ResponseError.ReferenceIdRequired);
+
         var payment = await _uow.Payments.GetByOrderIdAsync(request.OrderId);
-        return payment == null ? null : new PaymentDto
+        if (payment == null)
+            throw new ApiException(ResponseError.PaymentNotFound);
+
+        return ApiResponse<PaymentDto>.Success(new PaymentDto
         {
             Id = payment.Id,
             OrderId = payment.OrderId,
@@ -65,6 +79,6 @@ public class GetPaymentByOrderIdQueryHandler : IRequestHandler<GetPaymentByOrder
             Status = payment.Status,
             PaidAt = payment.PaidAt,
             CreatedAt = payment.CreatedAt
-        };
+        });
     }
 }
