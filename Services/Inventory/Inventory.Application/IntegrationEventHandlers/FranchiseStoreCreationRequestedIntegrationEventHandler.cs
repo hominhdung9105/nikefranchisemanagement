@@ -1,5 +1,8 @@
 using Inventory.Application.Features.Admin.Commands.CreateStore;
 using Inventory.Application.Features.Common.Dtos;
+using Inventory.Application.Common.Interfaces;
+using Inventory.Application.Common.Interfaces.Services;
+using Inventory.Domain.Entities;
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Shared.EventBus.Abstractions;
@@ -13,6 +16,8 @@ public class FranchiseStoreCreationRequestedIntegrationEventHandler
 {
     private readonly IMediator _mediator;
     private readonly IEventBus _eventBus;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IProductCatalogClient _productCatalogClient;
     private readonly ILogger<FranchiseStoreCreationRequestedIntegrationEventHandler> _logger;
 
     // Dùng Guid.Empty làm system actor khi store được tạo tự động qua event
@@ -21,10 +26,14 @@ public class FranchiseStoreCreationRequestedIntegrationEventHandler
     public FranchiseStoreCreationRequestedIntegrationEventHandler(
         IMediator mediator,
         IEventBus eventBus,
+        IUnitOfWork unitOfWork,
+        IProductCatalogClient productCatalogClient,
         ILogger<FranchiseStoreCreationRequestedIntegrationEventHandler> logger)
     {
         _mediator = mediator;
         _eventBus = eventBus;
+        _unitOfWork = unitOfWork;
+        _productCatalogClient = productCatalogClient;
         _logger   = logger;
     }
 
@@ -53,6 +62,8 @@ public class FranchiseStoreCreationRequestedIntegrationEventHandler
 
             if (result.Succeeded && result.Data != null)
             {
+                await InitializeStoreInventoriesAsync(result.Data.Id);
+
                 _logger.LogInformation(
                     "Store created successfully. StoreId={StoreId} for ContractId={ContractId}",
                     result.Data.Id, @event.ContractId);
@@ -77,5 +88,54 @@ public class FranchiseStoreCreationRequestedIntegrationEventHandler
                 "Error handling FranchiseStoreCreationRequestedIntegrationEvent for ContractId={ContractId}",
                 @event.ContractId);
         }
+    }
+
+    private async Task InitializeStoreInventoriesAsync(Guid storeId)
+    {
+        var variantIds = await _productCatalogClient.GetAllActiveVariantIdsAsync();
+        if (variantIds.Count == 0)
+        {
+            _logger.LogWarning(
+                "No active product variants found when initializing inventory for StoreId={StoreId}",
+                storeId);
+            return;
+        }
+
+        var existingInventories = await _unitOfWork.StoreInventories.GetInventoriesByStoreIdAsync(storeId);
+        var existingVariantIds = existingInventories
+            .Select(inventory => inventory.ProductVariantId)
+            .ToHashSet();
+
+        var newInventories = variantIds
+            .Where(variantId => !existingVariantIds.Contains(variantId))
+            .Select(variantId => new StoreInventory
+            {
+                Id = Guid.NewGuid(),
+                StoreId = storeId,
+                ProductVariantId = variantId,
+                Quantity = 0,
+                LowStockThreshold = 5,
+                UpdatedAt = DateTime.UtcNow
+            })
+            .ToList();
+
+        if (newInventories.Count == 0)
+        {
+            _logger.LogInformation(
+                "Store inventory already initialized for StoreId={StoreId}",
+                storeId);
+            return;
+        }
+
+        foreach (var inventory in newInventories)
+        {
+            await _unitOfWork.StoreInventories.AddAsync(inventory);
+        }
+
+        await _unitOfWork.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Initialized {InventoryCount} zero-quantity inventory records for StoreId={StoreId}",
+            newInventories.Count, storeId);
     }
 }

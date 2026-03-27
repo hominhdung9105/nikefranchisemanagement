@@ -21,4 +21,11 @@ public class InternalProductVariantsController : ControllerBase
         var result = await _mediator.Send(new GetProductVariantByIdQuery(id));
         return Ok(result.Data);
     }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAllActiveIds()
+    {
+        var result = await _mediator.Send(new GetAllActiveProductVariantIdsQuery());
+        return Ok(result.Data ?? Array.Empty<Guid>());
+    }
 }

@@ -3,6 +3,8 @@ using Franchise.Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Common;
+using Shared.Common.Dtos;
 using Shared.Common.Extensions;
 using Franchise.Application.Features.AdminFranchise.Queries.GetSiteInspections;
 using Franchise.Application.Features.AdminFranchise.Queries.GetSiteInspectionById;
@@ -28,13 +30,8 @@ namespace Franchise.API.Controllers
         /// <summary>Lấy danh sách các trạng thái InspectionStatus</summary>
         [HttpGet("statuses")]
         public IActionResult GetInspectionStatuses()
-        {
-            var statuses = Enum.GetValues(typeof(InspectionStatus))
-                               .Cast<InspectionStatus>()
-                               .Select(s => new { Value = (int)s, Name = s.ToString() })
-                               .ToList();
-            return Ok(statuses);
-        }
+            => Ok(ApiResponse<List<StatusOptionDto>>.Success(
+                EnumStatusExtensions.ToStatusOptions<InspectionStatus>()));
 
         /// <summary>Chi tiết kết quả khảo sát địa điểm</summary>
         [HttpGet("{id}")]

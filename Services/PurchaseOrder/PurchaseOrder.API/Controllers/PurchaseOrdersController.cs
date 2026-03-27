@@ -7,7 +7,6 @@ using PurchaseOrder.Application.Features.Common.Commands;
 using PurchaseOrder.Application.Features.Common.Dtos;
 using PurchaseOrder.Application.Features.Franchisee.Queries;
 using PurchaseOrder.Application.Features.Manager.Queries;
-using PurchaseOrder.Domain.Enums;
 using Shared.Common.Extensions;
 
 namespace PurchaseOrder.API.Controllers;
@@ -22,33 +21,6 @@ public class PurchaseOrdersController : ControllerBase
     public PurchaseOrdersController(IMediator mediator)
     {
         _mediator = mediator;
-    }
-
-    [HttpGet("statuses")]
-    public IActionResult GetStatuses()
-    {
-        var statuses = Enum.GetValues<PurchaseOrderStatus>()
-            .Select(status => new PurchaseOrderStatusDto
-            {
-                Value = (byte)status,
-                Name = status.ToString(),
-                DisplayName = status switch
-                {
-                    PurchaseOrderStatus.Draft => "Draft",
-                    PurchaseOrderStatus.Submitted => "Submitted",
-                    PurchaseOrderStatus.Approved => "Approved",
-                    PurchaseOrderStatus.Shipped => "Shipped",
-                    PurchaseOrderStatus.Delivered => "Delivered",
-                    PurchaseOrderStatus.Rejected => "Rejected",
-                    PurchaseOrderStatus.PendingFranchiseeApproval => "Pending Franchisee Approval",
-                    PurchaseOrderStatus.CancelledByFranchisee => "Cancelled by Franchisee",
-                    _ => status.ToString()
-                }
-            })
-            .OrderBy(status => status.Value)
-            .ToList();
-
-        return Ok(statuses);
     }
 
     [HttpGet("{id:guid}")]

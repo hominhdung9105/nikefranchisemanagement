@@ -56,4 +56,21 @@ public class ProductCatalogClient : IProductCatalogClient
             return null;
         }
     }
+
+    public async Task<IReadOnlyList<Guid>> GetAllActiveVariantIdsAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var response = await _httpClient.GetAsync("/api/internal/product-variants", cancellationToken);
+            response.EnsureSuccessStatusCode();
+
+            return await response.Content.ReadFromJsonAsync<List<Guid>>(cancellationToken: cancellationToken)
+                   ?? new List<Guid>();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to fetch active product variant ids from Product service.");
+            return Array.Empty<Guid>();
+        }
+    }
 }

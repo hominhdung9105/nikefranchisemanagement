@@ -3,6 +3,8 @@ using Product.Application.Interface.Repositories;
 using Product.Domain.Entities;
 using Product.Infrastructure.Persistence;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Product.Infrastructure.Repositories
@@ -26,6 +28,15 @@ namespace Product.Infrastructure.Repositories
             return await _context.ProductVariants
                 .Include(v => v.Product)
                 .FirstOrDefaultAsync(v => v.Sku == sku);
+        }
+
+        public async Task<IReadOnlyList<Guid>> GetAllActiveIdsAsync()
+        {
+            return await _context.ProductVariants
+                .AsNoTracking()
+                .Where(v => v.IsActive)
+                .Select(v => v.Id)
+                .ToListAsync();
         }
     }
 }

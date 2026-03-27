@@ -3,6 +3,8 @@ using Franchise.Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Common;
+using Shared.Common.Dtos;
 using Shared.Common.Extensions;
 using Franchise.Application.Features.AdminFranchise.Queries.GetApplications;
 using Franchise.Application.Features.AdminFranchise.Queries.GetApplicationById;
@@ -24,11 +26,8 @@ namespace Franchise.API.Controllers
         [HttpGet("statuses")]
         [AllowAnonymous]
         public IActionResult GetStatuses()
-        {
-            var statuses = Enum.GetValues<ApplicationStatus>()
-                .Select(s => new { value = (int)s, name = s.ToString() });
-            return Ok(statuses);
-        }
+            => Ok(ApiResponse<List<StatusOptionDto>>.Success(
+                EnumStatusExtensions.ToStatusOptions<ApplicationStatus>()));
 
         /// <summary>Lấy danh sách hồ sơ đăng ký</summary>
         [HttpGet]
