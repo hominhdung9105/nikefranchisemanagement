@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Franchise.Infrastructure.Migrations
 {
     [DbContext(typeof(FranchiseDbContext))]
-    [Migration("20260324061757_Init")]
+    [Migration("20260327070405_Init")]
     partial class Init
     {
         /// <inheritdoc />
@@ -343,7 +343,7 @@ namespace Franchise.Infrastructure.Migrations
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid>("UserId")
+                    b.Property<Guid?>("UserId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
@@ -354,7 +354,8 @@ namespace Franchise.Infrastructure.Migrations
                     b.HasIndex("Email");
 
                     b.HasIndex("UserId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[UserId] IS NOT NULL");
 
                     b.ToTable("Franchisees", (string)null);
                 });
