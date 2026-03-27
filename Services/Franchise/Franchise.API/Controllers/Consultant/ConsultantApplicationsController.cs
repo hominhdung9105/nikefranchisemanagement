@@ -63,7 +63,8 @@ namespace Franchise.API.Controllers
         /// Task 1.8 — Consultant nộp kết quả khảo sát địa điểm
         /// </summary>
         [HttpPost("{id}/site-inspection")]
-        public async Task<IActionResult> CreateSiteInspection(Guid id, [FromBody] CreateSiteInspectionRequest request)
+        [Consumes("multipart/form-data")]
+        public async Task<IActionResult> CreateSiteInspection(Guid id, [FromForm] CreateSiteInspectionRequest request)
         {
             var result = await _mediator.Send(new CreateSiteInspectionCommand(id, User.GetUserId(), request));
             return StatusCode(StatusCodes.Status201Created, result);

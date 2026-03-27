@@ -1,10 +1,11 @@
 using System.Text.Json;
-using Shared.Common;
-using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Repositories;
+using Franchise.Application.Interface.Services;
 using Franchise.Domain.Entities;
 using Franchise.Domain.Enums;
 using MediatR;
+using Microsoft.AspNetCore.Http;
+using Shared.Common;
 using Shared.Common.Exceptions;
 
 namespace Franchise.Application.Features.Consultant.Commands.CreateSiteInspection;
@@ -26,16 +27,22 @@ public class CreateSiteInspectionCommand : IRequest<ApiResponse<string>>
 public class CreateSiteInspectionCommandHandler : IRequestHandler<CreateSiteInspectionCommand, ApiResponse<string>>
 {
     private readonly IFranchiseApplicationRepository _applicationRepo;
+    private readonly IImageStorageService _imageStorageService;
 
-    public CreateSiteInspectionCommandHandler(IFranchiseApplicationRepository applicationRepo)
-        => _applicationRepo = applicationRepo;
+    public CreateSiteInspectionCommandHandler(
+        IFranchiseApplicationRepository applicationRepo,
+        IImageStorageService imageStorageService)
+    {
+        _applicationRepo = applicationRepo;
+        _imageStorageService = imageStorageService;
+    }
 
     public async Task<ApiResponse<string>> Handle(CreateSiteInspectionCommand request, CancellationToken cancellationToken)
     {
         if (request.Dto.Area <= 0)
             throw new ApiException(ResponseError.AreaMustBePositive);
 
-        if (request.Dto.Images == null || request.Dto.Images.Count == 0 || request.Dto.Images.All(string.IsNullOrWhiteSpace))
+        if (request.Dto.Images == null || request.Dto.Images.Count == 0 || request.Dto.Images.All(IsMissingImage))
             throw new ApiException(ResponseError.ImagesRequired);
 
         if (string.IsNullOrWhiteSpace(request.Dto.AddressLine) ||
@@ -57,8 +64,21 @@ public class CreateSiteInspectionCommandHandler : IRequestHandler<CreateSiteInsp
         if (existing != null)
             throw new ApiException(ResponseError.SiteInspectionAlreadyExists);
 
-        var imagesJson = JsonSerializer.Serialize(
-            request.Dto.Images.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()));
+        var uploadedUrls = new List<string>();
+        foreach (var image in request.Dto.Images.Where(file => file != null && file.Length > 0))
+        {
+            ValidateImage(image);
+
+            await using var stream = image.OpenReadStream();
+            var fileName = $"site_inspection_{request.ApplicationId}_{Guid.NewGuid():N}{Path.GetExtension(image.FileName)}";
+            var imageUrl = await _imageStorageService.UploadImageAsync(stream, fileName, image.ContentType, cancellationToken);
+            uploadedUrls.Add(imageUrl);
+        }
+
+        if (uploadedUrls.Count == 0)
+            throw new ApiException(ResponseError.NoValidFilesUploaded);
+
+        var imagesJson = JsonSerializer.Serialize(uploadedUrls);
 
         var inspection = new SiteInspection
         {
@@ -83,5 +103,14 @@ public class CreateSiteInspectionCommandHandler : IRequestHandler<CreateSiteInsp
         await _applicationRepo.UpdateApplicationStatusAsync(request.ApplicationId, ApplicationStatus.SurveySubmitted);
 
         return ApiResponse<string>.Success("Site inspection submitted successfully");
+    }
+
+    private static bool IsMissingImage(IFormFile? file)
+        => file == null || file.Length == 0;
+
+    private static void ValidateImage(IFormFile file)
+    {
+        if (file.ContentType == null || !file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+            throw new ApiException(ResponseError.OnlyImageAllowed);
     }
 }
