@@ -3,6 +3,8 @@ namespace Reporting.Application.Features.Common.Dtos;
 /// <summary>Dashboard tổng hợp cho Franchisee.</summary>
 public class FranchiseeDashboardDto
 {
+    public int MonthsBack { get; set; }
+
     // ── Thẻ tóm tắt ──────────────────────────────────────────────────────────
     /// <summary>Tổng doanh thu tất cả store trong tháng hiện tại</summary>
     public decimal TotalRevenueThisMonth { get; set; }
@@ -51,6 +53,8 @@ public class StoreRevenueDto
 
 public class AdminDashboardDto
 {
+    public int MonthsBack { get; set; }
+
     /// <summary>Tổng royalty thu được trong tháng</summary>
     public decimal TotalRoyaltyThisMonth { get; set; }
 

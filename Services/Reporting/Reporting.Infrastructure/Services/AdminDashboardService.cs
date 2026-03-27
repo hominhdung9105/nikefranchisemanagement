@@ -11,7 +11,7 @@ public class AdminDashboardService : IAdminDashboardService
     public AdminDashboardService(IReportingIntegrationService integrationService)
         => _integrationService = integrationService;
 
-    public async Task<ApiResponse<AdminDashboardDto>> GetDashboardAsync()
+    public async Task<ApiResponse<AdminDashboardDto>> GetDashboardAsync(int monthsBack)
     {
         var breakdowns = await _integrationService.GetAdminRoyaltySummaryAsync();
 
@@ -20,6 +20,7 @@ public class AdminDashboardService : IAdminDashboardService
 
         var dto = new AdminDashboardDto
         {
+            MonthsBack            = monthsBack,
             TotalRoyaltyThisMonth = totalThisMonth,
             TotalRoyaltyThisYear  = totalAllTime,
             TotalRoyaltyAllTime   = totalAllTime,

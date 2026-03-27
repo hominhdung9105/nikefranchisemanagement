@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Reporting.Application.Common.Interfaces.Services;
+using Reporting.Application.Features.Common.Dtos;
 using Shared.Common.Exceptions;
 using Shared.Common.Extensions;
 
@@ -18,6 +19,11 @@ public class AdminDashboardController : ControllerBase
 
     /// <summary>Admin — dashboard tổng hợp royalty/fee và breakdown theo franchisee.</summary>
     [HttpGet]
-    public async Task<IActionResult> GetDashboard()
-        => Ok(await _dashboardService.GetDashboardAsync());
+    public async Task<IActionResult> GetDashboard([FromQuery] DashboardPeriodRequest request)
+    {
+        if (request.Months is < 1 or > 24)
+            throw new ApiException(ResponseError.InvalidMonthsRange);
+
+        return Ok(await _dashboardService.GetDashboardAsync(request.Months));
+    }
 }

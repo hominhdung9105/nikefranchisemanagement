@@ -11,11 +11,11 @@ public class FranchiseeDashboardService : IFranchiseeDashboardService
     public FranchiseeDashboardService(IReportingIntegrationService integrationService)
         => _integrationService = integrationService;
 
-    public async Task<ApiResponse<FranchiseeDashboardDto>> GetDashboardAsync(Guid franchiseeId)
+    public async Task<ApiResponse<FranchiseeDashboardDto>> GetDashboardAsync(Guid franchiseeId, int monthsBack)
     {
         // Gọi song song tất cả nguồn dữ liệu
         var monthSummaryTask    = _integrationService.GetFranchiseeCurrentMonthSummaryAsync(franchiseeId);
-        var monthlyRevenueTask  = _integrationService.GetFranchiseeMonthlyRevenueAsync(franchiseeId, 6);
+        var monthlyRevenueTask  = _integrationService.GetFranchiseeMonthlyRevenueAsync(franchiseeId, monthsBack);
         var storeRevenueTask    = _integrationService.GetFranchiseeRevenueByStoreAsync(franchiseeId);
         var storeCountTask      = _integrationService.GetOperationalStoreCountAsync(franchiseeId);
         var pendingPOCountTask  = _integrationService.GetPendingPurchaseOrderCountAsync(franchiseeId);
@@ -35,6 +35,7 @@ public class FranchiseeDashboardService : IFranchiseeDashboardService
 
         var dto = new FranchiseeDashboardDto
         {
+            MonthsBack                 = monthsBack,
             TotalRevenueThisMonth      = summary.TotalRevenue,
             TotalRoyaltyFeeThisMonth   = summary.TotalRoyalty,
             NetProfitThisMonth         = summary.TotalRevenue - summary.TotalRoyalty,

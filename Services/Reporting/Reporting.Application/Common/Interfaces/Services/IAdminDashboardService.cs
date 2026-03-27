@@ -6,5 +6,5 @@ namespace Reporting.Application.Common.Interfaces.Services;
 public interface IAdminDashboardService
 {
     /// <summary>Lấy dashboard tổng hợp cho Admin: tổng royalty/fee thu được, breakdown theo từng franchisee.</summary>
-    Task<ApiResponse<AdminDashboardDto>> GetDashboardAsync();
+    Task<ApiResponse<AdminDashboardDto>> GetDashboardAsync(int monthsBack);
 }

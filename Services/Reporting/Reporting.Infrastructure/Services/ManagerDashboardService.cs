@@ -11,7 +11,7 @@ public class ManagerDashboardService : IManagerDashboardService
     public ManagerDashboardService(IReportingIntegrationService integrationService)
         => _integrationService = integrationService;
 
-    public async Task<ApiResponse<ManagerDashboardDto>> GetDashboardStatsAsync(Guid storeId)
+    public async Task<ApiResponse<ManagerDashboardDto>> GetDashboardStatsAsync(Guid storeId, int monthsBack)
     {
         var orderMetricsTask = _integrationService.GetStoreOrderMetricsAsync(storeId);
         var inventoryTask    = _integrationService.GetLowStockProductsAsync(storeId);
@@ -25,6 +25,7 @@ public class ManagerDashboardService : IManagerDashboardService
 
         var dto = new ManagerDashboardDto
         {
+            MonthsBack       = monthsBack,
             RevenueToday     = orders.Item1,
             RevenueThisWeek  = orders.Item2,
             RevenueThisMonth = orders.Item3,

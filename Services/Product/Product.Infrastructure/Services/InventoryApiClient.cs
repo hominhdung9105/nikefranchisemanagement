@@ -24,10 +24,10 @@ namespace Product.Infrastructure.Services
 
             try
             {
-                _logger.LogInformation("Calling Inventory API: {BaseUrl}api/inventory/variants/stores with {Count} variants",
+                _logger.LogInformation("Calling Inventory API: {BaseUrl}api/inventory/stores-by-variants with {Count} variants",
                     _httpClient.BaseAddress, variantList.Count);
 
-                var response = await _httpClient.PostAsJsonAsync("api/inventory/variants/stores", variantList);
+                var response = await _httpClient.PostAsJsonAsync("api/inventory/stores-by-variants", variantList);
                 response.EnsureSuccessStatusCode();
 
                 var results = await response.Content.ReadFromJsonAsync<List<VariantStoresDto>>();

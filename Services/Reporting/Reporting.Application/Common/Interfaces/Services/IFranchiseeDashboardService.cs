@@ -5,5 +5,5 @@ namespace Reporting.Application.Common.Interfaces.Services;
 
 public interface IFranchiseeDashboardService
 {
-    Task<ApiResponse<FranchiseeDashboardDto>> GetDashboardAsync(Guid franchiseeId);
+    Task<ApiResponse<FranchiseeDashboardDto>> GetDashboardAsync(Guid franchiseeId, int monthsBack);
 }

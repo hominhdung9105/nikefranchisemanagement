@@ -129,6 +129,9 @@ public enum ResponseError
     [ResponseErrorAttr("Route ID does not match payload ID.", 400, 2033)]
     IdMismatch,
 
+    [ResponseErrorAttr("Months must be between 1 and 24.", 400, 2034)]
+    InvalidMonthsRange,
+
     // ══════════════════════════════════════════════════════════════════════════
     // 3xxx — 403 Forbidden (Ownership)
     // ══════════════════════════════════════════════════════════════════════════

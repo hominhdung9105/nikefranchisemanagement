@@ -2,6 +2,7 @@ namespace Reporting.Application.Features.Common.Dtos;
 
 public class ManagerDashboardDto
 {
+    public int     MonthsBack       { get; set; }
     public decimal RevenueToday     { get; set; }
     public decimal RevenueThisWeek  { get; set; }
     public decimal RevenueThisMonth { get; set; }

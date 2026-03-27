@@ -5,5 +5,5 @@ namespace Reporting.Application.Common.Interfaces.Services;
 
 public interface IManagerDashboardService
 {
-    Task<ApiResponse<ManagerDashboardDto>> GetDashboardStatsAsync(Guid storeId);
+    Task<ApiResponse<ManagerDashboardDto>> GetDashboardStatsAsync(Guid storeId, int monthsBack);
 }
