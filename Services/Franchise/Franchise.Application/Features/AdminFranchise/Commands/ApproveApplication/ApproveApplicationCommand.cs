@@ -45,9 +45,6 @@ public class ApproveApplicationCommandHandler : IRequestHandler<ApproveApplicati
         if (application.Status != ApplicationStatus.Submitted)
             throw new ApiException(ResponseError.ApplicationNotSubmitted);
 
-        await _applicationRepo.UpdateApplicationStatusAsync(
-            request.ApplicationId, ApplicationStatus.ApprovedApplication, request.ReviewedBy);
-
         var franchisee = new FranchiseeEntity
         {
             Id            = Guid.NewGuid(),
@@ -60,6 +57,9 @@ public class ApproveApplicationCommandHandler : IRequestHandler<ApproveApplicati
             CreatedAt     = DateTime.UtcNow
         };
         await _franchiseeRepo.CreateFranchiseeAsync(franchisee);
+
+        await _applicationRepo.UpdateApplicationStatusAsync(
+            request.ApplicationId, ApplicationStatus.ApprovedApplication, request.ReviewedBy);
 
         await _emailService.SendAsync(
             application.Email,
