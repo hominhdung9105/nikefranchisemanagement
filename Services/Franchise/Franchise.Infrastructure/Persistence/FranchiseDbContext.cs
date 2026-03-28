@@ -16,6 +16,7 @@ namespace Franchise.Infrastructure.Persistence
         public DbSet<PackageSelection> PackageSelections => Set<PackageSelection>();
         public DbSet<SiteInspection> SiteInspections => Set<SiteInspection>();
         public DbSet<ConsultationLog> ConsultationLogs => Set<ConsultationLog>();
+        public DbSet<ConsultantProfile> ConsultantProfiles => Set<ConsultantProfile>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

@@ -153,6 +153,29 @@ namespace Franchise.Infrastructure.Repositories
             return affected > 0;
         }
 
+        public async Task<ConsultantProfile?> GetConsultantProfileAsync(Guid consultantId)
+        {
+            return await _context.ConsultantProfiles
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.UserId == consultantId);
+        }
+
+        public async Task<int> GetConsultantActiveApplicationsCountAsync(Guid consultantId)
+        {
+            var activeStatuses = new[] { 
+                ApplicationStatus.Assigned, 
+                ApplicationStatus.AppointmentScheduled, 
+                ApplicationStatus.SurveySubmitted, 
+                ApplicationStatus.SurveyApproved, 
+                ApplicationStatus.SurveyRejected, 
+                ApplicationStatus.PackageSelected, 
+                ApplicationStatus.ContractDrafting 
+            };
+
+            return await _context.FranchiseApplications
+                .CountAsync(x => x.AssignedConsultantId == consultantId && activeStatuses.Contains(x.Status));
+        }
+
         public async Task CreateConsultationLogAsync(ConsultationLog log)
         {
             await _context.ConsultationLogs.AddAsync(log);

@@ -31,7 +31,7 @@ namespace Franchise.API.Controllers
         /// </summary>
         [HttpGet("pool")]
         public async Task<IActionResult> GetPool([FromQuery] ApplicationPoolFilterDto filter)
-            => Ok(await _mediator.Send(new GetApplicationPoolQuery(filter)));
+            => Ok(await _mediator.Send(new GetApplicationPoolQuery(User.GetUserId(), filter)));
 
         /// <summary>
         /// Task 1.10 — Consultant xem danh sách hồ sơ của mình

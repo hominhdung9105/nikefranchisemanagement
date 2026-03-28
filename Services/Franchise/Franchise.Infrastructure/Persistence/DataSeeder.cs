@@ -66,6 +66,7 @@ namespace Franchise.Infrastructure.Persistence
                 return;
             }
 
+            await SeedConsultantProfilesAsync();
             await SeedFranchisePackagesAsync();
             await SeedApplicationsAsync();
             await SeedFranchiseesAsync();
@@ -79,6 +80,7 @@ namespace Franchise.Infrastructure.Persistence
         private async Task<bool> HasExistingDataAsync()
         {
             return await _context.FranchisePackages.AnyAsync()
+                || await _context.ConsultantProfiles.AnyAsync()
                 || await _context.FranchiseApplications.AnyAsync()
                 || await _context.Franchisees.AnyAsync()
                 || await _context.PackageSelections.AnyAsync()
@@ -124,6 +126,20 @@ namespace Franchise.Infrastructure.Persistence
             _context.FranchiseApplications.RemoveRange(applications);
             _context.FranchisePackages.RemoveRange(packages);
 
+            await _context.SaveChangesAsync();
+        }
+
+        private async Task SeedConsultantProfilesAsync()
+        {
+            var now = DateTime.UtcNow;
+            await _context.ConsultantProfiles.AddAsync(new ConsultantProfile
+            {
+                UserId = ConsultantUserId,
+                Region = "South",
+                MaxActiveApplications = 5,
+                IsActive = true,
+                CreatedAt = now.AddMonths(-12)
+            });
             await _context.SaveChangesAsync();
         }
 

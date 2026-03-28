@@ -20,17 +20,27 @@ public class CreateFranchiseApplicationCommandHandler : IRequestHandler<CreateFr
 {
     private readonly IFranchiseApplicationRepository _applicationRepository;
     private readonly IEmailService _emailService;
+    private readonly IFranchisePackageService _packageService;
 
     public CreateFranchiseApplicationCommandHandler(
         IFranchiseApplicationRepository applicationRepository,
-        IEmailService emailService)
+        IEmailService emailService,
+        IFranchisePackageService packageService)
     {
         _applicationRepository = applicationRepository;
         _emailService          = emailService;
+        _packageService        = packageService;
     }
 
     public async Task<ApiResponse<CreateFranchiseApplicationResponse>> Handle(CreateFranchiseApplicationCommand request, CancellationToken cancellationToken)
     {
+        if (string.IsNullOrWhiteSpace(request.Dto.PreferredRegion))
+            throw new ApiException(ResponseError.PreferredRegionRequired);
+
+        var eligiblePackages = await _packageService.GetEligiblePackagesAsync(request.Dto.ExpectedCapital);
+        if (!eligiblePackages.Any())
+            throw new ApiException(ResponseError.InsufficientExpectedCapital);
+
         var isEmailExists = await _applicationRepository.IsEmailExistsAsync(request.Dto.Email);
         if (isEmailExists)
             throw new ApiException(ResponseError.EmailAlreadyExists);

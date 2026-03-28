@@ -10,5 +10,6 @@ namespace Franchise.Application.Features.Common.Dtos
         public decimal RoyaltyRate { get; set; }
         public int ContractDurationMonths { get; set; }
         public string AllowedRegions { get; set; } = "[]";
+        public bool IsEligible { get; set; } = true;
     }
 }
