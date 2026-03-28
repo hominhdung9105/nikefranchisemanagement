@@ -12,7 +12,7 @@ namespace Payment.Application.Dtos.Payments.Responses
         public decimal Amount { get; set; }
         public string? TransactionCode { get; set; }
         public PaymentStatus Status { get; set; }
-        public DateTime PaidAt { get; set; }
+        public DateTime? PaidAt { get; set; }
         public DateTime CreatedAt { get; set; }
     }
 }

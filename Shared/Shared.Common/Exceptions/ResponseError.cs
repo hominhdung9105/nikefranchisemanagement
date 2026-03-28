@@ -382,6 +382,18 @@ public enum ResponseError
 
     [ResponseErrorAttr("StoreId is required and cannot be empty.", 400, 10007)]
     StoreIdRequired,
+
+    [ResponseErrorAttr("Order not found.", 404, 10008)]
+    OrderNotFound,
+
+    [ResponseErrorAttr("Order is not awaiting payment.", 409, 10009)]
+    OrderNotAwaitingPayment,
+
+    [ResponseErrorAttr("A payment record already exists for this order.", 409, 10010)]
+    PaymentAlreadyExistsForOrder,
+
+    [ResponseErrorAttr("Cash payment registration failed.", 502, 10011)]
+    CashPaymentRegistrationFailed,
 }
 
 [AttributeUsage(AttributeTargets.Field)]

@@ -97,6 +97,12 @@ public static class HostingExtensions
             client.BaseAddress = new Uri(configuration["ServiceUrls:ApiGateway"] ?? "http://localhost:5000");
             client.Timeout = TimeSpan.FromSeconds(30);
         }).AddStandardResilienceHandler();
+
+        services.AddHttpClient<IPaymentIntegrationService, PaymentIntegrationService>(client =>
+        {
+            client.BaseAddress = new Uri(configuration["ServiceUrls:ApiGateway"] ?? "http://localhost:5000");
+            client.Timeout = TimeSpan.FromSeconds(30);
+        }).AddStandardResilienceHandler();
     }
 
     private static void ConfigureSecurity(IServiceCollection services, IConfiguration configuration)

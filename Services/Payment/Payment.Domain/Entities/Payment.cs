@@ -16,13 +16,12 @@ namespace Payment.Domain.Entities
 
         public PaymentMethod Method { get; set; }
         public decimal Amount { get; set; }
-        public PaymentStatus Status { get; set; } = PaymentStatus.Paid;
+        public PaymentStatus Status { get; set; } = PaymentStatus.Pending;
         public string? TransactionCode { get; set; }
 
-        // Cross-service reference to IAM.Users - Staff (no physical FK)
         public Guid CreatedBy { get; set; }
 
-        public DateTime PaidAt { get; set; } = DateTime.UtcNow;
+        public DateTime? PaidAt { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }

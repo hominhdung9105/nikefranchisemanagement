@@ -79,7 +79,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, ApiResponse<Tok
                 Username     = user.Username,
                 Role         = roleName,
                 StoreId      = user.StaffProfile?.StoreId.ToString() ?? user.FranchiseeProfile?.StoreId?.ToString(),
-                FranchiseeId = user.FranchiseeProfile?.FranchiseeId.ToString()
+                FranchiseeId = user.StaffProfile?.AssignedBy?.ToString() ?? user.FranchiseeProfile?.FranchiseeId.ToString()
             }
         };
     }

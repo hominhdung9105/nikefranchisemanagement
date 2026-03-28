@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Order.Application.Interface.Services;
 
@@ -49,6 +50,7 @@ namespace Order.Infrastructure.Services
                 var candidateRoutes = new[]
                 {
                     $"/api/internal/product-variants/{productVariantId}",
+                    $"/api/productvariant/{productVariantId}",
                     $"/api/ProductVariant/{productVariantId}",
                     $"/api/products/variants/{productVariantId}"
                 };
@@ -59,7 +61,8 @@ namespace Order.Infrastructure.Services
                     if (!response.IsSuccessStatusCode)
                         continue;
 
-                    var variant = await response.Content.ReadFromJsonAsync<ProductVariantResponse>();
+                    var json = await response.Content.ReadAsStringAsync();
+                    var variant = TryParseProductVariant(json);
                     if (variant == null || !variant.IsActive)
                         continue;
 
@@ -79,6 +82,15 @@ namespace Order.Infrastructure.Services
             }
 
             return null;
+        }
+
+        private static ProductVariantResponse? TryParseProductVariant(string json)
+        {
+            var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+            var wrapped = JsonSerializer.Deserialize<ApiResponseEnvelope<ProductVariantResponse>>(json, options);
+            if (wrapped?.Succeeded == true && wrapped.Data != null)
+                return wrapped.Data;
+            return JsonSerializer.Deserialize<ProductVariantResponse>(json, options);
         }
 
         public async Task<InventoryDeductionResult> DeductInventoryAndCreateTransactionAsync(Guid storeId, List<InventoryDeductItem> items)
@@ -119,6 +131,26 @@ namespace Order.Infrastructure.Services
                     IsVersionConflict = false,
                     Message = "Failed to contact inventory service"
                 };
+            }
+        }
+
+        public async Task<bool> RestoreInventoryAsync(Guid storeId, Guid userId, List<InventoryDeductItem> items)
+        {
+            try
+            {
+                var payload = new
+                {
+                    ReferenceId = (Guid?)null,
+                    ReferenceType = "OrderRollback",
+                    Items = items.Select(i => new { i.ProductVariantId, Quantity = i.Quantity }).ToList()
+                };
+                var response = await _httpClient.PostAsJsonAsync($"/api/inventory/stores/{storeId}/add-stock", payload);
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to restore inventory for Store {StoreId}", storeId);
+                return false;
             }
         }
 

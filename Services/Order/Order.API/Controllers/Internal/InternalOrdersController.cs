@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Order.Application.Features.Orders.Commands;
 using Order.Application.Features.Orders.Queries;
 
 namespace Order.API.Controllers.Internal;
@@ -14,6 +15,10 @@ public class InternalOrdersController : ControllerBase
     {
         _mediator = mediator;
     }
+
+    [HttpPost("{orderId:guid}/complete-payment")]
+    public async Task<IActionResult> CompletePayment(Guid orderId)
+        => Ok(await _mediator.Send(new CompleteOrderPaymentCommand(orderId)));
 
     [HttpGet("metrics/{storeId:guid}")]
     public async Task<IActionResult> GetStoreMetrics(Guid storeId)

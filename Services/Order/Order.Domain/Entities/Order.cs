@@ -16,9 +16,9 @@ namespace Order.Domain.Entities
         public Guid FranchiseeId { get; set; }
         
         public OrderType OrderType { get; set; } = OrderType.InStore;
-        public OrderStatus Status { get; set; } = OrderStatus.Delivered;
+        public OrderStatus Status { get; set; } = OrderStatus.Pending;
         public PaymentMethod PaymentMethod { get; set; }
-        public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Paid;
+        public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unpaid;
         
         public decimal SubTotal { get; set; }
         public decimal DiscountAmount { get; set; } = 0;
