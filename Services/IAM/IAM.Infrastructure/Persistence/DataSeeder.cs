@@ -1,0 +1,214 @@
+using IAM.Domain.Entities;
+using IAM.Domain.Enums;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace IAM.Infrastructure.Persistence
+{
+    /// <summary>
+    /// Seeds a compact demo dataset:
+    /// 1 Admin, 1 Consultant, 1 Customer, 2 Franchisees,
+    /// 1 Manager and 2 Staff (all under the first franchisee/store).
+    /// </summary>
+    public class DataSeeder
+    {
+        private readonly IAMDbContext _context;
+
+        private static readonly Guid AdminUserId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+        private static readonly Guid Franchisee1UserId = Guid.Parse("00000000-0000-0000-0000-000000000002");
+        private static readonly Guid ManagerUserId = Guid.Parse("00000000-0000-0000-0000-000000000003");
+        private static readonly Guid Staff1UserId = Guid.Parse("00000000-0000-0000-0000-000000000004");
+        private static readonly Guid CustomerUserId = Guid.Parse("00000000-0000-0000-0000-000000000005");
+        private static readonly Guid ConsultantUserId = Guid.Parse("00000000-0000-0000-0000-000000000006");
+        private static readonly Guid Franchisee2UserId = Guid.Parse("00000000-0000-0000-0000-000000000007");
+        private static readonly Guid Staff2UserId = Guid.Parse("00000000-0000-0000-0000-000000000008");
+
+        private static readonly Guid Franchisee1Id = Guid.Parse("40000000-0000-0000-0000-000000000001");
+        private static readonly Guid Franchisee2Id = Guid.Parse("40000000-0000-0000-0000-000000000002");
+
+        private static readonly Guid SharedStoreId = Guid.Parse("30000000-0000-0000-0000-000000000001");
+        private static readonly Guid Franchisee2StoreId = Guid.Parse("30000000-0000-0000-0000-000000000002");
+
+        private static readonly Guid[] LegacySeedUserIds = Enumerable.Range(1, 60)
+            .Select(i => Guid.Parse($"00000000-0000-0000-0000-{i:D12}"))
+            .ToArray();
+
+        private readonly (string Name, string Description)[] _systemRoles =
+        {
+            ("Admin", "System administrator with full access"),
+            ("Franchisee", "Franchise owner with franchise management access"),
+            ("Consultant", "Franchise consultant handling application consultation workflow"),
+            ("Manager", "Store manager with management privileges"),
+            ("Staff", "Store staff with limited access"),
+            ("Customer", "Regular customer user")
+        };
+
+        public DataSeeder(IAMDbContext context)
+        {
+            _context = context;
+        }
+
+        public async Task SeedAsync()
+        {
+            var rolesMap = await EnsureSystemRolesAsync();
+
+            if (await HasExistingUserDataAsync())
+            {
+                return;
+            }
+
+            await SeedUsersAsync(rolesMap);
+        }
+
+        private async Task<bool> HasExistingUserDataAsync()
+        {
+            return await _context.Users.AnyAsync()
+                || await _context.FranchiseeProfiles.AnyAsync()
+                || await _context.StaffProfiles.AnyAsync();
+        }
+
+        private async Task<Dictionary<string, Guid>> EnsureSystemRolesAsync()
+        {
+            var rolesMap = new Dictionary<string, Guid>();
+
+            foreach (var (name, description) in _systemRoles)
+            {
+                var role = await _context.Roles.FirstOrDefaultAsync(r => r.Name == name);
+                if (role == null)
+                {
+                    role = new Role
+                    {
+                        Id = Guid.NewGuid(),
+                        Name = name,
+                        Description = description,
+                        CreatedAt = DateTime.UtcNow
+                    };
+
+                    _context.Roles.Add(role);
+                    await _context.SaveChangesAsync();
+                }
+
+                rolesMap[name] = role.Id;
+            }
+
+            return rolesMap;
+        }
+
+        private async Task CleanupSeedUsersAsync()
+        {
+            var seededUsers = await _context.Users
+                .Include(u => u.UserRoles)
+                .Where(u => LegacySeedUserIds.Contains(u.Id))
+                .ToListAsync();
+
+            if (seededUsers.Count == 0)
+            {
+                return;
+            }
+
+            _context.Users.RemoveRange(seededUsers);
+            await _context.SaveChangesAsync();
+        }
+
+        private async Task SeedUsersAsync(Dictionary<string, Guid> rolesMap)
+        {
+            var passwordHasher = new PasswordHasher<User>();
+
+            var seedUsers = new (User User, string Role)[]
+            {
+                (CreateUser(AdminUserId, "admin", "admin@nike.local"), "Admin"),
+                (CreateUser(ConsultantUserId, "consultant", "consultant@nike.local"), "Consultant"),
+                (CreateUser(CustomerUserId, "customer", "customer@nike.local"), "Customer"),
+                (CreateUser(Franchisee1UserId, "daniel.aston", "daniel.aston@nike.local"), "Franchisee"),
+                (CreateUser(Franchisee2UserId, "linh.pham", "linh.pham@nike.local"), "Franchisee"),
+                (CreateUser(ManagerUserId, "pmh_manager", "manager.pmh@nike.local"), "Manager"),
+                (CreateUser(Staff1UserId, "pmh_staff_01", "staff01.pmh@nike.local"), "Staff"),
+                (CreateUser(Staff2UserId, "pmh_staff_02", "staff02.pmh@nike.local"), "Staff")
+            };
+
+            foreach (var (user, role) in seedUsers)
+            {
+                user.PasswordHash = passwordHasher.HashPassword(user, "123456");
+                user.UserRoles.Add(new UserRole
+                {
+                    UserId = user.Id,
+                    RoleId = rolesMap[role]
+                });
+            }
+
+            var users = seedUsers.Select(x => x.User).ToList();
+
+            users.Single(u => u.Id == Franchisee1UserId).FranchiseeProfile = new FranchiseeProfile
+            {
+                UserId = Franchisee1UserId,
+                FranchiseeId = Franchisee1Id,
+                StoreId = SharedStoreId,
+                FullName = "Daniel Aston",
+                PhoneNumber = "+84-332-065-097",
+                NationalId = "079205123456",
+                CreatedAt = DateTime.UtcNow.AddMonths(-6)
+            };
+
+            users.Single(u => u.Id == Franchisee2UserId).FranchiseeProfile = new FranchiseeProfile
+            {
+                UserId = Franchisee2UserId,
+                FranchiseeId = Franchisee2Id,
+                StoreId = Franchisee2StoreId,
+                FullName = "Linh Pham",
+                PhoneNumber = "+84-908-112-233",
+                NationalId = "079205654321",
+                CreatedAt = DateTime.UtcNow.AddMonths(-5)
+            };
+
+            users.Single(u => u.Id == ManagerUserId).StaffProfile = CreateStaffProfile(
+                ManagerUserId,
+                SharedStoreId,
+                "Pham Minh Hoang",
+                StaffPosition.Manager,
+                Franchisee1Id);
+
+            users.Single(u => u.Id == Staff1UserId).StaffProfile = CreateStaffProfile(
+                Staff1UserId,
+                SharedStoreId,
+                "Nguyen Van Binh",
+                StaffPosition.Staff,
+                Franchisee1Id);
+
+            users.Single(u => u.Id == Staff2UserId).StaffProfile = CreateStaffProfile(
+                Staff2UserId,
+                SharedStoreId,
+                "Tran Quoc An",
+                StaffPosition.Staff,
+                Franchisee1Id);
+
+            _context.Users.AddRange(users);
+            await _context.SaveChangesAsync();
+        }
+
+        private static User CreateUser(Guid id, string username, string email)
+        {
+            return new User
+            {
+                Id = id,
+                Username = username,
+                Email = email,
+                Status = UserStatus.Active,
+                FailedLoginAttempts = 0,
+                CreatedAt = DateTime.UtcNow
+            };
+        }
+
+        private static StaffProfile CreateStaffProfile(Guid userId, Guid storeId, string fullName, StaffPosition position, Guid assignedBy)
+        {
+            return new StaffProfile
+            {
+                UserId = userId,
+                StoreId = storeId,
+                FullName = fullName,
+                Position = position,
+                AssignedBy = assignedBy,
+                AssignedAt = DateTime.UtcNow.AddMonths(-4)
+            };
+        }
+    }
+}

@@ -1,0 +1,43 @@
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+using PurchaseOrder.Application.Features.Common.Dtos;
+using PurchaseOrder.Application.Features.Internal.Queries;
+
+namespace PurchaseOrder.API.Controllers.Internal;
+
+[ApiController]
+[Route("api/internal/purchase-orders")]
+public class InternalPurchaseOrdersController : ControllerBase
+{
+    private readonly IMediator _mediator;
+
+    public InternalPurchaseOrdersController(IMediator mediator)
+    {
+        _mediator = mediator;
+    }
+
+    [HttpGet("franchisee/{franchiseeId:guid}")]
+    public async Task<IActionResult> GetByFranchisee(Guid franchiseeId, [FromQuery] PurchaseOrderFilterDto filter)
+        => Ok(await _mediator.Send(new GetInternalPurchaseOrdersByFranchiseeQuery(franchiseeId, filter)));
+
+    [HttpGet("franchisee/{franchiseeId:guid}/count")]
+    public async Task<IActionResult> GetCountByFranchisee(Guid franchiseeId, [FromQuery] PurchaseOrderFilterDto filter)
+    {
+        var totalCount = await _mediator.Send(new GetInternalPurchaseOrderCountByFranchiseeQuery(franchiseeId, filter));
+        return Ok(new { TotalCount = totalCount });
+    }
+
+    [HttpGet("store/{storeId:guid}/pending")]
+    [HttpGet("~/api/purchase-orders/store/{storeId:guid}/pending")]
+    public async Task<IActionResult> GetPendingByStore(Guid storeId)
+    {
+        return Ok(await _mediator.Send(new GetPendingShippedByStoreQuery(storeId)));
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> GetById(Guid id)
+    {
+        var po = await _mediator.Send(new GetInternalPurchaseOrderByIdQuery(id));
+        return po == null ? NotFound() : Ok(po);
+    }
+}
