@@ -1,4 +1,5 @@
 using Franchise.Domain.Entities;
+using Inventory.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Franchise.Infrastructure.Persistence
@@ -16,6 +17,8 @@ namespace Franchise.Infrastructure.Persistence
         public DbSet<PackageSelection> PackageSelections => Set<PackageSelection>();
         public DbSet<SiteInspection> SiteInspections => Set<SiteInspection>();
         public DbSet<ConsultationLog> ConsultationLogs => Set<ConsultationLog>();
+        public DbSet<ConstructionProgress> ConstructionProgresses => Set<ConstructionProgress>();
+        public DbSet<Inventory.Domain.Entities.Store> Stores => Set<Inventory.Domain.Entities.Store>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

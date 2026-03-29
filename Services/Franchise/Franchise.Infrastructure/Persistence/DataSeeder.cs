@@ -1,5 +1,7 @@
 using Franchise.Domain.Entities;
 using Franchise.Domain.Enums;
+using Inventory.Domain.Entities;
+using Inventory.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Franchise.Infrastructure.Persistence
@@ -10,6 +12,13 @@ namespace Franchise.Infrastructure.Persistence
     /// - 1 in-progress application for consultant/admin review
     /// - 2 contracts
     /// - 6 months of royalty data for each franchisee
+    /// - 1 inspector user for construction progress tracking
+    /// 
+    /// Inspector User Info:
+    /// - Id: 00000000-0000-0000-0000-000000000008
+    /// - Email: inspector@nike.local
+    /// - Password: (set in IAM service)
+    /// - Role: Inspector
     /// </summary>
     public class DataSeeder
     {
@@ -17,9 +26,13 @@ namespace Franchise.Infrastructure.Persistence
 
         private static readonly Guid AdminUserId = Guid.Parse("00000000-0000-0000-0000-000000000001");
         private static readonly Guid ConsultantUserId = Guid.Parse("00000000-0000-0000-0000-000000000006");
-
+        private static readonly Guid InspectorUserId = Guid.Parse("00000000-0000-0000-0000-000000000009");
+        private static readonly Guid ManagerUserId = Guid.Parse("00000000-0000-0000-0000-000000000003");
         private static readonly Guid Franchisee1UserId = Guid.Parse("00000000-0000-0000-0000-000000000002");
         private static readonly Guid Franchisee2UserId = Guid.Parse("00000000-0000-0000-0000-000000000007");
+
+        private static readonly Guid Store1Id = Guid.Parse("30000000-0000-0000-0000-000000000001");
+        private static readonly Guid Store2Id = Guid.Parse("30000000-0000-0000-0000-000000000002");
 
         private static readonly Guid Franchisee1Id = Guid.Parse("40000000-0000-0000-0000-000000000001");
         private static readonly Guid Franchisee2Id = Guid.Parse("40000000-0000-0000-0000-000000000002");
@@ -74,6 +87,78 @@ namespace Franchise.Infrastructure.Persistence
             await SeedConsultationLogsAsync();
             await SeedSiteInspectionsAsync();
             await SeedRoyaltyTransactionsAsync();
+            await SeedStoresAsync();
+            await SeedConstructionProgressAsync();
+        }
+
+        private async Task SeedStoresAsync()
+        {
+            var now = DateTime.UtcNow;
+            await _context.Stores.AddRangeAsync(
+                new Inventory.Domain.Entities.Store
+                {
+                    Id = Store1Id,
+                    FranchiseeId = Franchisee1Id,
+                    ContractId = Contract1Id,
+                    Name = "Nike Store Ho Chi Minh - Phu My Hung",
+                    AddressLine = "Crescent Mall, Nguyen Van Linh Parkway",
+                    City = "Ho Chi Minh City",
+                    Region = "South",
+                    Area = 220m,
+                    Phone = "+84-28-5555-6666",
+                    Email = "pmh@nike.local",
+                    ManagerUserId = ManagerUserId,
+                    Status = StoreStatus.Operational,
+                    StatusUpdatedBy = AdminUserId,
+                    StatusUpdatedAt = now.AddMonths(-6),
+                    CreatedAt = now.AddMonths(-6).AddDays(-2)
+                },
+                new Inventory.Domain.Entities.Store
+                {
+                    Id = Store2Id,
+                    FranchiseeId = Franchisee2Id,
+                    ContractId = Contract2Id,
+                    Name = "Nike Store Hanoi - Hoan Kiem",
+                    AddressLine = "456 Ba Trieu, Hoan Kiem District",
+                    City = "Hanoi",
+                    Region = "North",
+                    Area = 140m,
+                    Phone = "+84-24-9876-5432",
+                    Email = "hoankiem@nike.local",
+                    Status = StoreStatus.Operational,
+                    StatusUpdatedBy = AdminUserId,
+                    StatusUpdatedAt = now.AddMonths(-5),
+                    CreatedAt = now.AddMonths(-5).AddDays(-2)
+                });
+            await _context.SaveChangesAsync();
+        }
+
+        private async Task SeedConstructionProgressAsync()
+        {
+            var now = DateTime.UtcNow;
+            await _context.ConstructionProgresses.AddRangeAsync(
+                // sample construction progress for each store
+                new Franchise.Domain.Entities.ConstructionProgress
+                {
+                    Id = Guid.Parse("53000000-0000-0000-0000-000000000001"),
+                    StoreId = Store1Id,
+                    StageName = "Design Approval",
+                    Description = "Franchisee has submitted design plans, pending admin approval.",
+                    ImageUrl = "https://th.bing.com/th/id/R.3009f09c4c3e87dca7e2998e0cf6b56d?rik=a6YVJb5IHdZz9w&riu=http%3a%2f%2fmosieuthi.vn%2fwp-content%2fuploads%2f2025%2f03%2fthi-cong-mat-bang-sieu-thi-quan-thanh-tri-ha-noi-5.jpg&ehk=kmzeI9Mz%2bnzCdBNGyTwRcTP%2f3xpfGm4%2fcWsFmdqz%2fyE%3d&risl=&pid=ImgRaw&r=0",
+                    InspectorId = InspectorUserId,
+                    CreatedAt = now.AddMonths(-4)
+                },
+                new Franchise.Domain.Entities.ConstructionProgress
+                {
+                    Id = Guid.Parse("53000000-0000-0000-0000-000000000002"),
+                    StoreId = Store2Id,
+                    StageName = "Construction Started",
+                    Description = "Construction has commenced with approved contractor.",
+                    ImageUrl = "https://storage.example.com/construction/002-start.jpg",
+                    InspectorId = InspectorUserId,
+                    CreatedAt = now.AddMonths(-3)
+                });
+            await _context.SaveChangesAsync();
         }
 
         private async Task<bool> HasExistingDataAsync()
@@ -127,6 +212,7 @@ namespace Franchise.Infrastructure.Persistence
             await _context.SaveChangesAsync();
         }
 
+        
         private async Task SeedFranchisePackagesAsync()
         {
             var now = DateTime.UtcNow;

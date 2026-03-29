@@ -4,21 +4,23 @@ using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Interface.Services;
 using Franchise.Infrastructure.Settings;
 using Franchise.Infrastructure.Persistence;
-using Franchise.Infrastructure.Repositories;
-using Franchise.Infrastructure.Services;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using Shared.Common;
 using Shared.Common.Exceptions;
-using Shared.Common.Extensions;
 using Shared.EventBus.Abstractions;
 using Shared.EventBus.Extensions;
 using Shared.IntegrationEvents.Events.Orders;
 using Shared.IntegrationEvents.Events.IAM;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Franchise.Infrastructure.Repositories;
+using Franchise.Infrastructure.Services;
+using Franchise.Application.Common.Interfaces.Repositories;
+using Shared.Common.Extensions;
 
 namespace Franchise.API.Extensions;
 
@@ -128,6 +130,7 @@ public static class HostingExtensions
         services.AddScoped<IRoyaltyTransactionRepository, RoyaltyTransactionRepository>();
         services.AddScoped<ISiteInspectionRepository, SiteInspectionRepository>();
         services.AddScoped<IPackageSelectionRepository, PackageSelectRepository>();
+        services.AddScoped<IConstructionProgressRepository, ConstructionProgressRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 

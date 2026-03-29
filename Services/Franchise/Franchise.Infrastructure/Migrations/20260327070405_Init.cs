@@ -221,6 +221,29 @@ namespace Franchise.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "ConstructionProgresses",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ContractId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    StageName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    Description = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
+                    ImageUrl = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
+                    InspectorId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ConstructionProgresses", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_ConstructionProgresses_FranchiseContracts_ContractId",
+                        column: x => x.ContractId,
+                        principalTable: "FranchiseContracts",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "RoyaltyTransactions",
                 columns: table => new
                 {
@@ -292,6 +315,16 @@ namespace Franchise.Infrastructure.Migrations
                 name: "IX_FranchiseContracts_FranchiseeId",
                 table: "FranchiseContracts",
                 column: "FranchiseeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ConstructionProgresses_ContractId",
+                table: "ConstructionProgresses",
+                column: "ContractId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ConstructionProgresses_InspectorId",
+                table: "ConstructionProgresses",
+                column: "InspectorId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_FranchiseContracts_PackageSelectionId",
@@ -370,10 +403,10 @@ namespace Franchise.Infrastructure.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "ConsultationLogs");
+                name: "RoyaltyTransactions");
 
             migrationBuilder.DropTable(
-                name: "RoyaltyTransactions");
+                name: "ConstructionProgresses");
 
             migrationBuilder.DropTable(
                 name: "SiteInspections");
