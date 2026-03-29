@@ -59,7 +59,9 @@ public class OrderRepository : IOrderRepository
         var rows = await _context.Orders
             .Where(o => o.FranchiseeId == franchiseeId
                      && o.CreatedAt >= startDate
-                     && o.CreatedAt < endDate)
+                     && o.CreatedAt < endDate
+                     && o.PaymentStatus == PaymentStatus.Paid
+                     && o.Status == OrderStatus.Delivered)
             .Select(o => new { o.TotalAmount, o.RoyaltyFee, o.NetRevenue })
             .ToListAsync();
 
@@ -75,7 +77,9 @@ public class OrderRepository : IOrderRepository
         var cutoff = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1).AddMonths(-monthsBack + 1);
 
         var rows = await _context.Orders
-            .Where(o => o.FranchiseeId == franchiseeId && o.CreatedAt >= cutoff)
+            .Where(o => o.FranchiseeId == franchiseeId && o.CreatedAt >= cutoff
+                     && o.PaymentStatus == PaymentStatus.Paid
+                     && o.Status == OrderStatus.Delivered)
             .Select(o => new { o.CreatedAt, o.TotalAmount, o.RoyaltyFee, o.NetRevenue })
             .ToListAsync();
 
@@ -102,7 +106,9 @@ public class OrderRepository : IOrderRepository
 
     public async Task<List<StoreRevenueDto>> GetRevenueByStoreAsync(Guid franchiseeId, DateTime? from = null, DateTime? to = null)
     {
-        var query = _context.Orders.Where(o => o.FranchiseeId == franchiseeId);
+        var query = _context.Orders.Where(o => o.FranchiseeId == franchiseeId
+            && o.PaymentStatus == PaymentStatus.Paid
+            && o.Status == OrderStatus.Delivered);
         if (from.HasValue) query = query.Where(o => o.CreatedAt >= from.Value);
         if (to.HasValue)   query = query.Where(o => o.CreatedAt < to.Value);
 
@@ -125,14 +131,16 @@ public class OrderRepository : IOrderRepository
     // ── Legacy ───────────────────────────────────────────────────────────────
     public async Task<decimal> GetFranchiseeRevenueAsync(Guid franchiseeId, DateTime startDate, DateTime endDate)
         => await _context.Orders
-            .Where(o => o.FranchiseeId == franchiseeId && o.CreatedAt >= startDate && o.CreatedAt < endDate)
+            .Where(o => o.FranchiseeId == franchiseeId && o.CreatedAt >= startDate && o.CreatedAt < endDate
+                && o.PaymentStatus == PaymentStatus.Paid && o.Status == OrderStatus.Delivered)
             .SumAsync(o => o.TotalAmount);
 
     public async Task<Dictionary<string, decimal>> GetMonthlyRevenueBreakdownAsync(Guid franchiseeId, int monthsBack)
     {
         var startDate = DateTime.UtcNow.AddMonths(-monthsBack);
         var orders    = await _context.Orders
-            .Where(o => o.FranchiseeId == franchiseeId && o.CreatedAt >= startDate)
+            .Where(o => o.FranchiseeId == franchiseeId && o.CreatedAt >= startDate
+                && o.PaymentStatus == PaymentStatus.Paid && o.Status == OrderStatus.Delivered)
             .ToListAsync();
 
         return orders

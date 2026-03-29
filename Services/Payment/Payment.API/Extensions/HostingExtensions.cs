@@ -2,6 +2,8 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc;
 using Payment.Application.Interface.Repositories;
+using Payment.API.Services;
+using Payment.Application.Interface.Services;
 using Payment.Infrastructure.Persistence;
 using Payment.Infrastructure.Repositories;
 using Scalar.AspNetCore;
@@ -46,6 +48,13 @@ public static class HostingExtensions
         builder.Services.AddMediatR(cfg =>
         {
             cfg.RegisterServicesFromAssembly(typeof(Payment.Application.Features.Payments.Queries.GetPaymentByIdQuery).Assembly);
+        });
+
+        var gateway = builder.Configuration["ServiceUrls:ApiGateway"] ?? "http://localhost:5000";
+        builder.Services.AddHttpClient<IOrderCompletionClient, OrderCompletionClient>(client =>
+        {
+            client.BaseAddress = new Uri(gateway.TrimEnd('/') + "/");
+            client.Timeout = TimeSpan.FromSeconds(120);
         });
 
         return builder;

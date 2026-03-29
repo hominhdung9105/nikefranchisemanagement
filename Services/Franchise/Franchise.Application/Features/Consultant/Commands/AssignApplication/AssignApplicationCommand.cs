@@ -23,7 +23,6 @@ public class AssignApplicationCommandHandler : IRequestHandler<AssignApplication
 {
     private readonly IFranchiseApplicationRepository _applicationRepo;
     private readonly IEmailService _emailService;
-
     public AssignApplicationCommandHandler(
         IFranchiseApplicationRepository applicationRepo,
         IEmailService emailService)
@@ -43,6 +42,19 @@ public class AssignApplicationCommandHandler : IRequestHandler<AssignApplication
 
         if (application.AssignedConsultantId.HasValue)
             throw new ApiException(ResponseError.ConsultantAlreadyAssigned);
+
+        var profile = await _applicationRepo.GetConsultantProfileAsync(request.ConsultantId);
+
+        if (profile == null || !profile.IsActive)
+            throw new ApiException(ResponseError.ConsultantProfileNotFound);
+
+        if (!string.Equals(application.PreferredRegion, profile.Region, StringComparison.OrdinalIgnoreCase))
+            throw new ApiException(ResponseError.RegionMismatch);
+
+        var activeCount = await _applicationRepo.GetConsultantActiveApplicationsCountAsync(request.ConsultantId);
+
+        if (activeCount >= profile.MaxActiveApplications)
+            throw new ApiException(ResponseError.MaximumActiveApplicationsReached);
 
         var success = await _applicationRepo.TryAssignConsultantAsync(request.ApplicationId, request.ConsultantId, DateTime.UtcNow);
         if (!success)

@@ -1,6 +1,7 @@
 using MediatR;
 using Order.Application.DTOs;
 using Order.Application.Interface.Repositories;
+using Order.Domain.Enums;
 using Shared.Common;
 using Shared.Common.Exceptions;
 
@@ -23,6 +24,7 @@ public class GetStoreMetricsQueryHandler : IRequestHandler<GetStoreMetricsQuery,
             throw new ApiException(ResponseError.StoreIdRequired);
 
         var orders = await _orderRepository.GetOrdersByStoreIdAsync(request.StoreId);
+        var completed = orders.Where(o => o.PaymentStatus == PaymentStatus.Paid && o.Status == OrderStatus.Delivered).ToList();
 
         var now = DateTime.UtcNow;
         var todayStart = now.Date;
@@ -31,10 +33,10 @@ public class GetStoreMetricsQueryHandler : IRequestHandler<GetStoreMetricsQuery,
 
         return ApiResponse<OrderMetricsDto>.Success(new OrderMetricsDto
         {
-            RevenueToday = orders.Where(o => o.CreatedAt >= todayStart).Sum(o => o.TotalAmount),
-            RevenueThisWeek = orders.Where(o => o.CreatedAt >= weekStart).Sum(o => o.TotalAmount),
-            RevenueThisMonth = orders.Where(o => o.CreatedAt >= monthStart).Sum(o => o.TotalAmount),
-            TotalOrdersToday = orders.Count(o => o.CreatedAt >= todayStart),
+            RevenueToday = completed.Where(o => o.CreatedAt >= todayStart).Sum(o => o.TotalAmount),
+            RevenueThisWeek = completed.Where(o => o.CreatedAt >= weekStart).Sum(o => o.TotalAmount),
+            RevenueThisMonth = completed.Where(o => o.CreatedAt >= monthStart).Sum(o => o.TotalAmount),
+            TotalOrdersToday = completed.Count(o => o.CreatedAt >= todayStart),
             RecentOrders = orders.OrderByDescending(o => o.CreatedAt).Take(20).Select(o => new RecentOrderDto
             {
                 OrderId = o.Id,

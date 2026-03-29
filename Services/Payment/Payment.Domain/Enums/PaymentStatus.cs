@@ -2,6 +2,8 @@ namespace Payment.Domain.Enums
 {
     public enum PaymentStatus : byte
     {
-        Paid = 1
+        Pending = 0,
+        Paid = 1,
+        Failed = 2
     }
 }

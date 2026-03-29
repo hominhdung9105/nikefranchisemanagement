@@ -188,6 +188,7 @@ services:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
       - ConnectionStrings__PaymentDatabase=${PAYMENT_DB_CONNECTION}
+      - ServiceUrls__ApiGateway=http://api-gateway:8080
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}

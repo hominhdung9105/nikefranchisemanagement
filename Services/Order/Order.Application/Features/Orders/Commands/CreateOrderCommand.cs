@@ -1,4 +1,5 @@
 using MediatR;
+using Microsoft.Extensions.Logging;
 using Order.Application.DTOs;
 using Order.Application.Interface.Repositories;
 using Order.Application.Interface.Services;
@@ -17,15 +18,21 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, Api
     private readonly IOrderRepository _orderRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IOrderIntegrationService _integrationService;
+    private readonly IPaymentIntegrationService _paymentIntegration;
+    private readonly ILogger<CreateOrderCommandHandler> _logger;
 
     public CreateOrderCommandHandler(
         IOrderRepository orderRepository,
         IUnitOfWork unitOfWork,
-        IOrderIntegrationService integrationService)
+        IOrderIntegrationService integrationService,
+        IPaymentIntegrationService paymentIntegration,
+        ILogger<CreateOrderCommandHandler> logger)
     {
         _orderRepository = orderRepository;
         _unitOfWork = unitOfWork;
         _integrationService = integrationService;
+        _paymentIntegration = paymentIntegration;
+        _logger = logger;
     }
 
     public async Task<ApiResponse<OrderResponseDto>> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
@@ -48,9 +55,9 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, Api
             StoreId = request.StoreId,
             FranchiseeId = request.FranchiseeId,
             OrderType = OrderType.InStore,
-            Status = OrderStatus.Delivered,
+            Status = OrderStatus.Pending,
             PaymentMethod = request.Request.PaymentMethod,
-            PaymentStatus = PaymentStatus.Paid,
+            PaymentStatus = PaymentStatus.Unpaid,
             CreatedBy = request.StaffId,
             CreatedAt = DateTime.UtcNow
         };
@@ -88,6 +95,22 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, Api
         newOrder.RoyaltyFee = newOrder.TotalAmount * newOrder.RoyaltyRate / 100m;
         newOrder.NetRevenue = newOrder.TotalAmount - newOrder.RoyaltyFee;
 
+        await _orderRepository.AddAsync(newOrder);
+        await _unitOfWork.SaveChangesAsync();
+
+        if (request.Request.PaymentMethod == PaymentMethod.VnPay)
+        {
+            return ApiResponse<OrderResponseDto>.Success(new OrderResponseDto
+            {
+                OrderId = newOrder.Id,
+                OrderCode = newOrder.Code,
+                TotalAmount = newOrder.TotalAmount,
+                RoyaltyFee = newOrder.RoyaltyFee,
+                NetRevenue = newOrder.NetRevenue,
+                AwaitingVnPayPayment = true
+            });
+        }
+
         var inventoryUpdates = request.Request.Items.Select(i => new InventoryDeductItem
         {
             ProductVariantId = i.ProductVariantId,
@@ -98,17 +121,43 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, Api
         var inventoryResult = await _integrationService.DeductInventoryAndCreateTransactionAsync(request.StoreId, inventoryUpdates);
         if (!inventoryResult.Success)
         {
+            await _orderRepository.DeleteAsync(newOrder);
+            await _unitOfWork.SaveChangesAsync();
+
             if (inventoryResult.IsVersionConflict)
                 throw new ApiException(ResponseError.StockVersionConflict);
 
             throw new ApiException(ResponseError.InsufficientStock);
         }
 
-        await _orderRepository.AddAsync(newOrder);
-        await _unitOfWork.SaveChangesAsync();
+        var cashOk = await _paymentIntegration.CreateCashPaymentAsync(
+            newOrder.Id,
+            newOrder.Code,
+            request.StoreId,
+            newOrder.TotalAmount,
+            request.StaffId);
+
+        if (!cashOk)
+        {
+            var restored = await _integrationService.RestoreInventoryAsync(request.StoreId, request.StaffId, inventoryUpdates);
+            if (!restored)
+                _logger.LogError("Failed to restore inventory after payment failure for order {OrderId}", newOrder.Id);
+
+            await _orderRepository.DeleteAsync(newOrder);
+            await _unitOfWork.SaveChangesAsync();
+            throw new ApiException(ResponseError.CashPaymentRegistrationFailed);
+        }
+
+        newOrder.Status = OrderStatus.Delivered;
+        newOrder.PaymentStatus = PaymentStatus.Paid;
 
         var period = DateTime.UtcNow.ToString("yyyy-MM");
-        await _integrationService.SubmitRoyaltyTransactionAsync(request.FranchiseeId, newOrder.Id, newOrder.RoyaltyFee, period);
+        var royaltyOk = await _integrationService.SubmitRoyaltyTransactionAsync(request.FranchiseeId, newOrder.Id, newOrder.RoyaltyFee, period);
+        if (!royaltyOk)
+            _logger.LogWarning("Royalty submit failed for order {OrderId}", newOrder.Id);
+
+        await _orderRepository.UpdateAsync(newOrder);
+        await _unitOfWork.SaveChangesAsync();
 
         return ApiResponse<OrderResponseDto>.Success(new OrderResponseDto
         {
@@ -116,7 +165,8 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, Api
             OrderCode = newOrder.Code,
             TotalAmount = newOrder.TotalAmount,
             RoyaltyFee = newOrder.RoyaltyFee,
-            NetRevenue = newOrder.NetRevenue
+            NetRevenue = newOrder.NetRevenue,
+            AwaitingVnPayPayment = false
         });
     }
 }

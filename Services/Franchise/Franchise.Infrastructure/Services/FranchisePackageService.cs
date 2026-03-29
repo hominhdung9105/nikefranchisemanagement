@@ -20,6 +20,17 @@ public class FranchisePackageService : IFranchisePackageService
         return packages.Select(MapToDto);
     }
 
+    public async Task<IEnumerable<FranchisePackageDto>> GetEligiblePackagesAsync(decimal expectedCapital)
+    {
+        var packages = await _repository.GetActivePackagesAsync();
+        return packages.Select(p => 
+        {
+            var dto = MapToDto(p);
+            dto.IsEligible = p.MinCapital <= expectedCapital;
+            return dto;
+        });
+    }
+
     private static FranchisePackageDto MapToDto(FranchisePackage entity) => new()
     {
         Id                     = entity.Id,

@@ -23,5 +23,6 @@ namespace Order.Application.DTOs
         public decimal TotalAmount { get; set; }
         public decimal RoyaltyFee { get; set; }
         public decimal NetRevenue { get; set; }
+        public bool AwaitingVnPayPayment { get; set; }
     }
 }

@@ -6,6 +6,7 @@ namespace Order.Application.Interface.Services
         Task<InventoryDeductionResult> DeductInventoryAndCreateTransactionAsync(Guid storeId, List<InventoryDeductItem> items);
         Task<bool> SubmitRoyaltyTransactionAsync(Guid franchiseeId, Guid orderId, decimal royaltyFee, string period);
         Task<ProductSnapshot?> GetProductSnapshotAsync(Guid productVariantId);
+        Task<bool> RestoreInventoryAsync(Guid storeId, Guid userId, List<InventoryDeductItem> items);
     }
 
     public class InventoryDeductionResult

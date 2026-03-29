@@ -132,6 +132,12 @@ public enum ResponseError
     [ResponseErrorAttr("Months must be between 1 and 24.", 400, 2034)]
     InvalidMonthsRange,
 
+    [ResponseErrorAttr("Vui lòng chọn Vùng mong muốn (PreferredRegion).", 400, 2035)]
+    PreferredRegionRequired,
+
+    [ResponseErrorAttr("Vốn đầu tư dự kiến của bạn không đủ đáp ứng bất kỳ gói nhượng quyền nào hiện tại của hệ thống. Vui lòng tăng vốn đầu tư.", 400, 2036)]
+    InsufficientExpectedCapital,
+
     // ══════════════════════════════════════════════════════════════════════════
     // 3xxx — 403 Forbidden (Ownership)
     // ══════════════════════════════════════════════════════════════════════════
@@ -261,6 +267,15 @@ public enum ResponseError
     [ResponseErrorAttr("Product variant SKU already exists.", 409, 5020)]
     ProductVariantSkuAlreadyExists,
 
+    [ResponseErrorAttr("Consultant profile not found or inactive.", 409, 5021)]
+    ConsultantProfileNotFound,
+
+    [ResponseErrorAttr("Application region does not match consultant's region.", 409, 5022)]
+    RegionMismatch,
+
+    [ResponseErrorAttr("Consultant has reached the maximum allowed active applications.", 409, 5023)]
+    MaximumActiveApplicationsReached,
+
     // ══════════════════════════════════════════════════════════════════════════
     // 6xxx — 422 Unprocessable Entity (Business Rule Violations)
     // ══════════════════════════════════════════════════════════════════════════
@@ -367,6 +382,18 @@ public enum ResponseError
 
     [ResponseErrorAttr("StoreId is required and cannot be empty.", 400, 10007)]
     StoreIdRequired,
+
+    [ResponseErrorAttr("Order not found.", 404, 10008)]
+    OrderNotFound,
+
+    [ResponseErrorAttr("Order is not awaiting payment.", 409, 10009)]
+    OrderNotAwaitingPayment,
+
+    [ResponseErrorAttr("A payment record already exists for this order.", 409, 10010)]
+    PaymentAlreadyExistsForOrder,
+
+    [ResponseErrorAttr("Cash payment registration failed.", 502, 10011)]
+    CashPaymentRegistrationFailed,
 }
 
 [AttributeUsage(AttributeTargets.Field)]

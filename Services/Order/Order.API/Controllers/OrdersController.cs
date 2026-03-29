@@ -36,6 +36,10 @@ public class OrdersController : ControllerBase
     public async Task<IActionResult> GetFranchiseeRevenueByStore(Guid franchiseeId)
         => Ok(await _mediator.Send(new GetFranchiseeRevenueByStoreQuery(franchiseeId)));
 
+    [HttpPost("{orderId:guid}/vnpay")]
+    public async Task<IActionResult> InitVnPayPayment(Guid orderId, [FromBody] InitVnPayOrderDto request)
+        => Ok(await _mediator.Send(new InitVnPayOrderCommand(orderId, request, User.GetStoreId(), User.GetUserId())));
+
     [HttpPost]
     public async Task<IActionResult> CreateOrder([FromBody] CreateOrderDto request)
         => StatusCode(StatusCodes.Status201Created, await _mediator.Send(new CreateOrderCommand(

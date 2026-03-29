@@ -22,6 +22,14 @@ namespace Franchise.API.Controllers
             var packages = await _franchisePackageService.GetActivePackagesAsync();
             return Ok(packages);
         }
+
+        [HttpGet("eligible")]
+        [ProducesResponseType(typeof(IEnumerable<FranchisePackageDto>), 200)]
+        public async Task<IActionResult> GetEligiblePackages([FromQuery] decimal expectedCapital)
+        {
+            var packages = await _franchisePackageService.GetEligiblePackagesAsync(expectedCapital);
+            return Ok(packages);
+        }
     }
 }
 

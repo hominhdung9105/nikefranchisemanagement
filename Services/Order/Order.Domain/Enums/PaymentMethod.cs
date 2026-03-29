@@ -4,6 +4,7 @@ namespace Order.Domain.Enums
     {
         Cash = 1,
         CreditCard = 2,
-        BankTransfer = 3
+        BankTransfer = 3,
+        VnPay = 4
     }
 }

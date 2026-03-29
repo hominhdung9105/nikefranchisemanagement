@@ -31,7 +31,7 @@ namespace Payment.Infrastructure.Configuration
             builder.Property(x => x.TransactionCode)
                 .HasMaxLength(255);
 
-            builder.Property(x => x.PaidAt).IsRequired();
+            builder.Property(x => x.PaidAt);
 
             builder.HasIndex(x => x.OrderId);
             builder.HasIndex(x => x.StoreId);

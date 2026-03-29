@@ -54,8 +54,9 @@ namespace IAM.Infrastructure.Security
 
             if (user.StaffProfile != null)
             {
-                // Staff → lấy storeId từ StaffProfile
                 storeId = user.StaffProfile.StoreId.ToString();
+                if (user.StaffProfile.AssignedBy.HasValue)
+                    franchiseeId = user.StaffProfile.AssignedBy.Value.ToString();
             }
 
             if (user.FranchiseeProfile != null)
