@@ -17,6 +17,8 @@ namespace Franchise.Infrastructure.Persistence
         public DbSet<SiteInspection> SiteInspections => Set<SiteInspection>();
         public DbSet<ConsultationLog> ConsultationLogs => Set<ConsultationLog>();
         public DbSet<ConsultantProfile> ConsultantProfiles => Set<ConsultantProfile>();
+        public DbSet<ConstructionProgress> ConstructionProgresses => Set<ConstructionProgress>();
+        //public DbSet<Inventory.Domain.Entities.Store> Stores => Set<Inventory.Domain.Entities.Store>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

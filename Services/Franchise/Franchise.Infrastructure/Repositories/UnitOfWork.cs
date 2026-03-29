@@ -1,3 +1,4 @@
+using Franchise.Application.Common.Interfaces.Repositories;
 using Franchise.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,7 +11,10 @@ namespace Franchise.Infrastructure.Repositories
         public UnitOfWork(FranchiseDbContext context)
         {
             _context = context;
+            ConstructionProgress = new ConstructionProgressRepository(_context);
         }
+
+        public IConstructionProgressRepository ConstructionProgress { get; }
 
         public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {

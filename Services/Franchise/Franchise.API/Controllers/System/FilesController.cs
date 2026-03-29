@@ -1,5 +1,6 @@
 using Franchise.Application.Interface.Services;
 using Franchise.Infrastructure.Settings;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Shared.Common;

@@ -49,8 +49,8 @@ namespace IAM.Infrastructure.Security
             };
 
             // 2. Xử lý storeId và franchiseeId
-            string storeId      = null;
-            string franchiseeId = null;
+            string? storeId      = null;
+            string? franchiseeId = null;
 
             if (user.StaffProfile != null)
             {

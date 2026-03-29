@@ -22,6 +22,7 @@ namespace IAM.Infrastructure.Persistence
         private static readonly Guid ConsultantUserId = Guid.Parse("00000000-0000-0000-0000-000000000006");
         private static readonly Guid Franchisee2UserId = Guid.Parse("00000000-0000-0000-0000-000000000007");
         private static readonly Guid Staff2UserId = Guid.Parse("00000000-0000-0000-0000-000000000008");
+        private static readonly Guid InspectorUserId = Guid.Parse("00000000-0000-0000-0000-000000000009");
 
         private static readonly Guid Franchisee1Id = Guid.Parse("40000000-0000-0000-0000-000000000001");
         private static readonly Guid Franchisee2Id = Guid.Parse("40000000-0000-0000-0000-000000000002");
@@ -38,6 +39,7 @@ namespace IAM.Infrastructure.Persistence
             ("Admin", "System administrator with full access"),
             ("Franchisee", "Franchise owner with franchise management access"),
             ("Consultant", "Franchise consultant handling application consultation workflow"),
+            ("Inspector", "Store inspector responsible for taking photos and updating store progress"),
             ("Manager", "Store manager with management privileges"),
             ("Staff", "Store staff with limited access"),
             ("Customer", "Regular customer user")
@@ -123,7 +125,8 @@ namespace IAM.Infrastructure.Persistence
                 (CreateUser(Franchisee2UserId, "linh.pham", "linh.pham@nike.local"), "Franchisee"),
                 (CreateUser(ManagerUserId, "pmh_manager", "manager.pmh@nike.local"), "Manager"),
                 (CreateUser(Staff1UserId, "pmh_staff_01", "staff01.pmh@nike.local"), "Staff"),
-                (CreateUser(Staff2UserId, "pmh_staff_02", "staff02.pmh@nike.local"), "Staff")
+                (CreateUser(Staff2UserId, "pmh_staff_02", "staff02.pmh@nike.local"), "Staff"),
+                (CreateUser(InspectorUserId, "inspector", "inspector@nike.local"), "Inspector")
             };
 
             foreach (var (user, role) in seedUsers)
