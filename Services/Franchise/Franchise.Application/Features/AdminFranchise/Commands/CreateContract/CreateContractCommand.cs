@@ -16,7 +16,7 @@ public class CreateContractCommand : IRequest<ApiResponse<ContractResponse>>
 
     public CreateContractCommand(CreateContractRequest dto, Guid createdBy)
     {
-        Dto       = dto;
+        Dto = dto;
         CreatedBy = createdBy;
     }
 }
@@ -40,13 +40,13 @@ public class CreateContractCommandHandler : IRequestHandler<CreateContractComman
         ICloudinaryService imageStorageService,
         IEmailService emailService)
     {
-        _franchiseeRepo      = franchiseeRepo;
-        _contractRepo        = contractRepo;
-        _packageSelectRepo   = packageSelectRepo;
-        _applicationRepo     = applicationRepo;
+        _franchiseeRepo = franchiseeRepo;
+        _contractRepo = contractRepo;
+        _packageSelectRepo = packageSelectRepo;
+        _applicationRepo = applicationRepo;
         _pdfGeneratorService = pdfGeneratorService;
         _imageStorageService = imageStorageService;
-        _emailService        = emailService;
+        _emailService = emailService;
     }
 
     public async Task<ApiResponse<ContractResponse>> Handle(CreateContractCommand request, CancellationToken cancellationToken)
@@ -65,7 +65,7 @@ public class CreateContractCommandHandler : IRequestHandler<CreateContractComman
             throw new ApiException(ResponseError.FranchiseeActiveContractExists);
 
         var year = DateTime.UtcNow.Year;
-        var seq  = await _contractRepo.GetNextSequenceAsync(year);
+        var seq = await _contractRepo.GetNextSequenceAsync(year);
         var code = $"FC-{year}-{seq:D3}";
 
         var packageSelection = await _packageSelectRepo.GetPackageByApplicationId(dto.ApplicationId);
@@ -78,18 +78,18 @@ public class CreateContractCommandHandler : IRequestHandler<CreateContractComman
 
         var contract = new FranchiseContract
         {
-            Id                 = Guid.NewGuid(),
-            Code               = code,
-            FranchiseeId       = dto.FranchiseeId,
-            RoyaltyRate        = packageSelection.ProposedRoyaltyRate,
-            StartDate          = dto.StartDate,
-            EndDate            = dto.StartDate.AddMonths(packageSelection.ProposedDurationMonths),
-            Region             = application.PreferredRegion,
-            Status             = ContractStatus.Sent,
-            CreatedBy          = request.CreatedBy,
-            DurationMonths     = packageSelection.ProposedDurationMonths,
+            Id = Guid.NewGuid(),
+            Code = code,
+            FranchiseeId = dto.FranchiseeId,
+            RoyaltyRate = packageSelection.ProposedRoyaltyRate,
+            StartDate = dto.StartDate,
+            EndDate = dto.StartDate.AddMonths(packageSelection.ProposedDurationMonths),
+            Region = application.PreferredRegion,
+            Status = ContractStatus.Sent,
+            CreatedBy = request.CreatedBy,
+            DurationMonths = packageSelection.ProposedDurationMonths,
             PackageSelectionId = packageSelection.Id,
-            CreatedAt          = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow
         };
 
         await _contractRepo.CreateContractAsync(contract);
@@ -99,7 +99,7 @@ public class CreateContractCommandHandler : IRequestHandler<CreateContractComman
             var pdfBytes = await _pdfGeneratorService.GenerateContractPdfAsync(contract.Id);
             using var pdfStream = new MemoryStream(pdfBytes);
             var fileName = $"contract_{contract.Code}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf";
-            var pdfUrl   = await _imageStorageService.UploadImageAsync(pdfStream, fileName, "application/pdf");
+            var pdfUrl = await _imageStorageService.UploadImageAsync(pdfStream, fileName, "application/pdf");
             contract.ContractFileUrl = pdfUrl;
             await _contractRepo.UpdateContractAsync(contract);
         }
@@ -107,25 +107,25 @@ public class CreateContractCommandHandler : IRequestHandler<CreateContractComman
 
         try
         {
-            await _emailService.SendContractNotificationAsync(
+            await _emailService.PublishContractNotificationAsync(
                 franchisee.Email, franchisee.FullName, contract.Code,
                 contract.RoyaltyRate, contract.StartDate, contract.EndDate,
                 contract.Region, contract.Id);
         }
-        catch (Exception ex) { Console.WriteLine($"Email error: {ex.Message}"); }
+        catch (Exception ex) { Console.WriteLine($"Email event publish error: {ex.Message}"); }
 
         return ApiResponse<ContractResponse>.Success(new ContractResponse
         {
-            Id             = contract.Id,
-            Code           = contract.Code,
-            FranchiseeId   = contract.FranchiseeId,
+            Id = contract.Id,
+            Code = contract.Code,
+            FranchiseeId = contract.FranchiseeId,
             FranchiseeName = franchisee.FullName,
-            RoyaltyRate    = contract.RoyaltyRate,
-            StartDate      = contract.StartDate,
-            EndDate        = contract.EndDate,
-            Region         = contract.Region,
-            Status         = contract.Status.ToString(),
-            CreatedAt      = contract.CreatedAt
+            RoyaltyRate = contract.RoyaltyRate,
+            StartDate = contract.StartDate,
+            EndDate = contract.EndDate,
+            Region = contract.Region,
+            Status = contract.Status.ToString(),
+            CreatedAt = contract.CreatedAt
         }, "Contract created successfully");
     }
 }

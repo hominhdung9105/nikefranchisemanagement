@@ -1,22 +1,22 @@
 using System.Security.Cryptography;
 using IAM.Application.Common.Interfaces.Repositories;
 using IAM.Application.Common.Interfaces.Security;
+using IAM.Application.Common.Interfaces.Services;
 using IAM.Application.Features.Auth.Commands.Login;
 using IAM.Application.IntegrationEventHandlers;
-using IAM.Infrastructure.Settings;
 using IAM.Infrastructure.Persistence;
 using IAM.Infrastructure.Repositories;
-using IAM.Application.Common.Interfaces.Services;
-using IAM.Infrastructure.Services;
 using IAM.Infrastructure.Security;
+using IAM.Infrastructure.Settings;
+using IAM.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using Shared.Common;
-using Shared.Common.Extensions;
 using Shared.Common.Exceptions;
+using Shared.Common.Extensions;
 using Shared.EventBus.Abstractions;
 using Shared.EventBus.Extensions;
 using Shared.IntegrationEvents.Events.Franchise;
@@ -95,9 +95,10 @@ public static class HostingExtensions
 
     public static WebApplication UseIAMEventSubscriptions(this WebApplication app)
     {
-        using var scope  = app.Services.CreateScope();
+        using var scope = app.Services.CreateScope();
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>()
-                          .CreateLogger("IAMEventSubscriptions");
+            .CreateLogger("IAMEventSubscriptions");
+
         try
         {
             var eventBus = scope.ServiceProvider.GetRequiredService<IEventBus>();
@@ -114,17 +115,14 @@ public static class HostingExtensions
         return app;
     }
 
-    // ── Private helpers ───────────────────────────────────────────────────────
-
     private static void ConfigureOptions(IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<JwtOptions>(configuration.GetSection("JwtConfig"));
-        services.Configure<IAM.Infrastructure.Settings.EmailSettings>(configuration.GetSection("EmailSettings"));
     }
 
     private static void ConfigureSecurity(IServiceCollection services, IConfiguration configuration)
     {
-        var jwtSection    = configuration.GetSection("JwtConfig");
+        var jwtSection = configuration.GetSection("JwtConfig");
         var publicKeyPath = jwtSection["PublicKeyPath"];
 
         if (string.IsNullOrEmpty(publicKeyPath))
@@ -139,19 +137,19 @@ public static class HostingExtensions
         services.AddAuthentication(options =>
         {
             options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-            options.DefaultChallengeScheme    = JwtBearerDefaults.AuthenticationScheme;
+            options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
         })
         .AddJwtBearer(options =>
         {
             options.TokenValidationParameters = new TokenValidationParameters
             {
-                ValidateIssuer           = true,
-                ValidateAudience         = true,
-                ValidateLifetime         = true,
+                ValidateIssuer = true,
+                ValidateAudience = true,
+                ValidateLifetime = true,
                 ValidateIssuerSigningKey = true,
-                ValidIssuer              = jwtSection["Issuer"],
-                ValidAudience            = jwtSection["Audience"],
-                IssuerSigningKey         = new RsaSecurityKey(rsa)
+                ValidIssuer = jwtSection["Issuer"],
+                ValidAudience = jwtSection["Audience"],
+                IssuerSigningKey = new RsaSecurityKey(rsa)
             };
         });
 
@@ -160,20 +158,14 @@ public static class HostingExtensions
 
     private static void ConfigureDependencies(IServiceCollection services, IConfiguration configuration)
     {
-        // Infrastructure
         services.AddScoped<IIamEmailService, IamEmailService>();
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
-
-        // Integration event handlers
         services.AddScoped<FranchiseContractSignedIntegrationEventHandler>();
         services.AddScoped<StoreCreatedIntegrationEventHandler>();
         services.AddScoped<StaffAccountCreationRequestedIntegrationEventHandler>();
-
-        // Seeder
         services.AddScoped<DataSeeder>();
 
-        // MediatR — scan IAM.Application assembly
         services.AddMediatR(cfg =>
             cfg.RegisterServicesFromAssembly(typeof(LoginCommand).Assembly));
     }

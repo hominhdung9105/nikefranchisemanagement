@@ -17,8 +17,8 @@ public class RejectApplicationCommand : IRequest<ApiResponse<string>>
     public RejectApplicationCommand(Guid applicationId, Guid reviewedBy, RejectApplicationRequest dto)
     {
         ApplicationId = applicationId;
-        ReviewedBy    = reviewedBy;
-        Dto           = dto;
+        ReviewedBy = reviewedBy;
+        Dto = dto;
     }
 }
 
@@ -32,7 +32,7 @@ public class RejectApplicationCommandHandler : IRequestHandler<RejectApplication
         IEmailService emailService)
     {
         _applicationRepo = applicationRepo;
-        _emailService    = emailService;
+        _emailService = emailService;
     }
 
     public async Task<ApiResponse<string>> Handle(RejectApplicationCommand request, CancellationToken cancellationToken)
@@ -51,10 +51,7 @@ public class RejectApplicationCommandHandler : IRequestHandler<RejectApplication
             request.ApplicationId, ApplicationStatus.RejectedApplication,
             request.ReviewedBy, request.Dto.RejectReason);
 
-        await _emailService.SendAsync(
-            application.Email,
-            "Thông báo từ hệ thống Nhượng quyền (Franchise)",
-            $"<p>Chào {application.FullName},</p><p>Rất tiếc hồ sơ của bạn tạm thời chưa phù hợp. Lý do được ghi chú: <strong>{request.Dto.RejectReason}</strong></p>");
+        await _emailService.PublishApplicationRejectedAsync(application.Email, application.FullName, application.Code, request.Dto.RejectReason);
 
         return ApiResponse<string>.Success("Application rejected successfully");
     }

@@ -16,7 +16,7 @@ public class ApproveApplicationCommand : IRequest<ApiResponse<string>>
     public ApproveApplicationCommand(Guid applicationId, Guid reviewedBy)
     {
         ApplicationId = applicationId;
-        ReviewedBy    = reviewedBy;
+        ReviewedBy = reviewedBy;
     }
 }
 
@@ -32,8 +32,8 @@ public class ApproveApplicationCommandHandler : IRequestHandler<ApproveApplicati
         IEmailService emailService)
     {
         _applicationRepo = applicationRepo;
-        _franchiseeRepo  = franchiseeRepo;
-        _emailService    = emailService;
+        _franchiseeRepo = franchiseeRepo;
+        _emailService = emailService;
     }
 
     public async Task<ApiResponse<string>> Handle(ApproveApplicationCommand request, CancellationToken cancellationToken)
@@ -47,24 +47,21 @@ public class ApproveApplicationCommandHandler : IRequestHandler<ApproveApplicati
 
         var franchisee = new FranchiseeEntity
         {
-            Id            = Guid.NewGuid(),
+            Id = Guid.NewGuid(),
             ApplicationId = application.Id,
-            FullName      = application.FullName,
-            Email         = application.Email,
-            PhoneNumber   = application.PhoneNumber,
-            NationalId    = application.NationalId,
-            Status        = FranchiseeStatus.Active,
-            CreatedAt     = DateTime.UtcNow
+            FullName = application.FullName,
+            Email = application.Email,
+            PhoneNumber = application.PhoneNumber,
+            NationalId = application.NationalId,
+            Status = FranchiseeStatus.Active,
+            CreatedAt = DateTime.UtcNow
         };
         await _franchiseeRepo.CreateFranchiseeAsync(franchisee);
 
         await _applicationRepo.UpdateApplicationStatusAsync(
             request.ApplicationId, ApplicationStatus.ApprovedApplication, request.ReviewedBy);
 
-        await _emailService.SendAsync(
-            application.Email,
-            "Thông báo từ hệ thống Nhượng quyền (Franchise)",
-            $"<p>Chào {application.FullName},</p><p>Hồ sơ của bạn đã được DUYỆT. Cố vấn nhượng quyền sẽ liên hệ với bạn sớm.</p>");
+        await _emailService.PublishApplicationApprovedAsync(application.Email, application.FullName, application.Code);
 
         return ApiResponse<string>.Success("Application approved successfully");
     }

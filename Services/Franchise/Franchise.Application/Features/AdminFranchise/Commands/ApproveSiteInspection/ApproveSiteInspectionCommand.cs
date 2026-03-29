@@ -17,8 +17,8 @@ public class ApproveSiteInspectionCommand : IRequest<ApiResponse<string>>
     public ApproveSiteInspectionCommand(Guid inspectionId, Guid adminId, ApproveSiteInspectionRequest dto)
     {
         InspectionId = inspectionId;
-        AdminId      = adminId;
-        Dto          = dto;
+        AdminId = adminId;
+        Dto = dto;
     }
 }
 
@@ -34,8 +34,8 @@ public class ApproveSiteInspectionCommandHandler : IRequestHandler<ApproveSiteIn
         IEmailService emailService)
     {
         _siteInspectionRepo = siteInspectionRepo;
-        _applicationRepo    = applicationRepo;
-        _emailService       = emailService;
+        _applicationRepo = applicationRepo;
+        _emailService = emailService;
     }
 
     public async Task<ApiResponse<string>> Handle(ApproveSiteInspectionCommand request, CancellationToken cancellationToken)
@@ -53,10 +53,7 @@ public class ApproveSiteInspectionCommandHandler : IRequestHandler<ApproveSiteIn
         var currApp = inspection.Application;
         if (currApp != null && !string.IsNullOrEmpty(currApp.Email))
         {
-            await _emailService.SendAsync(
-                currApp.Email,
-                "Kết quả khảo sát mặt bằng đạt chuẩn",
-                $"<p>Chào {currApp.FullName},</p><p>Địa điểm khảo sát của bạn đã được phê duyệt thành công.</p>");
+            await _emailService.PublishSiteInspectionApprovedAsync(currApp.Email, currApp.FullName, currApp.Code);
         }
 
         return ApiResponse<string>.Success("Site inspection approved successfully");

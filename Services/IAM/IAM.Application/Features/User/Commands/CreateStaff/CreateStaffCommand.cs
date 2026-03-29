@@ -48,48 +48,49 @@ public class CreateStaffCommandHandler : IRequestHandler<CreateStaffCommand, Api
         if (await _unitOfWork.Auth.GetUserByEmail(email) != null)
             throw new ApiException(ResponseError.EmailAlreadyExists);
 
-        var hasher   = new PasswordHasher<DomainUser>();
+        var hasher = new PasswordHasher<DomainUser>();
         var tempUser = new DomainUser { Id = Guid.NewGuid(), Username = username, Email = email };
 
         var newUser = new DomainUser
         {
-            Id           = Guid.NewGuid(),
-            Username     = username,
-            Email        = email,
+            Id = Guid.NewGuid(),
+            Username = username,
+            Email = email,
             PasswordHash = hasher.HashPassword(tempUser, password),
-            Status       = UserStatus.Active,
-            CreatedAt    = DateTime.UtcNow,
+            Status = UserStatus.Active,
+            CreatedAt = DateTime.UtcNow,
             StaffProfile = new StaffProfile
             {
-                StoreId    = (dto.StoreId.HasValue && dto.StoreId.Value != Guid.Empty)
-                             ? dto.StoreId.Value
-                             : throw new ApiException(ResponseError.StoreIdRequired),
-                FullName   = fullName,
-                Position   = Enum.TryParse<StaffPosition>(dto.Position, true, out var pos) ? pos : StaffPosition.Staff,
+                StoreId = (dto.StoreId.HasValue && dto.StoreId.Value != Guid.Empty)
+                    ? dto.StoreId.Value
+                    : throw new ApiException(ResponseError.StoreIdRequired),
+                FullName = fullName,
+                Position = Enum.TryParse<StaffPosition>(dto.Position, true, out var pos) ? pos : StaffPosition.Staff,
                 AssignedBy = dto.FranchiseeId,
                 AssignedAt = DateTime.UtcNow
             }
         };
 
-        if (!string.IsNullOrWhiteSpace(dto.Role))
+        var effectiveRole = string.IsNullOrWhiteSpace(dto.Role) ? (dto.Position ?? "Staff") : dto.Role.Trim();
+        if (!string.IsNullOrWhiteSpace(effectiveRole))
         {
-            var role = await _unitOfWork.Roles.GetRoleByNameAsync(dto.Role.Trim());
+            var role = await _unitOfWork.Roles.GetRoleByNameAsync(effectiveRole);
             if (role != null)
                 newUser.UserRoles.Add(new UserRole { UserId = newUser.Id, RoleId = role.Id });
         }
 
         await _unitOfWork.Auth.AddUser(newUser);
         await _unitOfWork.SaveChangesAsync();
-        await _emailService.SendWelcomeEmailAsync(email, fullName, username, password);
+        await _emailService.PublishStaffWelcomeEmailAsync(email, fullName, username, password, effectiveRole);
 
         return ApiResponse<UserResponseDto>.Success(new UserResponseDto
         {
-            Id        = newUser.Id,
-            Username  = newUser.Username,
-            Email     = newUser.Email,
-            Status    = newUser.Status.ToString(),
+            Id = newUser.Id,
+            Username = newUser.Username,
+            Email = newUser.Email,
+            Status = newUser.Status.ToString(),
             CreatedAt = newUser.CreatedAt,
-            Roles     = newUser.UserRoles.Select(ur => ur.Role?.Name ?? string.Empty).ToList()
+            Roles = newUser.UserRoles.Select(ur => ur.Role?.Name ?? string.Empty).ToList()
         });
     }
 
@@ -126,3 +127,4 @@ public class CreateStaffCommandHandler : IRequestHandler<CreateStaffCommand, Api
                 .ToArray());
     }
 }
+

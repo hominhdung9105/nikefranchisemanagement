@@ -54,13 +54,6 @@ services:
       RabbitMQ__Port: 5672
       RabbitMQ__Username: ${RABBITMQ_USERNAME}
       RabbitMQ__Password: ${RABBITMQ_PASSWORD}
-      EmailSettings__SmtpHost: ${SMTP_HOST}
-      EmailSettings__SmtpPort: ${SMTP_PORT}
-      EmailSettings__SmtpUser: ${SMTP_USERNAME}
-      EmailSettings__SmtpPassword: ${SMTP_PASSWORD}
-      EmailSettings__FromEmail: ${SMTP_FROM_EMAIL}
-      EmailSettings__FromName: ${SMTP_FROM_NAME}
-      EmailSettings__UseSsl: ${SMTP_USE_SSL}
     volumes:
       - ./env/iam/private.pem:/app/keys/private.pem:ro
       - ./env/iam/public.pem:/app/keys/public.pem:ro
@@ -184,13 +177,8 @@ services:
       JwtConfig__PublicKeyPath: /app/keys/public.pem
       JwtConfig__Issuer: ${JWT_ISSUER}
       JwtConfig__Audience: ${JWT_AUDIENCE}
-      EmailSettings__SmtpHost: ${SMTP_HOST}
-      EmailSettings__SmtpPort: ${SMTP_PORT}
-      EmailSettings__SmtpUser: ${SMTP_USERNAME}
-      EmailSettings__SmtpPassword: ${SMTP_PASSWORD}
       EmailSettings__FromEmail: ${SMTP_FROM_EMAIL}
       EmailSettings__FromName: ${SMTP_FROM_NAME}
-      EmailSettings__UseSsl: ${SMTP_USE_SSL}
       EmailSettings__FrontendUrl: ${FRANCHISE_FRONTEND_URL}
       EmailSettings__ContractSigningPath: ${CONTRACT_SIGNING_PATH:-/contracts/sign}
       EmailSettings__ContractAccessTokenHours: ${CONTRACT_ACCESS_TOKEN_HOURS:-72}
@@ -270,6 +258,30 @@ services:
       - nike-network
     restart: unless-stopped
 
+  mail-api:
+    image: ${REGISTRY_IMAGE}/nike-mail-api:${IMAGE_TAG:-latest}
+    container_name: nike-mail-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: ${RABBITMQ_USERNAME}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD}
+      EmailSettings__SmtpHost: ${SMTP_HOST}
+      EmailSettings__SmtpPort: ${SMTP_PORT}
+      EmailSettings__SmtpUser: ${SMTP_USERNAME}
+      EmailSettings__SmtpPassword: ${SMTP_PASSWORD}
+      EmailSettings__FromEmail: ${SMTP_FROM_EMAIL}
+      EmailSettings__FromName: ${SMTP_FROM_NAME}
+      EmailSettings__UseSsl: ${SMTP_USE_SSL}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nike-network
+    restart: unless-stopped
+
   api-gateway:
     image: ${REGISTRY_IMAGE}/nike-api-gateway:${IMAGE_TAG:-latest}
     container_name: nike-api-gateway
@@ -307,6 +319,8 @@ services:
       purchaseorder-api:
         condition: service_started
       reporting-api:
+        condition: service_started
+      mail-api:
         condition: service_started
     networks:
       - nike-network

@@ -15,7 +15,7 @@ public class AssignApplicationCommand : IRequest<ApiResponse<string>>
     public AssignApplicationCommand(Guid applicationId, Guid consultantId)
     {
         ApplicationId = applicationId;
-        ConsultantId  = consultantId;
+        ConsultantId = consultantId;
     }
 }
 
@@ -29,7 +29,7 @@ public class AssignApplicationCommandHandler : IRequestHandler<AssignApplication
         IEmailService emailService)
     {
         _applicationRepo = applicationRepo;
-        _emailService    = emailService;
+        _emailService = emailService;
     }
 
     public async Task<ApiResponse<string>> Handle(AssignApplicationCommand request, CancellationToken cancellationToken)
@@ -48,12 +48,7 @@ public class AssignApplicationCommandHandler : IRequestHandler<AssignApplication
         if (!success)
             throw new ApiException(ResponseError.AssignConsultantFailed);
 
-        var body =
-            $"<p>Chào {application.FullName},</p>" +
-            $"<p>Hồ sơ <strong>{application.Code}</strong> đã được một Consultant tiếp nhận.</p>" +
-            "<p>Chúng tôi sẽ sớm liên hệ với bạn.</p>";
-
-        await _emailService.SendAsync(application.Email, "[Franchise] Hồ sơ đang được tư vấn", body);
+        await _emailService.PublishConsultantAssignedAsync(application.Email, application.FullName, application.Code);
 
         return ApiResponse<string>.Success("Application assigned successfully");
     }

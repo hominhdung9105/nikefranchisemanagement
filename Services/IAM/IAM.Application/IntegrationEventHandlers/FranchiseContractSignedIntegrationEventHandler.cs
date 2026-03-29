@@ -1,4 +1,5 @@
 using IAM.Application.Common.Interfaces.Repositories;
+using IAM.Application.Common.Interfaces.Services;
 using IAM.Application.Features.Auth.Commands.Register;
 using IAM.Application.Features.Common.Dtos.AuthDtos;
 using IAM.Domain.Entities;
@@ -16,17 +17,20 @@ public class FranchiseContractSignedIntegrationEventHandler : IIntegrationEventH
     private readonly IMediator _mediator;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IEventBus _eventBus;
+    private readonly IIamEmailService _emailService;
     private readonly ILogger<FranchiseContractSignedIntegrationEventHandler> _logger;
 
     public FranchiseContractSignedIntegrationEventHandler(
         IMediator mediator,
         IUnitOfWork unitOfWork,
         IEventBus eventBus,
+        IIamEmailService emailService,
         ILogger<FranchiseContractSignedIntegrationEventHandler> logger)
     {
         _mediator = mediator;
         _unitOfWork = unitOfWork;
         _eventBus = eventBus;
+        _emailService = emailService;
         _logger = logger;
     }
 
@@ -127,6 +131,11 @@ public class FranchiseContractSignedIntegrationEventHandler : IIntegrationEventH
             };
 
             await _eventBus.PublishAsync(successEvent);
+
+            if (!string.IsNullOrWhiteSpace(temporaryPassword))
+            {
+                await _emailService.PublishFranchiseeWelcomeEmailAsync(@event.FranchiseeId, @event.FranchiseeEmail, @event.FranchiseeName, temporaryPassword);
+            }
         }
         catch (ApiException ex) when (ex.Error == ResponseError.EmailAlreadyExists || ex.Error == ResponseError.UserAlreadyExists)
         {

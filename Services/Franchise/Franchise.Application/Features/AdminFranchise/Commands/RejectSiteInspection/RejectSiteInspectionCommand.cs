@@ -17,8 +17,8 @@ public class RejectSiteInspectionCommand : IRequest<ApiResponse<string>>
     public RejectSiteInspectionCommand(Guid inspectionId, Guid adminId, RejectSiteInspectionRequest dto)
     {
         InspectionId = inspectionId;
-        AdminId      = adminId;
-        Dto          = dto;
+        AdminId = adminId;
+        Dto = dto;
     }
 }
 
@@ -34,8 +34,8 @@ public class RejectSiteInspectionCommandHandler : IRequestHandler<RejectSiteInsp
         IEmailService emailService)
     {
         _siteInspectionRepo = siteInspectionRepo;
-        _applicationRepo    = applicationRepo;
-        _emailService       = emailService;
+        _applicationRepo = applicationRepo;
+        _emailService = emailService;
     }
 
     public async Task<ApiResponse<string>> Handle(RejectSiteInspectionCommand request, CancellationToken cancellationToken)
@@ -56,10 +56,7 @@ public class RejectSiteInspectionCommandHandler : IRequestHandler<RejectSiteInsp
         var currApp = inspection.Application;
         if (currApp != null && !string.IsNullOrEmpty(currApp.Email))
         {
-            await _emailService.SendAsync(
-                currApp.Email,
-                "Kết quả khảo sát mặt bằng",
-                $"<p>Chào {currApp.FullName},</p><p>Mặt bằng không đạt chỉ tiêu. Lý do: <strong>{request.Dto.AdminReviewNote}</strong></p>");
+            await _emailService.PublishSiteInspectionRejectedAsync(currApp.Email, currApp.FullName, currApp.Code, request.Dto.AdminReviewNote);
         }
 
         return ApiResponse<string>.Success("Site inspection rejected successfully");

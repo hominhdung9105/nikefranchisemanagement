@@ -57,6 +57,13 @@
     <Project Path="Services/PurchaseOrder/PurchaseOrder.Infrastructure/PurchaseOrder.Infrastructure.csproj" />
   </Folder>
 
+  <Folder Name="/Services/Mail/">
+    <Project Path="Services/Mail/Mail.API/Mail.API.csproj" />
+    <Project Path="Services/Mail/Mail.Application/Mail.Application.csproj" />
+    <Project Path="Services/Mail/Mail.Domain/Mail.Domain.csproj" />
+    <Project Path="Services/Mail/Mail.Infrastructure/Mail.Infrastructure.csproj" />
+  </Folder>
+
   <Folder Name="/Shared/">
     <Project Path="Shared/Shared.Common/Shared.Common.csproj" />
     <Project Path="Shared/Shared.EventBus/Shared.EventBus.csproj" />

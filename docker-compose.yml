@@ -1,11 +1,6 @@
 version: '3.8'
 
 services:
-  # ========================================
-  # Infrastructure Services
-  # ========================================
-
-  # SQL Server Database
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: sqlserver
@@ -26,7 +21,6 @@ services:
       retries: 5
       start_period: 30s
 
-  # RabbitMQ Message Broker
   rabbitmq:
     image: rabbitmq:3.12-management
     container_name: nike-rabbitmq
@@ -34,8 +28,8 @@ services:
       - RABBITMQ_DEFAULT_USER=${RABBITMQ_USERNAME}
       - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD}
     ports:
-      - "5672:5672" # AMQP protocol
-      - "15672:15672" # Management UI
+      - "5672:5672"
+      - "15672:15672"
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
     networks:
@@ -47,13 +41,12 @@ services:
       retries: 5
       start_period: 30s
 
-  # MailHog (Email Testing)
   mailhog:
     image: mailhog/mailhog:latest
     container_name: nike-mailhog
     ports:
-      - "1025:1025" # SMTP server
-      - "8025:8025" # Web UI
+      - "1025:1025"
+      - "8025:8025"
     networks:
       - nike-network
     healthcheck:
@@ -62,11 +55,6 @@ services:
       timeout: 10s
       retries: 3
 
-  # ========================================
-  # Backend Microservices
-  # ========================================
-
-  # IAM Service (Authentication & Authorization)
   iam-api:
     build:
       context: .
@@ -85,10 +73,6 @@ services:
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
       - RabbitMQ__Password=${RABBITMQ_PASSWORD}
-      - SMTP__Host=mailhog
-      - SMTP__Port=1025
-      - SMTP__FromEmail=${SMTP_FROM_EMAIL}
-      - SMTP__FromName=${SMTP_FROM_NAME}
     ports:
       - "5001:8080"
     volumes:
@@ -99,13 +83,10 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
-      mailhog:
-        condition: service_healthy
     networks:
       - nike-network
     restart: unless-stopped
 
-  # Product Service
   product-api:
     build:
       context: .
@@ -132,7 +113,6 @@ services:
       - nike-network
     restart: unless-stopped
 
-  # Order Service (POS Only)
   order-api:
     build:
       context: .
@@ -169,7 +149,6 @@ services:
       retries: 5
       start_period: 30s
 
-  # Inventory Service
   inventory-api:
     build:
       context: .
@@ -200,7 +179,6 @@ services:
       - nike-network
     restart: unless-stopped
 
-  # Payment Service (POS Only)
   payment-api:
     build:
       context: .
@@ -225,7 +203,6 @@ services:
       - nike-network
     restart: unless-stopped
 
-  # Franchise Service (NEW)
   franchise-api:
     build:
       context: .
@@ -238,13 +215,8 @@ services:
       - JwtConfig__PublicKeyPath=/app/keys/public.pem
       - JwtConfig__Issuer=${JWT_ISSUER}
       - JwtConfig__Audience=${JWT_AUDIENCE}
-      - EmailSettings__SmtpHost=${SMTP_HOST}
-      - EmailSettings__SmtpPort=${SMTP_PORT}
-      - EmailSettings__SmtpUser=${SMTP_USERNAME}
-      - EmailSettings__SmtpPassword=${SMTP_PASSWORD}
       - EmailSettings__FromEmail=${SMTP_FROM_EMAIL}
       - EmailSettings__FromName=${SMTP_FROM_NAME}
-      - EmailSettings__UseSsl=${SMTP_USE_SSL}
       - EmailSettings__FrontendUrl=${FRANCHISE_FRONTEND_URL}
       - EmailSettings__ContractSigningPath=${CONTRACT_SIGNING_PATH}
       - EmailSettings__ContractAccessTokenHours=${CONTRACT_ACCESS_TOKEN_HOURS}
@@ -269,7 +241,6 @@ services:
       - nike-network
     restart: unless-stopped
 
-  # PurchaseOrder Service (replaces SupplyRequest)
   purchaseorder-api:
     build:
       context: .
@@ -303,7 +274,6 @@ services:
       - nike-network
     restart: unless-stopped
 
-  # Reporting Service
   reporting-api:
     build:
       context: .
@@ -336,9 +306,35 @@ services:
       - nike-network
     restart: unless-stopped
 
-  # ========================================
-  # API Gateway
-  # ========================================
+  mail-api:
+    build:
+      context: .
+      dockerfile: Services/Mail/Mail.API/Dockerfile
+    container_name: nike-mail-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Port=5672
+      - RabbitMQ__Username=${RABBITMQ_USERNAME}
+      - RabbitMQ__Password=${RABBITMQ_PASSWORD}
+      - EmailSettings__SmtpHost=${SMTP_HOST}
+      - EmailSettings__SmtpPort=${SMTP_PORT}
+      - EmailSettings__SmtpUser=${SMTP_USERNAME}
+      - EmailSettings__SmtpPassword=${SMTP_PASSWORD}
+      - EmailSettings__FromEmail=${SMTP_FROM_EMAIL}
+      - EmailSettings__FromName=${SMTP_FROM_NAME}
+      - EmailSettings__UseSsl=${SMTP_USE_SSL}
+    ports:
+      - "5010:8080"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mailhog:
+        condition: service_healthy
+    networks:
+      - nike-network
+    restart: unless-stopped
 
   api-gateway:
     build:
@@ -380,20 +376,16 @@ services:
         condition: service_started
       reporting-api:
         condition: service_started
+      mail-api:
+        condition: service_started
     networks:
       - nike-network
     restart: unless-stopped
 
-# ========================================
-# Networks
-# ========================================
 networks:
   nike-network:
     driver: bridge
 
-# ========================================
-# Volumes (Persistent Storage)
-# ========================================
 volumes:
   sqlserver-data:
     driver: local
