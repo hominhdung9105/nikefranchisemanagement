@@ -42,8 +42,6 @@ public static class VnPayUrlBuilder
             ["vnp_Version"] = "2.1.0"
         };
 
-        if (!string.IsNullOrWhiteSpace(ipnUrl))
-            data["vnp_IpnUrl"] = ipnUrl;
 
         var signData = string.Join("&",
             data.Select(kv => $"{WebUtility.UrlEncode(kv.Key)}={WebUtility.UrlEncode(kv.Value)}"));
