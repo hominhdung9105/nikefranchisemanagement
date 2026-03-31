@@ -203,6 +203,9 @@ public enum ResponseError
     [ResponseErrorAttr("Product image not found.", 404, 4015)]
     ProductImageNotFound,
 
+    [ResponseErrorAttr("Construction progress record not found.", 404, 4016)]
+    ConstructionProgressNotFound,
+
     // ══════════════════════════════════════════════════════════════════════════
     // 5xxx — 409 Conflict / Wrong Status
     // ══════════════════════════════════════════════════════════════════════════
