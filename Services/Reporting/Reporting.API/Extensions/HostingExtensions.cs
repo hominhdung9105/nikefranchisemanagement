@@ -7,6 +7,7 @@ using Reporting.Infrastructure.Persistence;
 using Reporting.Infrastructure.Services;
 using Scalar.AspNetCore;
 using Shared.Common.Extensions;
+using Shared.Common.Security;
 
 namespace Reporting.API.Extensions;
 
@@ -100,11 +101,13 @@ public static class HostingExtensions
         services.AddScoped<IManagerDashboardService, ManagerDashboardService>();
         services.AddScoped<IFranchiseeDashboardService, FranchiseeDashboardService>();
         services.AddScoped<IAdminDashboardService, AdminDashboardService>();
+        services.AddScoped<InternalApiKeyFilter>();
 
         services.AddHttpClient<IReportingIntegrationService, ReportingIntegrationService>(client =>
         {
             client.BaseAddress = new Uri(configuration["ServiceUrls:ApiGateway"] ?? "http://localhost:5000");
             client.Timeout     = TimeSpan.FromSeconds(30);
+            client.AddInternalApiKeyHeader(configuration);
         }).AddStandardResilienceHandler();
     }
 

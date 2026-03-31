@@ -22,6 +22,7 @@ using Shared.EventBus.Extensions;
 using Shared.IntegrationEvents.Events.Franchise;
 using Shared.IntegrationEvents.Events.IAM;
 using Shared.IntegrationEvents.Events.Inventory;
+using Shared.Common.Security;
 
 namespace IAM.API.Extensions;
 
@@ -165,6 +166,7 @@ public static class HostingExtensions
         services.AddScoped<StoreCreatedIntegrationEventHandler>();
         services.AddScoped<StaffAccountCreationRequestedIntegrationEventHandler>();
         services.AddScoped<DataSeeder>();
+        services.AddScoped<InternalApiKeyFilter>();
 
         services.AddMediatR(cfg =>
             cfg.RegisterServicesFromAssembly(typeof(LoginCommand).Assembly));

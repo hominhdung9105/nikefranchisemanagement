@@ -93,12 +93,17 @@ public class EmailService : IEmailService
         DateTime startDate,
         DateTime endDate,
         string region,
-        Guid contractId)
+        Guid contractId,
+        Guid signingTokenId,
+        DateTime signingTokenExpiresAtUtc)
     {
         if (string.IsNullOrWhiteSpace(_settings.FrontendUrl))
             throw new InvalidOperationException("FrontendUrl is not configured in EmailSettings.");
 
-        var token = Uri.EscapeDataString(_contractAccessTokenService.GenerateContractAccessToken(contractId));
+        var token = Uri.EscapeDataString(_contractAccessTokenService.GenerateContractAccessToken(
+            contractId,
+            signingTokenId,
+            signingTokenExpiresAtUtc));
         var contractSigningLink = $"{_settings.FrontendUrl.TrimEnd('/')}{_settings.ContractSigningPath}?contractId={contractId}&token={token}";
 
         return PublishAsync(new ContractNotificationEmailRequestedIntegrationEvent

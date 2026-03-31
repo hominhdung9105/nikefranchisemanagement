@@ -12,6 +12,7 @@ public class UpdateConstructionProgressCommand : IRequest<ApiResponse<Constructi
     public string StageName { get; set; } = string.Empty;
     public string? Description { get; set; }
     public string? ImageUrl { get; set; }
+    public bool AdvanceStoreStage { get; set; }
 
     public UpdateConstructionProgressCommand(Guid id, Guid inspectorId, UpdateConstructionProgressRequest dto)
     {
@@ -20,5 +21,6 @@ public class UpdateConstructionProgressCommand : IRequest<ApiResponse<Constructi
         StageName = dto.StageName;
         Description = dto.Description;
         ImageUrl = dto.ImageUrl;
+        AdvanceStoreStage = dto.AdvanceStoreStage;
     }
 }

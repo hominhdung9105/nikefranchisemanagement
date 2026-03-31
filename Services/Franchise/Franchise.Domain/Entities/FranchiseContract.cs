@@ -17,20 +17,22 @@ namespace Franchise.Domain.Entities
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
         public string Region { get; set; } = null!;
-        public string? ContractFileUrl { get; set; }       // File PDF gốc hệ thống tạo ra
-        public string? SignedContractFileUrl { get; set; } // File PDF khách hàng đã ký trả lại
+        public string? ContractFileUrl { get; set; }
+        public string? SignedContractFileUrl { get; set; }
+        public Guid SigningTokenId { get; set; }
+        public DateTime? SigningTokenExpiresAt { get; set; }
+        public DateTime? SigningTokenUsedAt { get; set; }
+        public string? OriginalPdfHash { get; set; }
+        public string? OriginalPdfFingerprint { get; set; }
 
         public ContractStatus Status { get; set; } = ContractStatus.Drafted;
 
-        // Franchisee signature
         public DateTime? FranchiseeSignedAt { get; set; }
         public string? FranchiseeSignatureData { get; set; }
 
-        // Admin signature
         public DateTime? AdminSignedAt { get; set; }
         public string? AdminSignatureData { get; set; }
 
-        // Cross-service reference to IAM.Users (Admin who created / signed)
         public Guid CreatedBy { get; set; }
         public Guid? SignedBy { get; set; }
 
@@ -39,7 +41,6 @@ namespace Franchise.Domain.Entities
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; set; }
 
-        // Navigation properties
         public Franchisee Franchisee { get; set; } = null!;
         public PackageSelection PackageSelection { get; set; } = null!;
         public ICollection<RoyaltyTransaction> RoyaltyTransactions { get; set; } = new List<RoyaltyTransaction>();

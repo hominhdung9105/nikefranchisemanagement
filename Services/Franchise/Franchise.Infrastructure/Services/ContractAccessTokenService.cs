@@ -1,8 +1,6 @@
 using System.Text.Json;
 using Franchise.Application.Interface.Services;
-using Franchise.Infrastructure.Settings;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.Extensions.Options;
 
 namespace Franchise.Infrastructure.Services;
 
@@ -10,30 +8,27 @@ public class ContractAccessTokenService : IContractAccessTokenService
 {
     private const string Purpose = "guest-contract-access";
     private readonly IDataProtector _protector;
-    private readonly EmailSettings _settings;
 
-    public ContractAccessTokenService(
-        IDataProtectionProvider dataProtectionProvider,
-        IOptions<EmailSettings> emailOptions)
+    public ContractAccessTokenService(IDataProtectionProvider dataProtectionProvider)
     {
         _protector = dataProtectionProvider.CreateProtector("Franchise.ContractAccessToken.v1");
-        _settings = emailOptions.Value;
     }
 
-    public string GenerateContractAccessToken(Guid contractId)
+    public string GenerateContractAccessToken(Guid contractId, Guid signingTokenId, DateTime expiresAtUtc)
     {
         var payload = new ContractAccessTokenPayload
         {
             ContractId = contractId,
+            SigningTokenId = signingTokenId,
             Purpose = Purpose,
-            ExpiresAtUtc = DateTime.UtcNow.AddHours(_settings.ContractAccessTokenHours)
+            ExpiresAtUtc = expiresAtUtc
         };
 
         var json = JsonSerializer.Serialize(payload);
         return _protector.Protect(json);
     }
 
-    public bool TryValidateContractAccessToken(string token, Guid contractId)
+    public bool TryValidateContractAccessToken(string token, Guid contractId, Guid signingTokenId, DateTime expiresAtUtc)
     {
         if (string.IsNullOrWhiteSpace(token))
             return false;
@@ -45,7 +40,9 @@ public class ContractAccessTokenService : IContractAccessTokenService
 
             return payload != null &&
                    payload.ContractId == contractId &&
+                   payload.SigningTokenId == signingTokenId &&
                    payload.Purpose == Purpose &&
+                   payload.ExpiresAtUtc == expiresAtUtc &&
                    payload.ExpiresAtUtc > DateTime.UtcNow;
         }
         catch
@@ -57,6 +54,7 @@ public class ContractAccessTokenService : IContractAccessTokenService
     private sealed class ContractAccessTokenPayload
     {
         public Guid ContractId { get; set; }
+        public Guid SigningTokenId { get; set; }
         public string Purpose { get; set; } = string.Empty;
         public DateTime ExpiresAtUtc { get; set; }
     }

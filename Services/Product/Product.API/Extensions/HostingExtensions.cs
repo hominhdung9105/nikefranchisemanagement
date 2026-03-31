@@ -10,6 +10,7 @@ using Scalar.AspNetCore;
 using Shared.Common;
 using Shared.Common.Exceptions;
 using Shared.Common.Extensions;
+using Shared.Common.Security;
 using System.Text.Json.Serialization;
 
 namespace Product.API.Extensions;
@@ -27,11 +28,13 @@ public static class HostingExtensions
         builder.Services.AddScoped<IProductVariantRepository, ProductVariantRepository>();
         builder.Services.AddScoped<IProductImageRepository, ProductImageRepository>();
         builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+        builder.Services.AddScoped<InternalApiKeyFilter>();
 
         builder.Services.AddHttpClient<IInventoryApiClient, InventoryApiClient>(client =>
         {
             client.BaseAddress = new Uri(builder.Configuration["Services:Inventory"]
                 ?? throw new InvalidOperationException("Inventory service URL not configured"));
+            client.AddInternalApiKeyHeader(builder.Configuration);
         });
 
         builder.Services.AddMediatR(cfg =>

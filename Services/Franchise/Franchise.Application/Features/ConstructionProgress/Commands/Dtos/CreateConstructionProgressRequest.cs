@@ -15,5 +15,7 @@ namespace Franchise.Application.Features.ConstructionProgress.Commands.Dtos
         public string? Description { get; set; }
 
         public string? ImageUrl { get; set; }
+
+        public bool AdvanceStoreStage { get; set; }
     }
 }

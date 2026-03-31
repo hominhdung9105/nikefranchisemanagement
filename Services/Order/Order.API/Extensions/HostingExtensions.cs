@@ -14,6 +14,7 @@ using Scalar.AspNetCore;
 using Shared.Common;
 using Shared.Common.Exceptions;
 using Shared.Common.Extensions;
+using Shared.Common.Security;
 
 namespace Order.API.Extensions;
 
@@ -87,6 +88,7 @@ public static class HostingExtensions
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IOrderItemRepository, OrderItemRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<InternalApiKeyFilter>();
         services.AddMediatR(cfg =>
         {
             cfg.RegisterServicesFromAssembly(typeof(Order.Application.Features.Orders.Commands.CreateOrderCommand).Assembly);
@@ -96,12 +98,14 @@ public static class HostingExtensions
         {
             client.BaseAddress = new Uri(configuration["ServiceUrls:ApiGateway"] ?? "http://localhost:5000");
             client.Timeout = TimeSpan.FromSeconds(30);
+            client.AddInternalApiKeyHeader(configuration);
         }).AddStandardResilienceHandler();
 
         services.AddHttpClient<IPaymentIntegrationService, PaymentIntegrationService>(client =>
         {
             client.BaseAddress = new Uri(configuration["ServiceUrls:ApiGateway"] ?? "http://localhost:5000");
             client.Timeout = TimeSpan.FromSeconds(30);
+            client.AddInternalApiKeyHeader(configuration);
         }).AddStandardResilienceHandler();
     }
 

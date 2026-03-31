@@ -3,6 +3,7 @@ namespace Franchise.Application.Features.Common.Dtos
     public class ContractPdfData
     {
         // Contract Info
+        public Guid ContractId { get; set; }
         public string ContractCode { get; set; } = string.Empty;
         public DateTime CreatedDate { get; set; }
         public DateTime StartDate { get; set; }
@@ -36,5 +37,8 @@ namespace Franchise.Application.Features.Common.Dtos
         public string PackageName { get; set; } = string.Empty;
         public decimal PackageFranchiseFee { get; set; }
         public string? PackageDescription { get; set; }
+        public Guid SigningTokenId { get; set; }
+        public string OriginalPdfFingerprint { get; set; } = string.Empty;
+        public string HiddenPdfProof { get; set; } = string.Empty;
     }
 }

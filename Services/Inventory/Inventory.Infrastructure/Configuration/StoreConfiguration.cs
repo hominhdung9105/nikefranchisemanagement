@@ -42,6 +42,8 @@ namespace Inventory.Infrastructure.Configuration
             builder.Property(s => s.FranchiseeId).IsRequired();
             builder.Property(s => s.ContractId).IsRequired();
             builder.Property(s => s.ManagerUserId);
+            builder.Property(s => s.AssignedInspectorId);
+            builder.Property(s => s.AssignedInspectorAt);
 
             builder.Property(s => s.Status)
                 .IsRequired()
@@ -73,6 +75,7 @@ namespace Inventory.Infrastructure.Configuration
             builder.HasIndex(s => s.City);
             builder.HasIndex(s => s.FranchiseeId);
             builder.HasIndex(s => s.ContractId).IsUnique(); // one store per contract
+            builder.HasIndex(s => s.AssignedInspectorId);
         }
     }
 }

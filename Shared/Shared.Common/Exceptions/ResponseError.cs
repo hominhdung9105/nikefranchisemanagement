@@ -138,6 +138,12 @@ public enum ResponseError
     [ResponseErrorAttr("Vốn đầu tư dự kiến của bạn không đủ đáp ứng bất kỳ gói nhượng quyền nào hiện tại của hệ thống. Vui lòng tăng vốn đầu tư.", 400, 2036)]
     InsufficientExpectedCapital,
 
+    [ResponseErrorAttr("Shift end time must be later than start time.", 400, 2037)]
+    InvalidShiftTimeRange,
+
+    [ResponseErrorAttr("Uploaded PDF does not match the issued contract document.", 400, 2038)]
+    SignedPdfVerificationFailed,
+
     // ══════════════════════════════════════════════════════════════════════════
     // 3xxx — 403 Forbidden (Ownership)
     // ══════════════════════════════════════════════════════════════════════════
@@ -153,6 +159,12 @@ public enum ResponseError
 
     [ResponseErrorAttr("User does not belong to franchisee's staff.", 403, 3004)]
     UserNotFranchiseeStaff,
+
+    [ResponseErrorAttr("Staff does not belong to the manager's store.", 403, 3005)]
+    StaffNotInStore,
+
+    [ResponseErrorAttr("Store is not assigned to the current inspector.", 403, 3006)]
+    StoreNotAssignedToInspector,
 
     // ══════════════════════════════════════════════════════════════════════════
     // 4xxx — 404 Not Found
@@ -205,6 +217,9 @@ public enum ResponseError
 
     [ResponseErrorAttr("Construction progress record not found.", 404, 4016)]
     ConstructionProgressNotFound,
+
+    [ResponseErrorAttr("Shift not found.", 404, 4017)]
+    ShiftNotFound,
 
     // ══════════════════════════════════════════════════════════════════════════
     // 5xxx — 409 Conflict / Wrong Status
@@ -278,6 +293,9 @@ public enum ResponseError
 
     [ResponseErrorAttr("Consultant has reached the maximum allowed active applications.", 409, 5023)]
     MaximumActiveApplicationsReached,
+
+    [ResponseErrorAttr("Shift overlaps with an existing assignment for this staff.", 409, 5024)]
+    ShiftOverlap,
 
     // ══════════════════════════════════════════════════════════════════════════
     // 6xxx — 422 Unprocessable Entity (Business Rule Violations)

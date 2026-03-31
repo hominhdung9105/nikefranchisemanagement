@@ -28,18 +28,19 @@ public class GuestContractsController : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetContract(Guid id, [FromQuery] string token)
     {
-        EnsureTokenIsValid(token, id);
-
         var contract = await _contractRepository.GetContractByIdAsync(id);
         if (contract == null)
             throw new ApiException(ResponseError.ContractNotFound);
+
+        EnsureTokenIsValid(token, contract);
 
         return Ok(new
         {
             contract.Id,
             contract.Code,
             Status = contract.Status.ToString(),
-            contract.ContractFileUrl
+            contract.ContractFileUrl,
+            contract.SigningTokenExpiresAt
         });
     }
 
@@ -47,19 +48,36 @@ public class GuestContractsController : ControllerBase
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> UploadSignedPdf(Guid id, [FromQuery] string token, [FromForm] IFormFile file)
     {
-        EnsureTokenIsValid(token, id);
+        var contract = await _contractRepository.GetContractByIdAsync(id);
+        if (contract == null)
+            throw new ApiException(ResponseError.ContractNotFound);
+
+        EnsureTokenIsValid(token, contract);
 
         return Ok(await _mediator.Send(new UploadSignedContractCommand(
             file,
             id,
             Guid.Empty,
+            token,
             skipOwnershipValidation: true)));
     }
 
-    private void EnsureTokenIsValid(string token, Guid contractId)
+    private void EnsureTokenIsValid(string token, Franchise.Domain.Entities.FranchiseContract contract)
     {
-        if (!_contractAccessTokenService.TryValidateContractAccessToken(token, contractId))
+        if (contract.SigningTokenUsedAt.HasValue)
+            throw new ApiException(ResponseError.ContractAlreadySigned);
+
+        if (!contract.SigningTokenExpiresAt.HasValue || contract.SigningTokenExpiresAt <= DateTime.UtcNow)
+            throw new ApiException(ResponseError.TokenExpired);
+
+        if (!_contractAccessTokenService.TryValidateContractAccessToken(
+                token,
+                contract.Id,
+                contract.SigningTokenId,
+                contract.SigningTokenExpiresAt.Value))
+        {
             throw new ApiException(ResponseError.Unauthorized);
+        }
     }
 }
 

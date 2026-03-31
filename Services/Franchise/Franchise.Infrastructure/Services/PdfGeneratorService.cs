@@ -1,3 +1,4 @@
+using Franchise.Application.Common;
 using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Interface.Services;
@@ -101,7 +102,7 @@ namespace Franchise.Infrastructure.Services
                 });
             }).GeneratePdf();
 
-            return pdfBytes;
+            return ContractSigningMetadata.EmbedHiddenPdfProof(pdfBytes, data.HiddenPdfProof);
         }
 
         private async Task<ContractPdfData> GatherContractDataAsync(Guid contractId)
@@ -126,6 +127,7 @@ namespace Franchise.Infrastructure.Services
 
             return new ContractPdfData
             {
+                ContractId = contract.Id,
                 ContractCode = contract.Code,
                 CreatedDate = contract.CreatedAt,
                 StartDate = contract.StartDate,
@@ -154,7 +156,14 @@ namespace Franchise.Infrastructure.Services
 
                 PackageName = packageSelection?.Package?.Name ?? "N/A",
                 PackageFranchiseFee = packageSelection?.Package?.FranchiseFee ?? 0,
-                PackageDescription = packageSelection?.Package?.Description
+                PackageDescription = packageSelection?.Package?.Description,
+                SigningTokenId = contract.SigningTokenId,
+                OriginalPdfFingerprint = contract.OriginalPdfFingerprint ?? string.Empty,
+                HiddenPdfProof = ContractSigningMetadata.BuildHiddenPdfProof(
+                    contract.Id,
+                    contract.SigningTokenId,
+                    contract.OriginalPdfFingerprint ?? string.Empty,
+                    contract.Code)
             };
         }
 

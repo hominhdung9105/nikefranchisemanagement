@@ -114,6 +114,9 @@ namespace Franchise.Infrastructure.Services
                         Id = s.Id,
                         Name = s.Name,
                         Status = s.Status,
+                        Region = s.Region,
+                        AssignedInspectorId = s.AssignedInspectorId,
+                        CreatedAt = s.CreatedAt,
                         ManagerUserId = null
                     }).ToList() ?? new List<StoreInfoDto>();
                 }
@@ -123,6 +126,36 @@ namespace Franchise.Infrastructure.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error calling Inventory Service to get stores");
+            }
+
+            return new List<StoreInfoDto>();
+        }
+
+        public async Task<List<StoreInfoDto>> GetStoresByInspectorAsync(Guid inspectorId)
+        {
+            try
+            {
+                var response = await _httpClient.GetAsync($"/api/internal/stores/inspector/{inspectorId}");
+                if (response.IsSuccessStatusCode)
+                {
+                    var result = await response.Content.ReadFromJsonAsync<List<StoreResponseData>>();
+                    return result?.Select(s => new StoreInfoDto
+                    {
+                        Id = s.Id,
+                        Name = s.Name,
+                        Status = s.Status,
+                        Region = s.Region,
+                        AssignedInspectorId = s.AssignedInspectorId,
+                        CreatedAt = s.CreatedAt,
+                        ManagerUserId = null
+                    }).ToList() ?? new List<StoreInfoDto>();
+                }
+
+                _logger.LogWarning("Failed to get stores by inspector: {StatusCode}", response.StatusCode);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error calling Inventory Service to get inspector stores");
             }
 
             return new List<StoreInfoDto>();
@@ -168,6 +201,44 @@ namespace Franchise.Infrastructure.Services
             }
 
             return false;
+        }
+
+        public async Task<bool> ValidateInspectorStoreAssignmentAsync(Guid storeId, Guid inspectorId)
+        {
+            try
+            {
+                var response = await _httpClient.GetAsync($"/api/internal/stores/{storeId}/validate-assignment?inspectorId={inspectorId}");
+                if (response.IsSuccessStatusCode)
+                {
+                    var result = await response.Content.ReadFromJsonAsync<ValidationData>();
+                    return result?.IsValid ?? false;
+                }
+
+                _logger.LogWarning("Failed to validate store assignment: {StatusCode}", response.StatusCode);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error calling Inventory Service to validate inspector assignment");
+            }
+
+            return false;
+        }
+
+        public async Task<bool> AdvanceStoreStageAsync(Guid storeId, Guid changedBy, string? note)
+        {
+            try
+            {
+                var response = await _httpClient.PostAsJsonAsync(
+                    $"/api/internal/stores/{storeId}/advance-stage",
+                    new { ChangedBy = changedBy, Note = note });
+
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error calling Inventory Service to advance store stage for {StoreId}", storeId);
+                return false;
+            }
         }
 
         public async Task<int> GetPendingPurchaseOrdersCountAsync(Guid franchiseeId)
@@ -531,6 +602,9 @@ namespace Franchise.Infrastructure.Services
             public Guid Id { get; set; }
             public string Name { get; set; } = string.Empty;
             public string Status { get; set; } = string.Empty;
+            public string? Region { get; set; }
+            public Guid? AssignedInspectorId { get; set; }
+            public DateTime CreatedAt { get; set; }
         }
 
         private class ValidationData

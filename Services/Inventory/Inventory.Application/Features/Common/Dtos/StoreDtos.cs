@@ -15,6 +15,8 @@ public class StoreResponse
     public decimal Area { get; set; }
     public string? Phone { get; set; }
     public string? Email { get; set; }
+    public Guid? AssignedInspectorId { get; set; }
+    public DateTime? AssignedInspectorAt { get; set; }
     public string Status { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
 }

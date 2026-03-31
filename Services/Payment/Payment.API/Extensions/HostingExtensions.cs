@@ -10,6 +10,7 @@ using Scalar.AspNetCore;
 using Shared.Common;
 using Shared.Common.Exceptions;
 using Shared.Common.Extensions;
+using Shared.Common.Security;
 
 namespace Payment.API.Extensions;
 
@@ -45,6 +46,7 @@ public static class HostingExtensions
             options.UseSqlServer(builder.Configuration.GetConnectionString("PaymentDatabase")));
 
         builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+        builder.Services.AddScoped<InternalApiKeyFilter>();
         builder.Services.AddMediatR(cfg =>
         {
             cfg.RegisterServicesFromAssembly(typeof(Payment.Application.Features.Payments.Queries.GetPaymentByIdQuery).Assembly);
@@ -55,6 +57,7 @@ public static class HostingExtensions
         {
             client.BaseAddress = new Uri(gateway.TrimEnd('/') + "/");
             client.Timeout = TimeSpan.FromSeconds(120);
+            client.AddInternalApiKeyHeader(builder.Configuration);
         });
 
         return builder;

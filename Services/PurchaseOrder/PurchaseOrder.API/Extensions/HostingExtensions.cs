@@ -10,6 +10,7 @@ using PurchaseOrder.Infrastructure.Repositories;
 using PurchaseOrder.Infrastructure.Services;
 using Scalar.AspNetCore;
 using Shared.Common.Extensions;
+using Shared.Common.Security;
 
 namespace PurchaseOrder.API.Extensions;
 
@@ -68,6 +69,7 @@ public static class HostingExtensions
     {
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IPurchaseOrderRepository, PurchaseOrderRepository>();
+        services.AddScoped<InternalApiKeyFilter>();
         services.AddMediatR(cfg =>
         {
             cfg.RegisterServicesFromAssembly(typeof(PurchaseOrder.Application.Features.Admin.Queries.GetPurchaseOrdersQuery).Assembly);
@@ -77,12 +79,14 @@ public static class HostingExtensions
         {
             client.BaseAddress = new Uri(configuration["ServiceUrls:InventoryService"] ?? "http://localhost:5005");
             client.Timeout = TimeSpan.FromSeconds(30);
+            client.AddInternalApiKeyHeader(configuration);
         }).AddStandardResilienceHandler();
 
         services.AddHttpClient<IProductCatalogService, ProductCatalogService>(client =>
         {
             client.BaseAddress = new Uri(configuration["ServiceUrls:ProductService"] ?? "http://localhost:5002");
             client.Timeout = TimeSpan.FromSeconds(30);
+            client.AddInternalApiKeyHeader(configuration);
         }).AddStandardResilienceHandler();
     }
 

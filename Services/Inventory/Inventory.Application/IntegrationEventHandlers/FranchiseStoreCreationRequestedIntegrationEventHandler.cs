@@ -63,6 +63,7 @@ public class FranchiseStoreCreationRequestedIntegrationEventHandler
             if (result.Succeeded && result.Data != null)
             {
                 await InitializeStoreInventoriesAsync(result.Data.Id);
+                await AssignInspectorAsync(result.Data.Id);
 
                 _logger.LogInformation(
                     "Store created successfully. StoreId={StoreId} for ContractId={ContractId}",
@@ -88,6 +89,71 @@ public class FranchiseStoreCreationRequestedIntegrationEventHandler
                 "Error handling FranchiseStoreCreationRequestedIntegrationEvent for ContractId={ContractId}",
                 @event.ContractId);
         }
+    }
+
+    private async Task AssignInspectorAsync(Guid storeId)
+    {
+        var store = await _unitOfWork.Stores.GetByIdAsync(storeId);
+        if (store == null)
+        {
+            return;
+        }
+
+        if (store.AssignedInspectorId.HasValue)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(store.Region))
+        {
+            _logger.LogWarning("Store {StoreId} has no region. Skipping inspector auto-assignment.", storeId);
+            return;
+        }
+
+        var candidates = await _unitOfWork.InspectorProfiles.GetActiveByRegionAsync(store.Region);
+        if (candidates.Count == 0)
+        {
+            _logger.LogWarning(
+                "No active inspector profiles found for region {Region}. StoreId={StoreId} remains unassigned.",
+                store.Region,
+                storeId);
+            return;
+        }
+
+        var rankedCandidates = new List<(Guid UserId, int ActiveStores, int Capacity)>();
+        foreach (var candidate in candidates)
+        {
+            var activeStores = await _unitOfWork.Stores.CountActiveStoresByInspectorAsync(candidate.UserId);
+            rankedCandidates.Add((candidate.UserId, activeStores, candidate.MaxActiveStores));
+        }
+
+        var selected = rankedCandidates
+            .Where(x => x.ActiveStores < x.Capacity)
+            .OrderBy(x => x.ActiveStores)
+            .ThenBy(x => x.UserId)
+            .FirstOrDefault();
+
+        if (selected == default)
+        {
+            _logger.LogWarning(
+                "All inspectors in region {Region} are at capacity. StoreId={StoreId} remains unassigned.",
+                store.Region,
+                storeId);
+            return;
+        }
+
+        store.AssignedInspectorId = selected.UserId;
+        store.AssignedInspectorAt = DateTime.UtcNow;
+        store.UpdatedAt = DateTime.UtcNow;
+
+        await _unitOfWork.Stores.UpdateAsync(store);
+        await _unitOfWork.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Auto-assigned inspector {InspectorId} to store {StoreId} in region {Region}.",
+            selected.UserId,
+            storeId,
+            store.Region);
     }
 
     private async Task InitializeStoreInventoriesAsync(Guid storeId)

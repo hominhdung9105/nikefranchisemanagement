@@ -1,3 +1,4 @@
+using Franchise.Application.Common;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Interface.Services;
 using Franchise.Domain.Enums;
@@ -15,16 +16,19 @@ public class UploadSignedContractCommand : IRequest<ApiResponse<string>>
     public Guid ContractId { get; set; }
     public Guid FranchiseeId { get; set; }
     public bool SkipOwnershipValidation { get; set; }
+    public string AccessToken { get; set; }
 
     public UploadSignedContractCommand(
         IFormFile file,
         Guid contractId,
         Guid franchiseeId,
+        string accessToken,
         bool skipOwnershipValidation = false)
     {
         File = file;
         ContractId = contractId;
         FranchiseeId = franchiseeId;
+        AccessToken = accessToken;
         SkipOwnershipValidation = skipOwnershipValidation;
     }
 }
@@ -35,17 +39,23 @@ public class UploadSignedContractCommandHandler : IRequestHandler<UploadSignedCo
     private readonly ICloudinaryService _cloudinaryService;
     private readonly ILogger<UploadSignedContractCommandHandler> _logger;
     private readonly IFranchiseIntegrationService _integrationService;
+    private readonly IFranchiseApplicationRepository _applicationRepo;
+    private readonly IContractAccessTokenService _contractAccessTokenService;
 
     public UploadSignedContractCommandHandler(
         IFranchiseContractRepository contractRepo,
         ICloudinaryService cloudinaryService,
         ILogger<UploadSignedContractCommandHandler> logger,
-        IFranchiseIntegrationService integrationService)
+        IFranchiseIntegrationService integrationService,
+        IFranchiseApplicationRepository applicationRepo,
+        IContractAccessTokenService contractAccessTokenService)
     {
         _contractRepo = contractRepo;
         _cloudinaryService = cloudinaryService;
         _logger = logger;
         _integrationService = integrationService;
+        _applicationRepo = applicationRepo;
+        _contractAccessTokenService = contractAccessTokenService;
     }
 
     public async Task<ApiResponse<string>> Handle(UploadSignedContractCommand request, CancellationToken cancellationToken)
@@ -66,18 +76,57 @@ public class UploadSignedContractCommandHandler : IRequestHandler<UploadSignedCo
         if (!request.SkipOwnershipValidation && contract.FranchiseeId != request.FranchiseeId)
             throw new ApiException(ResponseError.ContractNotBelongToFranchisee);
 
-        if (contract.Status == ContractStatus.FranchiseeSigned)
+        if (contract.Status == ContractStatus.FranchiseeSigned || contract.SigningTokenUsedAt.HasValue)
             throw new ApiException(ResponseError.ContractAlreadySigned);
 
         if (contract.Status != ContractStatus.Sent)
             throw new ApiException(ResponseError.ContractInvalidStatusForUpload);
 
+        if (!contract.SigningTokenExpiresAt.HasValue || contract.SigningTokenExpiresAt <= DateTime.UtcNow)
+            throw new ApiException(ResponseError.TokenExpired);
+
+        if (!_contractAccessTokenService.TryValidateContractAccessToken(
+                request.AccessToken,
+                contract.Id,
+                contract.SigningTokenId,
+                contract.SigningTokenExpiresAt.Value))
+        {
+            throw new ApiException(ResponseError.Unauthorized);
+        }
+
+        var expectedHiddenProof = ContractSigningMetadata.BuildHiddenPdfProof(
+            contract.Id,
+            contract.SigningTokenId,
+            contract.OriginalPdfFingerprint ?? string.Empty,
+            contract.Code);
+
         string pdfUrl;
         try
         {
-            using var stream = request.File.OpenReadStream();
+            await using var stream = request.File.OpenReadStream();
+            using var memoryStream = new MemoryStream();
+            await stream.CopyToAsync(memoryStream, cancellationToken);
+            var fileBytes = memoryStream.ToArray();
+
+            var verificationResult = ContractSigningMetadata.VerifyUploadedPdf(
+                fileBytes,
+                expectedHiddenProof);
+
+            if (verificationResult != UploadedPdfVerificationResult.HiddenProofMatched)
+                throw new ApiException(ResponseError.SignedPdfVerificationFailed);
+
+            _logger.LogInformation(
+                "Signed PDF for contract {ContractId} matched {VerificationResult}.",
+                request.ContractId,
+                verificationResult);
+
             var fileName = $"signed_{contract.Code}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf";
-            pdfUrl = await _cloudinaryService.UploadImageAsync(stream, fileName, "application/pdf");
+            using var uploadStream = new MemoryStream(fileBytes);
+            pdfUrl = await _cloudinaryService.UploadImageAsync(uploadStream, fileName, "application/pdf");
+        }
+        catch (ApiException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -86,9 +135,15 @@ public class UploadSignedContractCommandHandler : IRequestHandler<UploadSignedCo
         }
 
         contract.SignedContractFileUrl = pdfUrl;
+        contract.FranchiseeSignedAt = DateTime.UtcNow;
+        contract.FranchiseeSignatureData = pdfUrl;
+        contract.SigningTokenUsedAt = DateTime.UtcNow;
+        contract.Status = ContractStatus.FullySigned;
         await _contractRepo.UpdateContractAsync(contract);
 
-        // Keep current business flow: provision right after signed PDF upload.
+        if (contract.Franchisee != null)
+            await _applicationRepo.UpdateApplicationStatusAsync(contract.Franchisee.ApplicationId, ApplicationStatus.Contracted);
+
         await _integrationService.ProvisionFranchiseeAccountAsync(contract.FranchiseeId, contract.Id);
 
         return ApiResponse<string>.Success("Signed PDF uploaded successfully");

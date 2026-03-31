@@ -9,6 +9,7 @@ namespace Inventory.Infrastructure.Persistence
             : base(options) { }
 
         public DbSet<Store> Stores => Set<Store>();
+        public DbSet<InspectorProfile> InspectorProfiles => Set<InspectorProfile>();
         public DbSet<StoreInventory> Inventories => Set<StoreInventory>();
         public DbSet<InventoryTransaction> InventoryTransactions => Set<InventoryTransaction>();
         public DbSet<StoreStatusHistory> StoreStatusHistories => Set<StoreStatusHistory>();

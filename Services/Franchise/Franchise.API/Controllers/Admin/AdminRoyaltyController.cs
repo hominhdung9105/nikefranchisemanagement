@@ -3,6 +3,7 @@ using Franchise.Application.Features.AdminFranchise.Queries.GetRoyaltySummary;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Common.Security;
 
 namespace Franchise.API.Controllers.Admin;
 
@@ -22,7 +23,7 @@ public class AdminRoyaltyController : ControllerBase
     public async Task<IActionResult> GetAdminRoyaltySummary()
         => Ok(await _mediator.Send(new GetRoyaltySummaryQuery()));
 
-    [AllowAnonymous]
+    [InternalApiKey]
     [HttpGet("internal/royalties/summary")]
     public async Task<IActionResult> GetInternalRoyaltySummary()
         => Ok(await _mediator.Send(new GetRoyaltySummaryQuery()));

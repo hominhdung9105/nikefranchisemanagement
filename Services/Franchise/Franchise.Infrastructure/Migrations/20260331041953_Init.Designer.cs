@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Franchise.Infrastructure.Migrations
 {
     [DbContext(typeof(FranchiseDbContext))]
-    [Migration("20260329103253_Init")]
+    [Migration("20260331041953_Init")]
     partial class Init
     {
         /// <inheritdoc />
@@ -266,6 +266,14 @@ namespace Franchise.Infrastructure.Migrations
                     b.Property<DateTime?>("FranchiseeSignedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("OriginalPdfFingerprint")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("OriginalPdfHash")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<Guid>("PackageSelectionId")
                         .HasColumnType("uniqueidentifier");
 
@@ -288,6 +296,15 @@ namespace Franchise.Infrastructure.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<DateTime?>("SigningTokenExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("SigningTokenId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("SigningTokenUsedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime2");
 
@@ -305,6 +322,9 @@ namespace Franchise.Infrastructure.Migrations
                     b.HasIndex("FranchiseeId");
 
                     b.HasIndex("PackageSelectionId")
+                        .IsUnique();
+
+                    b.HasIndex("SigningTokenId")
                         .IsUnique();
 
                     b.HasIndex("Status");

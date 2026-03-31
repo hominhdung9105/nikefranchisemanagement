@@ -24,6 +24,8 @@ namespace Inventory.Domain.Entities
 
         // Cross-service reference to IAM.Users (no physical FK)
         public Guid? ManagerUserId { get; set; }
+        public Guid? AssignedInspectorId { get; set; }
+        public DateTime? AssignedInspectorAt { get; set; }
 
         public StoreStatus Status { get; set; } = StoreStatus.Construction;
 

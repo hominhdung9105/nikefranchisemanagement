@@ -88,6 +88,7 @@ public class CreateStaffCommandHandler : IRequestHandler<CreateStaffCommand, Api
             Id = newUser.Id,
             Username = newUser.Username,
             Email = newUser.Email,
+            FullName = newUser.StaffProfile.FullName,
             Status = newUser.Status.ToString(),
             CreatedAt = newUser.CreatedAt,
             Roles = newUser.UserRoles.Select(ur => ur.Role?.Name ?? string.Empty).ToList()

@@ -7,11 +7,13 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Shared.Common.Dtos;
 using Shared.Common.Exceptions;
+using Shared.Common.Security;
 
 namespace IAM.API.Controllers.Internal;
 
 [ApiController]
 [Route("api/internal/users")]
+[InternalApiKey]
 public class InternalUsersController : ControllerBase
 {
     private readonly IMediator _mediator;

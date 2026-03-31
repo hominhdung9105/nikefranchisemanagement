@@ -18,27 +18,19 @@ namespace Franchise.API.Controllers
 
         public FranchiseeContractController(IMediator mediator) => _mediator = mediator;
 
-        /// <summary>Task 3.2 — Franchisee từ chối hợp đồng</summary>
         [HttpPatch("{id}/reject")]
         public async Task<IActionResult> RejectContract(Guid id, [FromBody] RejectContractRequest request)
             => Ok(await _mediator.Send(new FranchiseeRejectContractCommand(id, User.GetFranchiseeId(), request)));
 
-        /// <summary>
-        /// Franchisee upload file PDF đã ký.
-        /// Chỉ cho phép khi hợp đồng đang ở trạng thái Sent.
-        /// Sau khi upload → tự động trigger tạo tài khoản IAM và tạo Store.
-        /// </summary>
         [HttpPost("{id}/signed-pdf")]
         [Consumes("multipart/form-data")]
-        public async Task<IActionResult> UploadSignedPdf(Guid id, IFormFile file)
-            => Ok(await _mediator.Send(new UploadSignedContractCommand(file, id, User.GetFranchiseeId())));
+        public async Task<IActionResult> UploadSignedPdf(Guid id, IFormFile file, [FromQuery] string token)
+            => Ok(await _mediator.Send(new UploadSignedContractCommand(file, id, User.GetFranchiseeId(), token)));
 
-        /// <summary>Task 3.9 — Franchisee xem hợp đồng (list)</summary>
         [HttpGet]
         public async Task<IActionResult> GetContracts([FromQuery] ContractFilterDto filter)
             => Ok(await _mediator.Send(new GetFranchiseeContractsQuery(User.GetFranchiseeId(), filter)));
 
-        /// <summary>Lấy danh sách hợp đồng đã ký đầy đủ (FullySigned)</summary>
         [HttpGet("signed")]
         public async Task<IActionResult> GetSignedContracts()
         {
@@ -46,12 +38,10 @@ namespace Franchise.API.Controllers
             return Ok(await _mediator.Send(new GetFranchiseeContractsQuery(User.GetFranchiseeId(), filter)));
         }
 
-        /// <summary>Lấy contractFileUrl theo ContractId (file PDF gốc hệ thống)</summary>
         [HttpGet("{id}/file-url")]
         public async Task<IActionResult> GetContractFileUrlById(Guid id)
             => Ok(await _mediator.Send(new GetFranchiseeContractFileUrlByIdQuery(id, User.GetFranchiseeId())));
 
-        /// <summary>Lấy signed-file-url theo ContractId (file PDF franchisee đã ký nộp lại)</summary>
         [HttpGet("{id}/signed-file-url")]
         public async Task<IActionResult> GetSignedContractFileUrlById(Guid id)
             => Ok(await _mediator.Send(new GetFranchiseeSignedContractFileUrlByIdQuery(id, User.GetFranchiseeId())));

@@ -85,10 +85,12 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, ApiRespon
             RefreshToken = refreshToken,
             User = new UserInfoDto
             {
-                Id       = user.Id.ToString(),
-                Email    = user.Email,
-                Username = user.Username,
-                Role     = roleName
+                Id              = user.Id.ToString(),
+                Email           = user.Email,
+                Username        = user.Username,
+                Role            = roleName,
+                FullName        = user.Username,
+                PreferredRegion = null
             }
         });
     }

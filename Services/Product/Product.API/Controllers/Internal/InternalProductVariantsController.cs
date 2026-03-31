@@ -1,11 +1,13 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Product.Application.Features.ProductVariants;
+using Shared.Common.Security;
 
 namespace Product.API.Controllers.Internal;
 
 [ApiController]
 [Route("api/internal/product-variants")]
+[InternalApiKey]
 public class InternalProductVariantsController : ControllerBase
 {
     private readonly IMediator _mediator;

@@ -14,6 +14,7 @@ namespace IAM.Infrastructure.Persistence
         public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
         public DbSet<FranchiseeProfile> FranchiseeProfiles => Set<FranchiseeProfile>();
         public DbSet<StaffProfile> StaffProfiles => Set<StaffProfile>();
+        public DbSet<SystemProfile> SystemProfiles => Set<SystemProfile>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

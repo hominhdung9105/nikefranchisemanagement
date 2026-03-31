@@ -16,8 +16,11 @@ public interface IStoreRepository
     Task<bool> ExistsByNameAsync(string name);
     Task<bool> ExistsByContractIdAsync(Guid contractId);
     Task<IReadOnlyList<Store>> GetByFranchiseeIdAsync(Guid franchiseeId);
+    Task<IReadOnlyList<Store>> GetByInspectorIdAsync(Guid inspectorId);
     Task<int> CountOperationalByFranchiseeAsync(Guid franchiseeId);
+    Task<int> CountActiveStoresByInspectorAsync(Guid inspectorId);
     Task<bool> ValidateStoreOwnershipAsync(Guid storeId, Guid franchiseeId);
+    Task<bool> ValidateStoreAssignmentAsync(Guid storeId, Guid inspectorId);
     Task<Store?> GetStoreWithStatusAsync(Guid storeId);
     Task<PagedResult<Store>> SearchStoresAsync(AdminStoreSearchRequest request);
 }

@@ -160,6 +160,15 @@ namespace Franchise.Infrastructure.Repositories
                 .FirstOrDefaultAsync(x => x.UserId == consultantId);
         }
 
+        public async Task<List<ConsultantProfile>> GetActiveConsultantProfilesByRegionAsync(string region)
+        {
+            return await _context.ConsultantProfiles
+                .AsNoTracking()
+                .Where(x => x.IsActive && x.Region == region)
+                .OrderBy(x => x.UserId)
+                .ToListAsync();
+        }
+
         public async Task<int> GetConsultantActiveApplicationsCountAsync(Guid consultantId)
         {
             var activeStatuses = new[] { 

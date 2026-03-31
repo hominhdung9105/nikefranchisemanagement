@@ -23,10 +23,20 @@ namespace Inventory.Infrastructure.Persistence
 
         private static readonly Guid AdminUserId = Guid.Parse("00000000-0000-0000-0000-000000000001");
         private static readonly Guid ManagerUserId = Guid.Parse("00000000-0000-0000-0000-000000000003");
+        private static readonly Guid SouthInspectorUserId = Guid.Parse("00000000-0000-0000-0000-000000000009");
+        private static readonly Guid NorthInspectorUserId = Guid.Parse("00000000-0000-0000-0000-000000000012");
+        private static readonly Guid CentralInspectorUserId = Guid.Parse("00000000-0000-0000-0000-000000000013");
 
         private static readonly Guid[] LegacyStoreIds = Enumerable.Range(1, 5)
             .Select(i => Guid.Parse($"30000000-0000-0000-0000-{i:D12}"))
             .ToArray();
+
+        private static readonly Guid[] SeedInspectorUserIds =
+        {
+            NorthInspectorUserId,
+            SouthInspectorUserId,
+            CentralInspectorUserId
+        };
 
         private static readonly (Guid VariantId, int Store1Qty, int Store2Qty, int LowStockThreshold)[] InventoryCatalog =
         {
@@ -47,13 +57,15 @@ namespace Inventory.Infrastructure.Persistence
 
         public async Task SeedAsync()
         {
-            if (await HasExistingDataAsync())
+            await EnsureInspectorProfilesAsync();
+
+            if (!await HasExistingDataAsync())
             {
-                return;
+                await SeedStoresAsync();
+                await SeedInventoriesAsync();
             }
 
-            await SeedStoresAsync();
-            await SeedInventoriesAsync();
+            await AssignUnassignedStoresAsync();
         }
 
         private async Task<bool> HasExistingDataAsync()
@@ -62,6 +74,40 @@ namespace Inventory.Infrastructure.Persistence
                 || await _context.Inventories.AnyAsync()
                 || await _context.InventoryTransactions.AnyAsync()
                 || await _context.StoreStatusHistories.AnyAsync();
+        }
+
+        private async Task EnsureInspectorProfilesAsync()
+        {
+            var profiles = new[]
+            {
+                new { UserId = NorthInspectorUserId, Region = "North", Capacity = 6 },
+                new { UserId = SouthInspectorUserId, Region = "South", Capacity = 6 },
+                new { UserId = CentralInspectorUserId, Region = "Central", Capacity = 6 }
+            };
+
+            foreach (var profile in profiles)
+            {
+                var existing = await _context.InspectorProfiles.FindAsync(profile.UserId);
+                if (existing == null)
+                {
+                    await _context.InspectorProfiles.AddAsync(new InspectorProfile
+                    {
+                        UserId = profile.UserId,
+                        Region = profile.Region,
+                        MaxActiveStores = profile.Capacity,
+                        IsActive = true,
+                        CreatedAt = DateTime.UtcNow
+                    });
+                    continue;
+                }
+
+                existing.Region = profile.Region;
+                existing.MaxActiveStores = profile.Capacity;
+                existing.IsActive = true;
+                existing.UpdatedAt = DateTime.UtcNow;
+            }
+
+            await _context.SaveChangesAsync();
         }
 
         private async Task CleanupSeedDataAsync()
@@ -105,6 +151,8 @@ namespace Inventory.Infrastructure.Persistence
                     Phone = "+84-28-5555-6666",
                     Email = "pmh@nike.local",
                     ManagerUserId = ManagerUserId,
+                    AssignedInspectorId = SouthInspectorUserId,
+                    AssignedInspectorAt = now.AddMonths(-6).AddDays(-1),
                     Status = StoreStatus.Operational,
                     StatusUpdatedBy = AdminUserId,
                     StatusUpdatedAt = now.AddMonths(-6),
@@ -122,6 +170,8 @@ namespace Inventory.Infrastructure.Persistence
                     Area = 140m,
                     Phone = "+84-24-9876-5432",
                     Email = "hoankiem@nike.local",
+                    AssignedInspectorId = NorthInspectorUserId,
+                    AssignedInspectorAt = now.AddMonths(-5).AddDays(-1),
                     Status = StoreStatus.Operational,
                     StatusUpdatedBy = AdminUserId,
                     StatusUpdatedAt = now.AddMonths(-5),
@@ -160,6 +210,65 @@ namespace Inventory.Infrastructure.Persistence
             }
 
             await _context.Inventories.AddRangeAsync(inventories);
+            await _context.SaveChangesAsync();
+        }
+
+        private async Task AssignUnassignedStoresAsync()
+        {
+            var activeInspectors = await _context.InspectorProfiles
+                .Where(x => x.IsActive && SeedInspectorUserIds.Contains(x.UserId))
+                .ToListAsync();
+
+            if (activeInspectors.Count == 0)
+            {
+                return;
+            }
+
+            var stores = await _context.Stores
+                .Where(x => !x.AssignedInspectorId.HasValue && !string.IsNullOrWhiteSpace(x.Region))
+                .OrderBy(x => x.CreatedAt)
+                .ToListAsync();
+
+            if (stores.Count == 0)
+            {
+                return;
+            }
+
+            foreach (var store in stores)
+            {
+                var candidates = activeInspectors
+                    .Where(x => string.Equals(x.Region, store.Region, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+                if (candidates.Count == 0)
+                {
+                    continue;
+                }
+
+                var selected = candidates
+                    .Select(candidate => new
+                    {
+                        candidate.UserId,
+                        candidate.MaxActiveStores,
+                        ActiveStores = _context.Stores.Count(s =>
+                            s.AssignedInspectorId == candidate.UserId
+                            && s.Status != StoreStatus.Closed)
+                    })
+                    .Where(x => x.ActiveStores < x.MaxActiveStores)
+                    .OrderBy(x => x.ActiveStores)
+                    .ThenBy(x => x.UserId)
+                    .FirstOrDefault();
+
+                if (selected == null)
+                {
+                    continue;
+                }
+
+                store.AssignedInspectorId = selected.UserId;
+                store.AssignedInspectorAt = DateTime.UtcNow;
+                store.UpdatedAt = DateTime.UtcNow;
+            }
+
             await _context.SaveChangesAsync();
         }
     }

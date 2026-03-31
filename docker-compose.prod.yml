@@ -181,7 +181,7 @@ services:
       EmailSettings__FromName: ${SMTP_FROM_NAME}
       EmailSettings__FrontendUrl: ${FRANCHISE_FRONTEND_URL}
       EmailSettings__ContractSigningPath: ${CONTRACT_SIGNING_PATH:-/contracts/sign}
-      EmailSettings__ContractAccessTokenHours: ${CONTRACT_ACCESS_TOKEN_HOURS:-72}
+      EmailSettings__ContractAccessTokenHours: ${CONTRACT_ACCESS_TOKEN_HOURS:-24}
       Cloudinary__CloudName: ${CLOUDINARY_CLOUD_NAME}
       Cloudinary__ApiKey: ${CLOUDINARY_API_KEY}
       Cloudinary__ApiSecret: ${CLOUDINARY_API_SECRET}
@@ -258,6 +258,28 @@ services:
       - nike-network
     restart: unless-stopped
 
+  shift-api:
+    image: ${REGISTRY_IMAGE}/nike-shift-api:${IMAGE_TAG:-latest}
+    container_name: nike-shift-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__ShiftDatabase: ${SHIFT_DB_CONNECTION:-Server=sqlserver,1433;Database=Shift_DB;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True;MultipleActiveResultSets=true}
+      JwtConfig__PublicKeyPath: /app/keys/public.pem
+      JwtConfig__Issuer: ${JWT_ISSUER}
+      JwtConfig__Audience: ${JWT_AUDIENCE}
+      ServiceUrls__ApiGateway: http://api-gateway:8080
+    volumes:
+      - ./env/iam/public.pem:/app/keys/public.pem:ro
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      iam-api:
+        condition: service_started
+    networks:
+      - nike-network
+    restart: unless-stopped
+
   mail-api:
     image: ${REGISTRY_IMAGE}/nike-mail-api:${IMAGE_TAG:-latest}
     container_name: nike-mail-api
@@ -299,6 +321,7 @@ services:
       ReverseProxy__Clusters__franchise-cluster__Destinations__destination1__Address: http://franchise-api:8080
       ReverseProxy__Clusters__purchaseorder-cluster__Destinations__destination1__Address: http://purchaseorder-api:8080
       ReverseProxy__Clusters__reporting-cluster__Destinations__destination1__Address: http://reporting-api:8080
+      ReverseProxy__Clusters__shift-cluster__Destinations__destination1__Address: http://shift-api:8080
     ports:
       - "${API_GATEWAY_PORT:-5000}:8080"
     volumes:
@@ -319,6 +342,8 @@ services:
       purchaseorder-api:
         condition: service_started
       reporting-api:
+        condition: service_started
+      shift-api:
         condition: service_started
       mail-api:
         condition: service_started

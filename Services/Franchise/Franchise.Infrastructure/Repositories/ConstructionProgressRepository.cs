@@ -26,6 +26,19 @@ namespace Franchise.Infrastructure.Repositories
                         .Where(p => p.StoreId == storeId)
                         .ToListAsync();
 
+        public async Task<IReadOnlyList<Franchise.Domain.Entities.ConstructionProgress>> GetByStoreIdsAsync(IEnumerable<Guid> storeIds)
+        {
+            var ids = storeIds.Distinct().ToList();
+            if (ids.Count == 0)
+            {
+                return Array.Empty<Franchise.Domain.Entities.ConstructionProgress>();
+            }
+
+            return await _context.ConstructionProgresses
+                .Where(p => ids.Contains(p.StoreId))
+                .ToListAsync();
+        }
+
         public async Task AddAsync(Franchise.Domain.Entities.ConstructionProgress progress)
         {
             await _context.ConstructionProgresses.AddAsync(progress);

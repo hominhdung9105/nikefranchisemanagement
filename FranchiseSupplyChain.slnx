@@ -57,6 +57,13 @@
     <Project Path="Services/PurchaseOrder/PurchaseOrder.Infrastructure/PurchaseOrder.Infrastructure.csproj" />
   </Folder>
 
+  <Folder Name="/Services/Shift/">
+    <Project Path="Services/Shift/Shift.API/Shift.API.csproj" />
+    <Project Path="Services/Shift/Shift.Application/Shift.Application.csproj" />
+    <Project Path="Services/Shift/Shift.Domain/Shift.Domain.csproj" />
+    <Project Path="Services/Shift/Shift.Infrastructure/Shift.Infrastructure.csproj" />
+  </Folder>
+
   <Folder Name="/Services/Mail/">
     <Project Path="Services/Mail/Mail.API/Mail.API.csproj" />
     <Project Path="Services/Mail/Mail.Application/Mail.Application.csproj" />

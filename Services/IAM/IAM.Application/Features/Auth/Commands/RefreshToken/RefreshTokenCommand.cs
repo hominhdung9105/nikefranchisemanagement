@@ -60,12 +60,14 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, A
             RefreshToken = newRefresh,
             User = new UserInfoDto
             {
-                Id           = user.Id.ToString(),
-                Email        = user.Email,
-                Username     = user.Username,
-                Role         = roleName,
-                StoreId      = user.StaffProfile?.StoreId.ToString() ?? user.FranchiseeProfile?.StoreId?.ToString(),
-                FranchiseeId = user.StaffProfile?.AssignedBy?.ToString() ?? user.FranchiseeProfile?.FranchiseeId.ToString()
+                Id              = user.Id.ToString(),
+                Email           = user.Email,
+                Username        = user.Username,
+                Role            = roleName,
+                FullName        = user.SystemProfile?.FullName ?? user.StaffProfile?.FullName ?? user.FranchiseeProfile?.FullName,
+                PreferredRegion = user.SystemProfile?.PreferredRegion,
+                StoreId         = user.StaffProfile?.StoreId.ToString() ?? user.FranchiseeProfile?.StoreId?.ToString(),
+                FranchiseeId    = user.StaffProfile?.AssignedBy?.ToString() ?? user.FranchiseeProfile?.FranchiseeId.ToString()
             }
         });
     }

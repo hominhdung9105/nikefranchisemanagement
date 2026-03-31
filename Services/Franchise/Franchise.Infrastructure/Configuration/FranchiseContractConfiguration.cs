@@ -16,8 +16,11 @@ namespace Franchise.Infrastructure.Configuration
             builder.Property(x => x.Region).IsRequired().HasMaxLength(200);
             builder.Property(x => x.ContractFileUrl).HasMaxLength(2000);
             builder.Property(x => x.SignedContractFileUrl).HasMaxLength(2000);
+            builder.Property(x => x.OriginalPdfHash).HasMaxLength(256);
+            builder.Property(x => x.OriginalPdfFingerprint).HasMaxLength(128);
             builder.Property(x => x.Status).IsRequired().HasConversion<int>();
             builder.Property(x => x.CreatedBy).IsRequired();
+            builder.Property(x => x.SigningTokenId).IsRequired();
 
             builder.Property(x => x.FranchiseeSignatureData).HasMaxLength(4000);
             builder.Property(x => x.AdminSignatureData).HasMaxLength(4000);
@@ -25,6 +28,7 @@ namespace Franchise.Infrastructure.Configuration
 
             builder.HasIndex(x => x.Code).IsUnique();
             builder.HasIndex(x => x.Status);
+            builder.HasIndex(x => x.SigningTokenId).IsUnique();
 
             // FK to PackageSelection
             builder.HasOne(x => x.PackageSelection)

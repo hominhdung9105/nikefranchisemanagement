@@ -12,8 +12,11 @@ namespace Franchise.Application.Interface.Services
         // Inventory Service calls
         Task<int> GetOperationalStoresCountAsync(Guid franchiseeId);
         Task<List<StoreInfoDto>> GetStoresByFranchiseeAsync(Guid franchiseeId);
+        Task<List<StoreInfoDto>> GetStoresByInspectorAsync(Guid inspectorId);
         Task<bool> ValidateStoreOwnershipAsync(Guid storeId, Guid franchiseeId);
+        Task<bool> ValidateInspectorStoreAssignmentAsync(Guid storeId, Guid inspectorId);
         Task<bool> IsStoreOperationalAsync(Guid storeId);
+        Task<bool> AdvanceStoreStageAsync(Guid storeId, Guid changedBy, string? note);
 
         // Purchase Order Service calls
         Task<int> GetPendingPurchaseOrdersCountAsync(Guid franchiseeId);
@@ -39,7 +42,10 @@ namespace Franchise.Application.Interface.Services
         public Guid Id { get; set; }
         public string Name { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
+        public string? Region { get; set; }
         public Guid? ManagerUserId { get; set; }
+        public Guid? AssignedInspectorId { get; set; }
+        public DateTime CreatedAt { get; set; }
     }
 
     public class ProductVariantDetailsDto

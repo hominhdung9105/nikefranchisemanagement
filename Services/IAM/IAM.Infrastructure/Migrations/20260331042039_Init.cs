@@ -112,6 +112,27 @@ namespace IAM.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "SystemProfiles",
+                columns: table => new
+                {
+                    UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    FullName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    PreferredRegion = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_SystemProfiles", x => x.UserId);
+                    table.ForeignKey(
+                        name: "FK_SystemProfiles_Users_UserId",
+                        column: x => x.UserId,
+                        principalTable: "Users",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "UserRoles",
                 columns: table => new
                 {
@@ -183,6 +204,9 @@ namespace IAM.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "StaffProfiles");
+
+            migrationBuilder.DropTable(
+                name: "SystemProfiles");
 
             migrationBuilder.DropTable(
                 name: "UserRoles");

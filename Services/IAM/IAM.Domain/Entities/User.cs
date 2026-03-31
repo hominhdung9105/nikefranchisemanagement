@@ -23,5 +23,6 @@ namespace IAM.Domain.Entities
         public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
         public FranchiseeProfile? FranchiseeProfile { get; set; }
         public StaffProfile? StaffProfile { get; set; }
+        public SystemProfile? SystemProfile { get; set; }
     }
 }

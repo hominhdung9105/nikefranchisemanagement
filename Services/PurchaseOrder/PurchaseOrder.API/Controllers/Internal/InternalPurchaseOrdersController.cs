@@ -2,11 +2,13 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using PurchaseOrder.Application.Features.Common.Dtos;
 using PurchaseOrder.Application.Features.Internal.Queries;
+using Shared.Common.Security;
 
 namespace PurchaseOrder.API.Controllers.Internal;
 
 [ApiController]
 [Route("api/internal/purchase-orders")]
+[InternalApiKey]
 public class InternalPurchaseOrdersController : ControllerBase
 {
     private readonly IMediator _mediator;

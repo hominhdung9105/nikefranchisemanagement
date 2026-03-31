@@ -225,6 +225,11 @@ namespace Franchise.Infrastructure.Migrations
                     Region = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     ContractFileUrl = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
                     SignedContractFileUrl = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
+                    SigningTokenId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    SigningTokenExpiresAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    SigningTokenUsedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    OriginalPdfHash = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
+                    OriginalPdfFingerprint = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
                     Status = table.Column<int>(type: "int", nullable: false),
                     FranchiseeSignedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     FranchiseeSignatureData = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
@@ -340,6 +345,12 @@ namespace Franchise.Infrastructure.Migrations
                 name: "IX_FranchiseContracts_PackageSelectionId",
                 table: "FranchiseContracts",
                 column: "PackageSelectionId",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_FranchiseContracts_SigningTokenId",
+                table: "FranchiseContracts",
+                column: "SigningTokenId",
                 unique: true);
 
             migrationBuilder.CreateIndex(

@@ -83,16 +83,36 @@ namespace Inventory.Infrastructure.Repositories
                 .ToListAsync();
         }
 
+        public async Task<IReadOnlyList<Store>> GetByInspectorIdAsync(Guid inspectorId)
+        {
+            return await _context.Stores
+                .Where(s => s.AssignedInspectorId == inspectorId)
+                .OrderByDescending(s => s.CreatedAt)
+                .ToListAsync();
+        }
+
         public async Task<int> CountOperationalByFranchiseeAsync(Guid franchiseeId)
         {
             return await _context.Stores
                 .CountAsync(s => s.FranchiseeId == franchiseeId && s.Status == StoreStatus.Operational);
         }
 
+        public async Task<int> CountActiveStoresByInspectorAsync(Guid inspectorId)
+        {
+            return await _context.Stores
+                .CountAsync(s => s.AssignedInspectorId == inspectorId && s.Status != StoreStatus.Closed);
+        }
+
         public async Task<bool> ValidateStoreOwnershipAsync(Guid storeId, Guid franchiseeId)
         {
             return await _context.Stores
                 .AnyAsync(s => s.Id == storeId && s.FranchiseeId == franchiseeId);
+        }
+
+        public async Task<bool> ValidateStoreAssignmentAsync(Guid storeId, Guid inspectorId)
+        {
+            return await _context.Stores
+                .AnyAsync(s => s.Id == storeId && s.AssignedInspectorId == inspectorId);
         }
 
         public async Task<Store?> GetStoreWithStatusAsync(Guid storeId)

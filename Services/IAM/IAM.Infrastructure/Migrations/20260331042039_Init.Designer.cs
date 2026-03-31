@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace IAM.Infrastructure.Migrations
 {
     [DbContext(typeof(IAMDbContext))]
-    [Migration("20260327070329_Init")]
+    [Migration("20260331042039_Init")]
     partial class Init
     {
         /// <inheritdoc />
@@ -141,6 +141,32 @@ namespace IAM.Infrastructure.Migrations
                     b.ToTable("StaffProfiles", (string)null);
                 });
 
+            modelBuilder.Entity("IAM.Domain.Entities.SystemProfile", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("PreferredRegion")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("SystemProfiles", (string)null);
+                });
+
             modelBuilder.Entity("IAM.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -242,6 +268,17 @@ namespace IAM.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("IAM.Domain.Entities.SystemProfile", b =>
+                {
+                    b.HasOne("IAM.Domain.Entities.User", "User")
+                        .WithOne("SystemProfile")
+                        .HasForeignKey("IAM.Domain.Entities.SystemProfile", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("IAM.Domain.Entities.UserRole", b =>
                 {
                     b.HasOne("IAM.Domain.Entities.Role", "Role")
@@ -273,6 +310,8 @@ namespace IAM.Infrastructure.Migrations
                     b.Navigation("RefreshTokens");
 
                     b.Navigation("StaffProfile");
+
+                    b.Navigation("SystemProfile");
 
                     b.Navigation("UserRoles");
                 });

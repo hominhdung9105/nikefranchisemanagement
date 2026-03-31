@@ -2,11 +2,13 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Order.Application.Features.Orders.Commands;
 using Order.Application.Features.Orders.Queries;
+using Shared.Common.Security;
 
 namespace Order.API.Controllers.Internal;
 
 [ApiController]
 [Route("api/internal/orders")]
+[InternalApiKey]
 public class InternalOrdersController : ControllerBase
 {
     private readonly IMediator _mediator;

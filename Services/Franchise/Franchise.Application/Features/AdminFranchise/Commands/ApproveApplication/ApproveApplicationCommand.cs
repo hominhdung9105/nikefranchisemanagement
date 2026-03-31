@@ -63,6 +63,39 @@ public class ApproveApplicationCommandHandler : IRequestHandler<ApproveApplicati
 
         await _emailService.PublishApplicationApprovedAsync(application.Email, application.FullName, application.Code);
 
+        var consultants = await _applicationRepo.GetActiveConsultantProfilesByRegionAsync(application.PreferredRegion);
+        if (consultants.Count > 0)
+        {
+            var consultantLoads = new List<(Guid ConsultantId, int ActiveCount)>();
+            foreach (var consultant in consultants)
+            {
+                var activeCount = await _applicationRepo.GetConsultantActiveApplicationsCountAsync(consultant.UserId);
+                if (activeCount < consultant.MaxActiveApplications)
+                {
+                    consultantLoads.Add((consultant.UserId, activeCount));
+                }
+            }
+
+            var bestConsultant = consultantLoads
+                .OrderBy(x => x.ActiveCount)
+                .ThenBy(x => x.ConsultantId)
+                .FirstOrDefault();
+
+            if (bestConsultant.ConsultantId != Guid.Empty)
+            {
+                var assignedAt = DateTime.UtcNow;
+                var assigned = await _applicationRepo.TryAssignConsultantAsync(
+                    request.ApplicationId,
+                    bestConsultant.ConsultantId,
+                    assignedAt);
+
+                if (assigned)
+                {
+                    await _emailService.PublishConsultantAssignedAsync(application.Email, application.FullName, application.Code);
+                }
+            }
+        }
+
         return ApiResponse<string>.Success("Application approved successfully");
     }
 }

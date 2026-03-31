@@ -89,6 +89,28 @@ namespace Franchise.Infrastructure.Repositories
             return true;
         }
 
+        public async Task<int> ExpireSentContractsAsync(DateTime utcNow)
+        {
+            var contracts = await _context.FranchiseContracts
+                .Where(x =>
+                    x.Status == ContractStatus.Sent &&
+                    !x.SigningTokenUsedAt.HasValue &&
+                    x.SigningTokenExpiresAt.HasValue &&
+                    x.SigningTokenExpiresAt <= utcNow)
+                .ToListAsync();
+
+            foreach (var contract in contracts)
+            {
+                contract.Status = ContractStatus.Expired;
+                contract.UpdatedAt = utcNow;
+            }
+
+            if (contracts.Count > 0)
+                await _context.SaveChangesAsync();
+
+            return contracts.Count;
+        }
+
         public async Task UpdateContractStatusAsync(Guid id, ContractStatus status, string? rejectReason = null)
         {
             var contract = await _context.FranchiseContracts.FindAsync(id);

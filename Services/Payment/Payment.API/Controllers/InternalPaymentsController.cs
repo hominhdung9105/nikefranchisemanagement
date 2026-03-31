@@ -2,11 +2,13 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Payment.Application.Dtos.Payments.Requests;
 using Payment.Application.Features.Payments.Commands;
+using Shared.Common.Security;
 
 namespace Payment.API.Controllers;
 
 [ApiController]
 [Route("api/payments/internal")]
+[InternalApiKey]
 public class InternalPaymentsController : ControllerBase
 {
     private readonly IMediator _mediator;

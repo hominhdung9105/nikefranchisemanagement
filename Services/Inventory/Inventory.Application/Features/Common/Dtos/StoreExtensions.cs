@@ -16,6 +16,8 @@ public static class StoreExtensions
         Area        = store.Area,
         Phone       = store.Phone,
         Email       = store.Email,
+        AssignedInspectorId = store.AssignedInspectorId,
+        AssignedInspectorAt = store.AssignedInspectorAt,
         Status      = store.Status.ToString(),
         CreatedAt   = store.CreatedAt
     };

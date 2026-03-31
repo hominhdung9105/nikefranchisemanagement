@@ -11,9 +11,9 @@ namespace Franchise.Infrastructure.Persistence
     /// - 2 contracts
     /// - 6 months of royalty data for each franchisee
     /// - 1 inspector user for construction progress tracking
-    /// 
+    ///
     /// Inspector User Info:
-    /// - Id: 00000000-0000-0000-0000-000000000008
+    /// - Id: 00000000-0000-0000-0000-000000000009
     /// - Email: inspector@nike.local
     /// - Password: (set in IAM service)
     /// - Role: Inspector
@@ -23,11 +23,13 @@ namespace Franchise.Infrastructure.Persistence
         private readonly FranchiseDbContext _context;
 
         private static readonly Guid AdminUserId = Guid.Parse("00000000-0000-0000-0000-000000000001");
-        private static readonly Guid ConsultantUserId = Guid.Parse("00000000-0000-0000-0000-000000000006");
+        private static readonly Guid NorthConsultantUserId = Guid.Parse("00000000-0000-0000-0000-000000000006");
         private static readonly Guid InspectorUserId = Guid.Parse("00000000-0000-0000-0000-000000000009");
         private static readonly Guid ManagerUserId = Guid.Parse("00000000-0000-0000-0000-000000000003");
         private static readonly Guid Franchisee1UserId = Guid.Parse("00000000-0000-0000-0000-000000000002");
         private static readonly Guid Franchisee2UserId = Guid.Parse("00000000-0000-0000-0000-000000000007");
+        private static readonly Guid SouthConsultantUserId = Guid.Parse("00000000-0000-0000-0000-000000000010");
+        private static readonly Guid CentralConsultantUserId = Guid.Parse("00000000-0000-0000-0000-000000000011");
 
         private static readonly Guid Store1Id = Guid.Parse("30000000-0000-0000-0000-000000000001");
         private static readonly Guid Store2Id = Guid.Parse("30000000-0000-0000-0000-000000000002");
@@ -48,6 +50,8 @@ namespace Franchise.Infrastructure.Persistence
 
         private static readonly Guid Contract1Id = Guid.Parse("60000000-0000-0000-0000-000000000001");
         private static readonly Guid Contract2Id = Guid.Parse("60000000-0000-0000-0000-000000000002");
+        private static readonly Guid Contract1SigningTokenId = Guid.Parse("61000000-0000-0000-0000-000000000001");
+        private static readonly Guid Contract2SigningTokenId = Guid.Parse("61000000-0000-0000-0000-000000000002");
 
         private static readonly Guid[] LegacyFranchiseeIds = Enumerable.Range(1, 10)
             .Select(i => Guid.Parse($"40000000-0000-0000-0000-{i:D12}"))
@@ -65,6 +69,13 @@ namespace Franchise.Infrastructure.Persistence
             .Select(i => Guid.Parse($"60000000-0000-0000-0000-{i:D12}"))
             .ToArray();
 
+        private static readonly Guid[] ConsultantUserIds =
+        {
+            NorthConsultantUserId,
+            SouthConsultantUserId,
+            CentralConsultantUserId
+        };
+
         public DataSeeder(FranchiseDbContext context)
         {
             _context = context;
@@ -72,11 +83,21 @@ namespace Franchise.Infrastructure.Persistence
 
         public async Task SeedAsync()
         {
-            if (await HasExistingDataAsync())
+            if (await HasCompleteSeedDataAsync())
             {
                 return;
             }
 
+            if (await HasCurrentSeedDataAsync())
+            {
+                await CleanupSeedDataAsync();
+            }
+            else if (await HasExistingDataAsync())
+            {
+                return;
+            }
+
+            await using var transaction = await _context.Database.BeginTransactionAsync();
             await SeedConsultantProfilesAsync();
             await SeedFranchisePackagesAsync();
             await SeedApplicationsAsync();
@@ -87,6 +108,7 @@ namespace Franchise.Infrastructure.Persistence
             await SeedSiteInspectionsAsync();
             await SeedRoyaltyTransactionsAsync();
             await SeedConstructionProgressAsync();
+            await transaction.CommitAsync();
         }
 
         private async Task SeedConstructionProgressAsync()
@@ -131,8 +153,73 @@ namespace Franchise.Infrastructure.Persistence
                 || await _context.ConstructionProgresses.AnyAsync();
         }
 
+        private async Task<bool> HasCurrentSeedDataAsync()
+        {
+            return await _context.ConsultantProfiles.AnyAsync(x => ConsultantUserIds.Contains(x.UserId))
+                || await _context.FranchisePackages.AnyAsync(x => x.Id == BasicPackageId || x.Id == StandardPackageId || x.Id == PremiumPackageId)
+                || await _context.FranchiseApplications.AnyAsync(x => x.Id == Application1Id || x.Id == Application2Id || x.Id == Application3Id)
+                || await _context.Franchisees.AnyAsync(x => x.Id == Franchisee1Id || x.Id == Franchisee2Id)
+                || await _context.PackageSelections.AnyAsync(x => x.Id == PackageSelection1Id || x.Id == PackageSelection2Id)
+                || await _context.FranchiseContracts.AnyAsync(x => x.Id == Contract1Id || x.Id == Contract2Id)
+                || await _context.ConsultationLogs.AnyAsync(x =>
+                    x.Id == Guid.Parse("51000000-0000-0000-0000-000000000001")
+                    || x.Id == Guid.Parse("51000000-0000-0000-0000-000000000002")
+                    || x.Id == Guid.Parse("51000000-0000-0000-0000-000000000003"))
+                || await _context.SiteInspections.AnyAsync(x =>
+                    x.Id == Guid.Parse("52000000-0000-0000-0000-000000000001")
+                    || x.Id == Guid.Parse("52000000-0000-0000-0000-000000000002")
+                    || x.Id == Guid.Parse("52000000-0000-0000-0000-000000000003"))
+                || await _context.ConstructionProgresses.AnyAsync(x =>
+                    x.Id == Guid.Parse("53000000-0000-0000-0000-000000000001")
+                    || x.Id == Guid.Parse("53000000-0000-0000-0000-000000000002"))
+                || await _context.RoyaltyTransactions.AnyAsync(x => x.ContractId == Contract1Id || x.ContractId == Contract2Id);
+        }
+
+        private async Task<bool> HasCompleteSeedDataAsync()
+        {
+            var packageCount = await _context.FranchisePackages.CountAsync(x =>
+                x.Id == BasicPackageId || x.Id == StandardPackageId || x.Id == PremiumPackageId);
+            var applicationCount = await _context.FranchiseApplications.CountAsync(x =>
+                x.Id == Application1Id || x.Id == Application2Id || x.Id == Application3Id);
+            var franchiseeCount = await _context.Franchisees.CountAsync(x =>
+                x.Id == Franchisee1Id || x.Id == Franchisee2Id);
+            var packageSelectionCount = await _context.PackageSelections.CountAsync(x =>
+                x.Id == PackageSelection1Id || x.Id == PackageSelection2Id);
+            var contractCount = await _context.FranchiseContracts.CountAsync(x =>
+                x.Id == Contract1Id || x.Id == Contract2Id);
+            var consultationLogCount = await _context.ConsultationLogs.CountAsync(x =>
+                x.Id == Guid.Parse("51000000-0000-0000-0000-000000000001")
+                || x.Id == Guid.Parse("51000000-0000-0000-0000-000000000002")
+                || x.Id == Guid.Parse("51000000-0000-0000-0000-000000000003"));
+            var siteInspectionCount = await _context.SiteInspections.CountAsync(x =>
+                x.Id == Guid.Parse("52000000-0000-0000-0000-000000000001")
+                || x.Id == Guid.Parse("52000000-0000-0000-0000-000000000002")
+                || x.Id == Guid.Parse("52000000-0000-0000-0000-000000000003"));
+            var constructionProgressCount = await _context.ConstructionProgresses.CountAsync(x =>
+                x.Id == Guid.Parse("53000000-0000-0000-0000-000000000001")
+                || x.Id == Guid.Parse("53000000-0000-0000-0000-000000000002"));
+            var royaltyCount = await _context.RoyaltyTransactions.CountAsync(x =>
+                x.ContractId == Contract1Id || x.ContractId == Contract2Id);
+
+            var consultantProfileCount = await _context.ConsultantProfiles.CountAsync(x => ConsultantUserIds.Contains(x.UserId));
+
+            return consultantProfileCount == ConsultantUserIds.Length
+                && packageCount == 3
+                && applicationCount == 3
+                && franchiseeCount == 2
+                && packageSelectionCount == 2
+                && contractCount == 2
+                && consultationLogCount == 3
+                && siteInspectionCount == 3
+                && constructionProgressCount == 2
+                && royaltyCount == 12;
+        }
+
         private async Task CleanupSeedDataAsync()
         {
+            var consultantProfiles = await _context.ConsultantProfiles
+                .Where(x => ConsultantUserIds.Contains(x.UserId))
+                .ToListAsync();
             var logs = await _context.ConsultationLogs
                 .Where(x => LegacyApplicationIds.Contains(x.ApplicationId))
                 .ToListAsync();
@@ -157,7 +244,13 @@ namespace Franchise.Infrastructure.Persistence
             var packages = await _context.FranchisePackages
                 .Where(x => x.Id == BasicPackageId || x.Id == StandardPackageId || x.Id == PremiumPackageId)
                 .ToListAsync();
+            var progresses = await _context.ConstructionProgresses
+                .Where(x =>
+                    x.Id == Guid.Parse("53000000-0000-0000-0000-000000000001")
+                    || x.Id == Guid.Parse("53000000-0000-0000-0000-000000000002"))
+                .ToListAsync();
 
+            _context.ConsultantProfiles.RemoveRange(consultantProfiles);
             _context.ConsultationLogs.RemoveRange(logs);
             _context.SiteInspections.RemoveRange(inspections);
             _context.RoyaltyTransactions.RemoveRange(royalties);
@@ -166,6 +259,7 @@ namespace Franchise.Infrastructure.Persistence
             _context.Franchisees.RemoveRange(franchisees);
             _context.FranchiseApplications.RemoveRange(applications);
             _context.FranchisePackages.RemoveRange(packages);
+            _context.ConstructionProgresses.RemoveRange(progresses);
 
             await _context.SaveChangesAsync();
         }
@@ -173,14 +267,31 @@ namespace Franchise.Infrastructure.Persistence
         private async Task SeedConsultantProfilesAsync()
         {
             var now = DateTime.UtcNow;
-            await _context.ConsultantProfiles.AddAsync(new ConsultantProfile
-            {
-                UserId = ConsultantUserId,
-                Region = "South",
-                MaxActiveApplications = 5,
-                IsActive = true,
-                CreatedAt = now.AddMonths(-12)
-            });
+            await _context.ConsultantProfiles.AddRangeAsync(
+                new ConsultantProfile
+                {
+                    UserId = NorthConsultantUserId,
+                    Region = "North",
+                    MaxActiveApplications = 5,
+                    IsActive = true,
+                    CreatedAt = now.AddMonths(-12)
+                },
+                new ConsultantProfile
+                {
+                    UserId = SouthConsultantUserId,
+                    Region = "South",
+                    MaxActiveApplications = 5,
+                    IsActive = true,
+                    CreatedAt = now.AddMonths(-11)
+                },
+                new ConsultantProfile
+                {
+                    UserId = CentralConsultantUserId,
+                    Region = "Central",
+                    MaxActiveApplications = 5,
+                    IsActive = true,
+                    CreatedAt = now.AddMonths(-10)
+                });
             await _context.SaveChangesAsync();
         }
 
@@ -253,7 +364,7 @@ namespace Franchise.Infrastructure.Persistence
                     ExpectedCapital = 1_500_000_000m,
                     PreferredRegion = "South",
                     Status = ApplicationStatus.Contracted,
-                    AssignedConsultantId = ConsultantUserId,
+                    AssignedConsultantId = SouthConsultantUserId,
                     AssignedAt = now.AddMonths(-7),
                     ReviewedBy = AdminUserId,
                     ReviewedAt = now.AddMonths(-7).AddDays(2),
@@ -272,7 +383,7 @@ namespace Franchise.Infrastructure.Persistence
                     ExpectedCapital = 850_000_000m,
                     PreferredRegion = "North",
                     Status = ApplicationStatus.Contracted,
-                    AssignedConsultantId = ConsultantUserId,
+                    AssignedConsultantId = NorthConsultantUserId,
                     AssignedAt = now.AddMonths(-6),
                     ReviewedBy = AdminUserId,
                     ReviewedAt = now.AddMonths(-6).AddDays(2),
@@ -286,12 +397,12 @@ namespace Franchise.Infrastructure.Persistence
                     Email = "minh.tran.applicant@nike.local",
                     PhoneNumber = "+84-912-345-678",
                     NationalId = "079205777888",
-                    Address = "111 Nguyen Hue, District 1",
+                    Address = "220 Bach Dang, Hai Chau District",
                     BusinessExperience = "2 years in footwear distribution.",
                     ExpectedCapital = 650_000_000m,
-                    PreferredRegion = "South",
+                    PreferredRegion = "Central",
                     Status = ApplicationStatus.Assigned,
-                    AssignedConsultantId = ConsultantUserId,
+                    AssignedConsultantId = CentralConsultantUserId,
                     AssignedAt = now.AddDays(-10),
                     CreatedAt = now.AddDays(-14)
                 });
@@ -343,7 +454,7 @@ namespace Franchise.Infrastructure.Persistence
                     ProposedRoyaltyRate = 6.0m,
                     ProposedDurationMonths = 48,
                     Notes = "Flagship setup for Phu My Hung location.",
-                    SelectedBy = ConsultantUserId,
+                    SelectedBy = SouthConsultantUserId,
                     SelectedAt = now.AddMonths(-6).AddDays(-20),
                     CreatedAt = now.AddMonths(-6).AddDays(-20)
                 },
@@ -355,7 +466,7 @@ namespace Franchise.Infrastructure.Persistence
                     ProposedRoyaltyRate = 8.0m,
                     ProposedDurationMonths = 36,
                     Notes = "Core city-center setup for Hoan Kiem location.",
-                    SelectedBy = ConsultantUserId,
+                    SelectedBy = NorthConsultantUserId,
                     SelectedAt = now.AddMonths(-5).AddDays(-18),
                     CreatedAt = now.AddMonths(-5).AddDays(-18)
                 });
@@ -381,6 +492,11 @@ namespace Franchise.Infrastructure.Persistence
                     Region = "South",
                     ContractFileUrl = "https://storage.example.com/contracts/FC-2026-001.pdf",
                     SignedContractFileUrl = "https://storage.example.com/contracts/FC-2026-001-signed.pdf",
+                    SigningTokenId = Contract1SigningTokenId,
+                    SigningTokenExpiresAt = now.AddMonths(-6).AddDays(-9),
+                    SigningTokenUsedAt = now.AddMonths(-6).AddDays(-10),
+                    OriginalPdfHash = "SEED_PDF_HASH_001",
+                    OriginalPdfFingerprint = "SEED_PDF_FINGERPRINT_001",
                     Status = ContractStatus.FullySigned,
                     FranchiseeSignedAt = now.AddMonths(-6).AddDays(-10),
                     FranchiseeSignatureData = "SEED_FRANCHISEE_SIG_001",
@@ -403,6 +519,11 @@ namespace Franchise.Infrastructure.Persistence
                     Region = "North",
                     ContractFileUrl = "https://storage.example.com/contracts/FC-2026-002.pdf",
                     SignedContractFileUrl = "https://storage.example.com/contracts/FC-2026-002-signed.pdf",
+                    SigningTokenId = Contract2SigningTokenId,
+                    SigningTokenExpiresAt = now.AddMonths(-5).AddDays(-8),
+                    SigningTokenUsedAt = now.AddMonths(-5).AddDays(-9),
+                    OriginalPdfHash = "SEED_PDF_HASH_002",
+                    OriginalPdfFingerprint = "SEED_PDF_FINGERPRINT_002",
                     Status = ContractStatus.FullySigned,
                     FranchiseeSignedAt = now.AddMonths(-5).AddDays(-9),
                     FranchiseeSignatureData = "SEED_FRANCHISEE_SIG_002",
@@ -425,7 +546,7 @@ namespace Franchise.Infrastructure.Persistence
                 {
                     Id = Guid.Parse("51000000-0000-0000-0000-000000000001"),
                     ApplicationId = Application1Id,
-                    ConsultantId = ConsultantUserId,
+                    ConsultantId = SouthConsultantUserId,
                     ContactMethod = "Meeting",
                     Summary = "Reviewed premium package fit and flagship location expectations.",
                     AppointmentDate = now.AddMonths(-6).AddDays(-25),
@@ -437,7 +558,7 @@ namespace Franchise.Infrastructure.Persistence
                 {
                     Id = Guid.Parse("51000000-0000-0000-0000-000000000002"),
                     ApplicationId = Application2Id,
-                    ConsultantId = ConsultantUserId,
+                    ConsultantId = NorthConsultantUserId,
                     ContactMethod = "Phone",
                     Summary = "Aligned on standard package and central Hanoi location.",
                     AppointmentDate = now.AddMonths(-5).AddDays(-23),
@@ -449,11 +570,11 @@ namespace Franchise.Infrastructure.Persistence
                 {
                     Id = Guid.Parse("51000000-0000-0000-0000-000000000003"),
                     ApplicationId = Application3Id,
-                    ConsultantId = ConsultantUserId,
+                    ConsultantId = CentralConsultantUserId,
                     ContactMethod = "Email",
-                    Summary = "Introduced the franchise workflow and requested site details.",
+                    Summary = "Introduced the franchise workflow and requested Central region site details.",
                     AppointmentDate = now.AddDays(-7),
-                    AppointmentLocation = "Remote follow-up",
+                    AppointmentLocation = "Hai Chau, Da Nang",
                     NextAction = "Schedule site inspection",
                     CreatedAt = now.AddDays(-9)
                 });
@@ -484,7 +605,7 @@ namespace Franchise.Infrastructure.Persistence
                     ReviewedBy = AdminUserId,
                     ReviewedAt = now.AddMonths(-6).AddDays(-20),
                     AdminReviewNote = "Approved for premium rollout.",
-                    InspectedBy = ConsultantUserId,
+                    InspectedBy = SouthConsultantUserId,
                     CreatedAt = now.AddMonths(-6).AddDays(-22)
                 },
                 new SiteInspection
@@ -504,7 +625,7 @@ namespace Franchise.Infrastructure.Persistence
                     ReviewedBy = AdminUserId,
                     ReviewedAt = now.AddMonths(-5).AddDays(-18),
                     AdminReviewNote = "Approved for standard rollout.",
-                    InspectedBy = ConsultantUserId,
+                    InspectedBy = NorthConsultantUserId,
                     CreatedAt = now.AddMonths(-5).AddDays(-20)
                 },
                 new SiteInspection
@@ -512,9 +633,9 @@ namespace Franchise.Infrastructure.Persistence
                     Id = Guid.Parse("52000000-0000-0000-0000-000000000003"),
                     ApplicationId = Application3Id,
                     InspectionDate = DateOnly.FromDateTime(now.AddDays(-5)),
-                    AddressLine = "111 Nguyen Hue, District 1",
-                    City = "Ho Chi Minh City",
-                    Region = "South",
+                    AddressLine = "220 Bach Dang, Hai Chau District",
+                    City = "Da Nang",
+                    Region = "Central",
                     Area = 110m,
                     FrontWidth = 8m,
                     IsOwnedByApplicant = false,
@@ -522,7 +643,7 @@ namespace Franchise.Infrastructure.Persistence
                     Notes = "Pending admin review after consultant submission.",
                     Images = "[\"https://storage.example.com/inspection/003-1.jpg\"]",
                     Status = InspectionStatus.Pending,
-                    InspectedBy = ConsultantUserId,
+                    InspectedBy = CentralConsultantUserId,
                     CreatedAt = now.AddDays(-5)
                 });
 

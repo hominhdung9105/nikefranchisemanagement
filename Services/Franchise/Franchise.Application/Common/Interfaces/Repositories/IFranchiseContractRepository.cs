@@ -12,6 +12,7 @@ namespace Franchise.Application.Interface.Repositories
         Task<List<FranchiseContract>> GetContractsByFranchiseeIdAsync(Guid franchiseeId);
         Task<FranchiseContract?> GetActiveContractByFranchiseeIdAsync(Guid franchiseeId, DateTime atUtc);
         Task<bool> UpdateContractSignedByFranchiseeAsync(Guid id);
+        Task<int> ExpireSentContractsAsync(DateTime utcNow);
         Task UpdateContractStatusAsync(Guid id, ContractStatus status, string? rejectReason = null);
         Task UpdateContractAsync(FranchiseContract contract);
     }

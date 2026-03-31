@@ -35,6 +35,7 @@ namespace IAM.Infrastructure.Repositories
                     .ThenInclude(ur => ur.Role)
                 .Include(e => e.StaffProfile)
                 .Include(e => e.FranchiseeProfile)
+                .Include(e => e.SystemProfile)
                 .FirstOrDefaultAsync(e => e.Email == username || e.Username == username);
         }
 
@@ -46,6 +47,7 @@ namespace IAM.Infrastructure.Repositories
                     .ThenInclude(ur => ur.Role)
                 .Include(e => e.StaffProfile)
                 .Include(e => e.FranchiseeProfile)
+                .Include(e => e.SystemProfile)
                 .FirstOrDefaultAsync(e => e.Id == id);
         }
 
@@ -57,6 +59,7 @@ namespace IAM.Infrastructure.Repositories
                     .ThenInclude(ur => ur.Role)
                 .Include(e => e.StaffProfile)
                 .Include(e => e.FranchiseeProfile)
+                .Include(e => e.SystemProfile)
                 .FirstOrDefaultAsync(e => e.Email == email);
         }
 
@@ -67,6 +70,7 @@ namespace IAM.Infrastructure.Repositories
                     .ThenInclude(ur => ur.Role)
                 .Include(u => u.StaffProfile)
                 .Include(u => u.FranchiseeProfile)
+                .Include(u => u.SystemProfile)
                 .ToListAsync();
         }
 

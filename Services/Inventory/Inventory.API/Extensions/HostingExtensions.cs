@@ -13,6 +13,7 @@ using Scalar.AspNetCore;
 using Shared.Common;
 using Shared.Common.Exceptions;
 using Shared.Common.Extensions;
+using Shared.Common.Security;
 using Shared.EventBus.Abstractions;
 using Shared.EventBus.Extensions;
 using Shared.IntegrationEvents.Events.Franchise;
@@ -164,6 +165,7 @@ public static class HostingExtensions
     {
         // Repositories
         services.AddScoped<IStoreRepository, StoreRepository>();
+        services.AddScoped<IInspectorProfileRepository, InspectorProfileRepository>();
         services.AddScoped<IStoreInventoryRepository, StoreInventoryRepository>();
         services.AddScoped<IInventoryTransactionRepository, InventoryTransactionRepository>();
         services.AddScoped<IStoreStatusHistoryRepository, StoreStatusHistoryRepository>();
@@ -171,6 +173,7 @@ public static class HostingExtensions
 
         // Event handlers
         services.AddScoped<FranchiseStoreCreationRequestedIntegrationEventHandler>();
+        services.AddScoped<InternalApiKeyFilter>();
 
         // MediatR — scan Application assembly
         services.AddMediatR(cfg =>

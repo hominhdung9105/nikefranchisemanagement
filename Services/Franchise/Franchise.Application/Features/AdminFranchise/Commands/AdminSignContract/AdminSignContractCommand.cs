@@ -43,7 +43,7 @@ public class AdminSignContractCommandHandler : IRequestHandler<AdminSignContract
         if (contract == null)
             throw new ApiException(ResponseError.ContractNotFound);
 
-        if (contract.Status != ContractStatus.FranchiseeSigned)
+        if (contract.Status is not ContractStatus.FranchiseeSigned and not ContractStatus.Sent)
             throw new ApiException(ResponseError.ContractNotInFranchiseeSignedStatus);
 
         contract.AdminSignedAt      = DateTime.UtcNow;

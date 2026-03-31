@@ -9,6 +9,7 @@ namespace Inventory.Infrastructure.Repositories
     {
         private readonly InventoryDbContext _context;
         private IStoreRepository? _stores;
+        private IInspectorProfileRepository? _inspectorProfiles;
         private IStoreInventoryRepository? _storeInventories;
         private IInventoryTransactionRepository? _inventoryTransactions;
         private IDbContextTransaction? _transaction;
@@ -19,6 +20,7 @@ namespace Inventory.Infrastructure.Repositories
         }
 
         public IStoreRepository Stores => _stores ??= new StoreRepository(_context);
+        public IInspectorProfileRepository InspectorProfiles => _inspectorProfiles ??= new InspectorProfileRepository(_context);
         public IStoreInventoryRepository StoreInventories => _storeInventories ??= new StoreInventoryRepository(_context);
         public IInventoryTransactionRepository InventoryTransactions => _inventoryTransactions ??= new InventoryTransactionRepository(_context);
 

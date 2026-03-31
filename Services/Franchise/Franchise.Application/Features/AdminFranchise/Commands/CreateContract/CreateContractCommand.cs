@@ -1,4 +1,5 @@
 using Shared.Common;
+using Franchise.Application.Common;
 using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Interface.Services;
@@ -89,8 +90,14 @@ public class CreateContractCommandHandler : IRequestHandler<CreateContractComman
             CreatedBy = request.CreatedBy,
             DurationMonths = packageSelection.ProposedDurationMonths,
             PackageSelectionId = packageSelection.Id,
+            SigningTokenId = Guid.NewGuid(),
+            SigningTokenExpiresAt = ContractSigningMetadata.CreateExpiryUtc(),
             CreatedAt = DateTime.UtcNow
         };
+        contract.OriginalPdfFingerprint = ContractSigningMetadata.BuildFingerprint(
+            contract.Id,
+            contract.SigningTokenId,
+            contract.Code);
 
         await _contractRepo.CreateContractAsync(contract);
 
@@ -101,6 +108,7 @@ public class CreateContractCommandHandler : IRequestHandler<CreateContractComman
             var fileName = $"contract_{contract.Code}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf";
             var pdfUrl = await _imageStorageService.UploadImageAsync(pdfStream, fileName, "application/pdf");
             contract.ContractFileUrl = pdfUrl;
+            contract.OriginalPdfHash = ContractSigningMetadata.ComputeSha256(pdfBytes);
             await _contractRepo.UpdateContractAsync(contract);
         }
         catch (Exception ex) { Console.WriteLine($"PDF error: {ex.Message}"); }
@@ -110,7 +118,8 @@ public class CreateContractCommandHandler : IRequestHandler<CreateContractComman
             await _emailService.PublishContractNotificationAsync(
                 franchisee.Email, franchisee.FullName, contract.Code,
                 contract.RoyaltyRate, contract.StartDate, contract.EndDate,
-                contract.Region, contract.Id);
+                contract.Region, contract.Id, contract.SigningTokenId,
+                contract.SigningTokenExpiresAt ?? ContractSigningMetadata.CreateExpiryUtc());
         }
         catch (Exception ex) { Console.WriteLine($"Email event publish error: {ex.Message}"); }
 

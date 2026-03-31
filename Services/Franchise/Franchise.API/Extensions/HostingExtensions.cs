@@ -20,7 +20,9 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Franchise.Infrastructure.Repositories;
 using Franchise.Infrastructure.Services;
 using Franchise.Application.Common.Interfaces.Repositories;
+using Franchise.API.Services;
 using Shared.Common.Extensions;
+using Shared.Common.Security;
 
 namespace Franchise.API.Extensions;
 
@@ -143,6 +145,8 @@ public static class HostingExtensions
         services.AddScoped<IPdfGeneratorService, PdfGeneratorService>();
         services.AddScoped<OrderCompletedIntegrationEventHandler>();
         services.AddScoped<FranchiseeUserCreatedIntegrationEventHandler>();
+        services.AddScoped<InternalApiKeyFilter>();
+        services.AddHostedService<ContractExpiryHostedService>();
 
         services.AddMediatR(cfg => 
         {
@@ -154,6 +158,7 @@ public static class HostingExtensions
             var apiGatewayUrl = configuration["ServiceUrls:ApiGateway"] ?? "http://localhost:5000";
             client.BaseAddress = new Uri(apiGatewayUrl);
             client.Timeout = TimeSpan.FromSeconds(30);
+            client.AddInternalApiKeyHeader(configuration);
         }).AddStandardResilienceHandler();
     }
 

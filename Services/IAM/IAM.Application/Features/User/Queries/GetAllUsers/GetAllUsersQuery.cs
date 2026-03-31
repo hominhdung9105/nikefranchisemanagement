@@ -32,6 +32,14 @@ public class GetAllUsersQueryHandler : IRequestHandler<GetAllUsersQuery, ApiResp
                 Id = u.Id,
                 Username = u.Username,
                 Email = u.Email,
+                FullName = u.SystemProfile != null
+                    ? u.SystemProfile.FullName
+                    : u.StaffProfile != null
+                        ? u.StaffProfile.FullName
+                        : u.FranchiseeProfile != null
+                            ? u.FranchiseeProfile.FullName
+                            : null,
+                PreferredRegion = u.SystemProfile != null ? u.SystemProfile.PreferredRegion : null,
                 Status = u.Status.ToString(),
                 CreatedAt = u.CreatedAt,
                 UpdatedAt = u.UpdatedAt,
