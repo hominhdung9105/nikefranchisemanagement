@@ -1,4 +1,5 @@
 using Inventory.Application.Common.Interfaces;
+using Inventory.Application.Common.Interfaces.Services;
 using Inventory.Domain.Entities;
 using Inventory.Domain.Enums;
 using MediatR;
@@ -14,15 +15,18 @@ public class CreateStoreCommandHandler : IRequestHandler<CreateStoreCommand, Api
 {
     private readonly IStoreRepository _storeRepo;
     private readonly IStoreStatusHistoryRepository _historyRepo;
+    private readonly IStoreProvisioningService _storeProvisioningService;
     private readonly IUnitOfWork _unitOfWork;
 
     public CreateStoreCommandHandler(
         IStoreRepository storeRepo,
         IStoreStatusHistoryRepository historyRepo,
+        IStoreProvisioningService storeProvisioningService,
         IUnitOfWork unitOfWork)
     {
         _storeRepo   = storeRepo;
         _historyRepo = historyRepo;
+        _storeProvisioningService = storeProvisioningService;
         _unitOfWork  = unitOfWork;
     }
 
@@ -63,6 +67,7 @@ public class CreateStoreCommandHandler : IRequestHandler<CreateStoreCommand, Api
         });
 
         await _unitOfWork.SaveChangesAsync();
+        await _storeProvisioningService.EnsureNewStoreProvisionedAsync(store.Id, cancellationToken);
 
         return ApiResponse<StoreResponse>.Success(store.ToResponse(), "Store created successfully");
     }

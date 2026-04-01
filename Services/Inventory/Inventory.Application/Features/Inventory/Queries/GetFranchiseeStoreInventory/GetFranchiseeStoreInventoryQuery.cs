@@ -16,13 +16,16 @@ public class GetFranchiseeStoreInventoryQueryHandler
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IProductCatalogClient _productCatalogClient;
+    private readonly IStoreProvisioningService _storeProvisioningService;
 
     public GetFranchiseeStoreInventoryQueryHandler(
         IUnitOfWork unitOfWork,
-        IProductCatalogClient productCatalogClient)
+        IProductCatalogClient productCatalogClient,
+        IStoreProvisioningService storeProvisioningService)
     {
         _unitOfWork = unitOfWork;
         _productCatalogClient = productCatalogClient;
+        _storeProvisioningService = storeProvisioningService;
     }
 
     public async Task<ApiResponse<PagedResult<FranchiseeStoreInventoryItemDto>>> Handle(
@@ -31,6 +34,12 @@ public class GetFranchiseeStoreInventoryQueryHandler
     {
         var pagination = query.Request ?? new PaginationRequest();
         var inventories = await _unitOfWork.StoreInventories.GetInventoriesByStoreIdAsync(query.StoreId);
+
+        if (inventories.Count == 0)
+        {
+            await _storeProvisioningService.EnsureStoreInventoriesInitializedAsync(query.StoreId, cancellationToken);
+            inventories = await _unitOfWork.StoreInventories.GetInventoriesByStoreIdAsync(query.StoreId);
+        }
 
         if (inventories.Count == 0)
         {

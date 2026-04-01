@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Inventory.Application.Common.Interfaces.Services;
 using Inventory.Application.Features.Common.Dtos;
 using Microsoft.Extensions.Logging;
+using Shared.Common;
 
 namespace Inventory.Infrastructure.ExternalServices;
 
@@ -48,12 +49,30 @@ public class ProductCatalogClient : IProductCatalogClient
             }
 
             response.EnsureSuccessStatusCode();
-            return await response.Content.ReadFromJsonAsync<ProductDetailsDto>(cancellationToken: cancellationToken);
+            var result = await response.Content.ReadFromJsonAsync<ApiResponse<ProductDetailsDto>>(cancellationToken: cancellationToken);
+            return result?.Data;
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to fetch product {ProductId} from Product service.", productId);
             return null;
+        }
+    }
+
+    public async Task<IReadOnlyList<Guid>> GetAllVariantIdsAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var response = await _httpClient.GetAsync("/api/internal/product-variants/all", cancellationToken);
+            response.EnsureSuccessStatusCode();
+
+            return await response.Content.ReadFromJsonAsync<List<Guid>>(cancellationToken: cancellationToken)
+                   ?? new List<Guid>();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to fetch product variant ids from Product service.");
+            return Array.Empty<Guid>();
         }
     }
 

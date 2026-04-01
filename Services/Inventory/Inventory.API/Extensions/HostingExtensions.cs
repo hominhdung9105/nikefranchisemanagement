@@ -5,6 +5,7 @@ using Inventory.Application.Common.Interfaces.Services;
 using Inventory.Infrastructure.ExternalServices;
 using Inventory.Infrastructure.Persistence;
 using Inventory.Infrastructure.Repositories;
+using Inventory.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -63,6 +64,7 @@ public static class HostingExtensions
         {
             client.BaseAddress = new Uri(builder.Configuration["Services:Product"]
                 ?? throw new InvalidOperationException("Product service URL not configured"));
+            client.AddInternalApiKeyHeader(builder.Configuration);
         });
 
         ConfigureSecurity(builder.Services, builder.Configuration);
@@ -169,6 +171,7 @@ public static class HostingExtensions
         services.AddScoped<IStoreInventoryRepository, StoreInventoryRepository>();
         services.AddScoped<IInventoryTransactionRepository, InventoryTransactionRepository>();
         services.AddScoped<IStoreStatusHistoryRepository, StoreStatusHistoryRepository>();
+        services.AddScoped<IStoreProvisioningService, StoreProvisioningService>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         // Event handlers

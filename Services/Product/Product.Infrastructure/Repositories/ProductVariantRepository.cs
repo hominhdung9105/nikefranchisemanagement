@@ -30,6 +30,14 @@ namespace Product.Infrastructure.Repositories
                 .FirstOrDefaultAsync(v => v.Sku == sku);
         }
 
+        public async Task<IReadOnlyList<Guid>> GetAllIdsAsync()
+        {
+            return await _context.ProductVariants
+                .AsNoTracking()
+                .Select(v => v.Id)
+                .ToListAsync();
+        }
+
         public async Task<IReadOnlyList<Guid>> GetAllActiveIdsAsync()
         {
             return await _context.ProductVariants

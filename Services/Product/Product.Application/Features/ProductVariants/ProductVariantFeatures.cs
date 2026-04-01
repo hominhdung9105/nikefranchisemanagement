@@ -9,6 +9,7 @@ namespace Product.Application.Features.ProductVariants;
 
 public record GetProductVariantByIdQuery(Guid Id) : IRequest<ApiResponse<ProductVariantResponse>>;
 public record GetProductVariantBySkuQuery(string Sku) : IRequest<ApiResponse<ProductVariantResponse>>;
+public record GetAllProductVariantIdsQuery() : IRequest<ApiResponse<IReadOnlyList<Guid>>>;
 public record GetAllActiveProductVariantIdsQuery() : IRequest<ApiResponse<IReadOnlyList<Guid>>>;
 public record AddProductVariantCommand(Guid ProductId, ProductVariant Variant) : IRequest<ApiResponse<ProductVariantResponse>>;
 public record UpdateProductVariantCommand(ProductVariant Variant) : IRequest<Unit>;
@@ -58,6 +59,22 @@ public class GetAllActiveProductVariantIdsQueryHandler
         CancellationToken cancellationToken)
     {
         var variantIds = await _unitOfWork.ProductVariants.GetAllActiveIdsAsync();
+        return ApiResponse<IReadOnlyList<Guid>>.Success(variantIds);
+    }
+}
+
+public class GetAllProductVariantIdsQueryHandler
+    : IRequestHandler<GetAllProductVariantIdsQuery, ApiResponse<IReadOnlyList<Guid>>>
+{
+    private readonly IUnitOfWork _unitOfWork;
+
+    public GetAllProductVariantIdsQueryHandler(IUnitOfWork unitOfWork) => _unitOfWork = unitOfWork;
+
+    public async Task<ApiResponse<IReadOnlyList<Guid>>> Handle(
+        GetAllProductVariantIdsQuery request,
+        CancellationToken cancellationToken)
+    {
+        var variantIds = await _unitOfWork.ProductVariants.GetAllIdsAsync();
         return ApiResponse<IReadOnlyList<Guid>>.Success(variantIds);
     }
 }
