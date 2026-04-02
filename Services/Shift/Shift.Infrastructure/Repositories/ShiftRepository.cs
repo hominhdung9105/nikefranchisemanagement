@@ -34,19 +34,18 @@ public class ShiftRepository(ShiftDbContext dbContext) : IShiftRepository
     public async Task AddAsync(WorkShift shift)
     {
         await dbContext.WorkShifts.AddAsync(shift);
-        await dbContext.SaveChangesAsync();
     }
 
     public async Task UpdateAsync(WorkShift shift)
     {
         dbContext.WorkShifts.Update(shift);
-        await dbContext.SaveChangesAsync();
+        await Task.CompletedTask;
     }
 
     public async Task DeleteAsync(WorkShift shift)
     {
         dbContext.WorkShifts.Remove(shift);
-        await dbContext.SaveChangesAsync();
+        await Task.CompletedTask;
     }
 
     private static IQueryable<WorkShift> ApplyRange(IQueryable<WorkShift> query, DateTime? from, DateTime? to)

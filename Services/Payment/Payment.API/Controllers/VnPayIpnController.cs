@@ -1,30 +1,28 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
-using Payment.Application.Interface.Repositories;
-using Payment.Application.Interface.Services;
-using Payment.Application.Services;
-using Payment.Domain.Enums;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.WebUtilities;
+using Payment.Application.Features.Payments.Commands;
+using Payment.API.Services;
 
 namespace Payment.API.Controllers;
 
 [ApiController]
 [Route("api/payments/vnpay")]
+[AllowAnonymous]
 public class VnPayIpnController : ControllerBase
 {
-    private readonly IUnitOfWork _uow;
-    private readonly IConfiguration _configuration;
-    private readonly IOrderCompletionClient _orderCompletion;
+    private readonly IMediator _mediator;
+    private readonly PaymentOutboxDispatchService _dispatchService;
     private readonly ILogger<VnPayIpnController> _logger;
 
     public VnPayIpnController(
-        IUnitOfWork uow,
-        IConfiguration configuration,
-        IOrderCompletionClient orderCompletion,
+        IMediator mediator,
+        PaymentOutboxDispatchService dispatchService,
         ILogger<VnPayIpnController> logger)
     {
-        _uow = uow;
-        _configuration = configuration;
-        _orderCompletion = orderCompletion;
+        _mediator = mediator;
+        _dispatchService = dispatchService;
         _logger = logger;
     }
 
@@ -32,61 +30,66 @@ public class VnPayIpnController : ControllerBase
     [HttpGet("ipn")]
     public async Task<IActionResult> Ipn()
     {
+        var dict = await CollectPayloadAsync();
+        var result = await _mediator.Send(new ProcessVnPayIpnCommand(dict));
+        return new ContentResult
+        {
+            StatusCode = result.StatusCode,
+            ContentType = result.ContentType,
+            Content = result.Body
+        };
+    }
+
+    [HttpPost("return")]
+    [HttpGet("return")]
+    public async Task<IActionResult> Return()
+    {
+        var dict = await CollectPayloadAsync();
+        var result = await _mediator.Send(new ProcessVnPayIpnCommand(dict));
+
+        if (dict.TryGetValue("vnp_ResponseCode", out var responseCode)
+            && string.Equals(responseCode, "00", StringComparison.Ordinal))
+        {
+            try
+            {
+                await _dispatchService.DispatchPendingMessagesAsync(20, HttpContext.RequestAborted);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to eagerly dispatch payment outbox after VNPAY return.");
+            }
+        }
+
+        if (dict.TryGetValue("redirect", out var redirectUrl)
+            && !string.IsNullOrWhiteSpace(redirectUrl))
+        {
+            var redirectQuery = dict
+                .Where(kv => kv.Key.StartsWith("vnp_", StringComparison.Ordinal))
+                .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
+
+            return Redirect(QueryHelpers.AddQueryString(redirectUrl, redirectQuery));
+        }
+
+        return new ContentResult
+        {
+            StatusCode = result.StatusCode,
+            ContentType = result.ContentType,
+            Content = result.Body
+        };
+    }
+
+    private async Task<Dictionary<string, string>> CollectPayloadAsync()
+    {
         var dict = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var kv in Request.Query)
             dict[kv.Key] = kv.Value.ToString();
+
         if (Request.HasFormContentType)
         {
             foreach (var kv in Request.Form)
                 dict[kv.Key] = kv.Value.ToString();
         }
 
-        var secret = _configuration["VnPay:HashSecret"] ?? "";
-        if (!VnPayUrlBuilder.ValidateSignature(dict, secret, out var txnRef, out var amountVnd100, out var responseCode))
-        {
-            _logger.LogWarning("VNPAY IPN invalid signature");
-            return Content("{\"RspCode\":\"97\",\"Message\":\"Invalid signature\"}", "application/json");
-        }
-
-        if (string.IsNullOrEmpty(txnRef) || !Guid.TryParseExact(txnRef, "N", out var paymentId))
-            return Content("{\"RspCode\":\"01\",\"Message\":\"Invalid txn\"}", "application/json");
-
-        var payment = await _uow.Payments.GetByIdAsync(paymentId);
-        if (payment == null)
-            return Content("{\"RspCode\":\"01\",\"Message\":\"Payment not found\"}", "application/json");
-
-        var expectedAmount = (long)(payment.Amount * 100m);
-        if (amountVnd100 != expectedAmount)
-        {
-            _logger.LogWarning("VNPAY amount mismatch for payment {PaymentId}", paymentId);
-            return Content("{\"RspCode\":\"04\",\"Message\":\"Invalid amount\"}", "application/json");
-        }
-
-        if (responseCode != "00")
-        {
-            payment.Status = PaymentStatus.Failed;
-            await _uow.Payments.UpdateAsync(payment);
-            await _uow.SaveChangesAsync();
-            return Content("{\"RspCode\":\"00\",\"Message\":\"Confirm Success\"}", "application/json");
-        }
-
-        if (payment.Status == PaymentStatus.Paid)
-            return Content("{\"RspCode\":\"00\",\"Message\":\"Confirm Success\"}", "application/json");
-
-        var orderOk = await _orderCompletion.NotifyOrderPaidAsync(payment.OrderId);
-        if (!orderOk)
-        {
-            _logger.LogError("Order completion failed for order {OrderId}", payment.OrderId);
-            return StatusCode(500, "{\"RspCode\":\"99\",\"Message\":\"Order processing failed\"}");
-        }
-
-        dict.TryGetValue("vnp_TransactionNo", out var txnNo);
-        payment.Status = PaymentStatus.Paid;
-        payment.TransactionCode = string.IsNullOrEmpty(txnNo) ? txnRef : txnNo;
-        payment.PaidAt = DateTime.UtcNow;
-        await _uow.Payments.UpdateAsync(payment);
-        await _uow.SaveChangesAsync();
-
-        return Content("{\"RspCode\":\"00\",\"Message\":\"Confirm Success\"}", "application/json");
+        return dict;
     }
 }

@@ -1,4 +1,4 @@
-using Shared.Common.Dtos;
+﻿using Shared.Common.Dtos;
 
 namespace IAM.Application.Features.Common.Dtos.UserDtos
 {
@@ -6,6 +6,17 @@ namespace IAM.Application.Features.Common.Dtos.UserDtos
     {
         public List<Guid>? StoreIds { get; set; }
         public string? Role { get; set; }
+    }
+
+    public class InternalStoreMembershipCheckRequestDto
+    {
+        public Guid UserId { get; set; }
+        public Guid StoreId { get; set; }
+    }
+
+    public class InternalStoreMembershipCheckResponseDto
+    {
+        public bool IsMember { get; set; }
     }
 
     public class UpdateStaffRequestDto
@@ -27,7 +38,7 @@ namespace IAM.Application.Features.Common.Dtos.UserDtos
 
         public string Position { get; set; } = "Staff";
 
-        /// <summary>Role để gán quyền ngay khi tạo</summary>
+        /// <summary>Role được gán quyền ngay khi tạo</summary>
         public string Role { get; set; } = "Staff";
     }
 

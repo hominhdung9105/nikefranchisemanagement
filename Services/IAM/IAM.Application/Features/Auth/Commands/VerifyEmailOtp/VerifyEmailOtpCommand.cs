@@ -30,7 +30,7 @@ public class VerifyEmailOtpCommandHandler : IRequestHandler<VerifyEmailOtpComman
     {
         var email = request.Dto.Email.Trim();
         var otpCode = request.Dto.OtpCode.Trim();
-        var user = await _unitOfWork.Auth.GetUserByEmail(email)
+        var user = await _unitOfWork.Auth.GetUserBasicByEmailAsync(email)
             ?? throw new ApiException(ResponseError.UserNotFound);
 
         if (user.IsEmailVerified)
@@ -58,3 +58,4 @@ public class VerifyEmailOtpCommandHandler : IRequestHandler<VerifyEmailOtpComman
         return ApiResponse<string>.Success("Email verified successfully.");
     }
 }
+

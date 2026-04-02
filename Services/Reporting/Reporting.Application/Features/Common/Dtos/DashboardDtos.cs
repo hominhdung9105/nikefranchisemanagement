@@ -76,6 +76,7 @@ public class FranchiseeRoyaltySummaryDto
     public Guid     FranchiseeId   { get; set; }
     public string   FranchiseeName { get; set; } = string.Empty;
     public decimal  RoyaltyThisMonth { get; set; }
+    public decimal  RoyaltyThisYear { get; set; }
     public decimal  RoyaltyTotal   { get; set; }
     public DateTime LastPaymentDate { get; set; }
 }

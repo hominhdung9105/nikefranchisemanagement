@@ -96,14 +96,14 @@ public static class HostingExtensions
 
         services.AddHttpClient<IOrderIntegrationService, OrderIntegrationService>(client =>
         {
-            client.BaseAddress = new Uri(configuration["ServiceUrls:ApiGateway"] ?? "http://localhost:5000");
+            client.BaseAddress = new Uri(configuration["ServiceUrls:ApiGateway"] ?? "http://localhost:5003");
             client.Timeout = TimeSpan.FromSeconds(30);
             client.AddInternalApiKeyHeader(configuration);
         }).AddStandardResilienceHandler();
 
         services.AddHttpClient<IPaymentIntegrationService, PaymentIntegrationService>(client =>
         {
-            client.BaseAddress = new Uri(configuration["ServiceUrls:ApiGateway"] ?? "http://localhost:5000");
+            client.BaseAddress = new Uri(configuration["ServiceUrls:ApiGateway"] ?? "http://localhost:5003");
             client.Timeout = TimeSpan.FromSeconds(30);
             client.AddInternalApiKeyHeader(configuration);
         }).AddStandardResilienceHandler();

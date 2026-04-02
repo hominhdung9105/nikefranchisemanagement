@@ -28,7 +28,7 @@ namespace Franchise.Infrastructure.Repositories
                 .SumAsync(x => x.RoyaltyAmount);
         }
 
-        public async Task<List<FranchiseeRoyaltyAggregateDto>> GetRoyaltySummaryAggregatesAsync(string currentPeriod)
+        public async Task<List<FranchiseeRoyaltyAggregateDto>> GetRoyaltySummaryAggregatesAsync(string currentPeriod, string currentYearPrefix)
         {
             return await _context.RoyaltyTransactions
                 .AsNoTracking()
@@ -38,6 +38,9 @@ namespace Franchise.Infrastructure.Repositories
                     FranchiseeId = group.Key,
                     RoyaltyThisMonth = group
                         .Where(x => x.Period == currentPeriod)
+                        .Sum(x => x.RoyaltyAmount),
+                    RoyaltyThisYear = group
+                        .Where(x => x.Period.StartsWith(currentYearPrefix))
                         .Sum(x => x.RoyaltyAmount),
                     RoyaltyTotal = group.Sum(x => x.RoyaltyAmount),
                     LastPaymentDate = group.Max(x => (DateTime?)x.CreatedAt)
@@ -93,6 +96,13 @@ namespace Franchise.Infrastructure.Repositories
                     AdminRevenue = group.Sum(x => x.RoyaltyAmount)
                 })
                 .ToList();
+        }
+
+        public async Task<Domain.Entities.RoyaltyTransaction?> GetByOrderIdAsync(Guid orderId)
+        {
+            return await _context.RoyaltyTransactions
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.OrderId == orderId);
         }
 
         public async Task CreateRoyaltyTransactionAsync(Domain.Entities.RoyaltyTransaction transaction)

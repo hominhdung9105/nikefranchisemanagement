@@ -16,7 +16,7 @@ public class OrderRepository : IOrderRepository
         => await _context.Orders.FindAsync(id);
 
     public async Task<IReadOnlyList<Order.Domain.Entities.Order>> GetAllAsync()
-        => await _context.Orders.ToListAsync();
+        => await _context.Orders.AsNoTracking().ToListAsync();
 
     public async Task<Order.Domain.Entities.Order> AddAsync(Order.Domain.Entities.Order entity)
     {
@@ -37,76 +37,101 @@ public class OrderRepository : IOrderRepository
     }
 
     public async Task<Order.Domain.Entities.Order?> GetByCodeAsync(string code)
-        => await _context.Orders.FirstOrDefaultAsync(o => o.Code == code);
+        => await _context.Orders
+            .AsNoTracking()
+            .Include(o => o.OrderItems)
+            .FirstOrDefaultAsync(o => o.Code == code);
 
     public async Task<Order.Domain.Entities.Order?> GetOrderWithDetailsAsync(Guid id)
-        => await _context.Orders.Include(o => o.OrderItems).FirstOrDefaultAsync(o => o.Id == id);
+        => await _context.Orders.AsNoTracking().Include(o => o.OrderItems).FirstOrDefaultAsync(o => o.Id == id);
 
     public async Task<IReadOnlyList<Order.Domain.Entities.Order>> GetOrdersByStoreIdAsync(Guid storeId)
-        => await _context.Orders.Where(o => o.StoreId == storeId).OrderByDescending(o => o.CreatedAt).ToListAsync();
+        => await _context.Orders
+            .AsNoTracking()
+            .Include(o => o.OrderItems)
+            .Where(o => o.StoreId == storeId)
+            .OrderByDescending(o => o.CreatedAt)
+            .ToListAsync();
 
     public async Task<IReadOnlyList<Order.Domain.Entities.Order>> GetOrdersByStatusAsync(OrderStatus status)
-        => await _context.Orders.Where(o => o.Status == status).OrderByDescending(o => o.CreatedAt).ToListAsync();
+        => await _context.Orders.AsNoTracking().Where(o => o.Status == status).OrderByDescending(o => o.CreatedAt).ToListAsync();
 
     public async Task<bool> ExistsByCodeAsync(string code)
         => await _context.Orders.AnyAsync(o => o.Code == code);
 
-    // ── Revenue queries ──────────────────────────────────────────────────────
-
     public async Task<(decimal TotalAmount, decimal TotalRoyalty, decimal TotalNet)>
         GetFranchiseeRevenueSummaryAsync(Guid franchiseeId, DateTime startDate, DateTime endDate)
     {
-        var rows = await _context.Orders
+        var summary = await _context.Orders
+            .AsNoTracking()
             .Where(o => o.FranchiseeId == franchiseeId
                      && o.CreatedAt >= startDate
                      && o.CreatedAt < endDate
                      && o.PaymentStatus == PaymentStatus.Paid
                      && o.Status == OrderStatus.Delivered)
-            .Select(o => new { o.TotalAmount, o.RoyaltyFee, o.NetRevenue })
-            .ToListAsync();
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                TotalAmount = g.Sum(o => o.TotalAmount),
+                TotalRoyalty = g.Sum(o => o.RoyaltyFee),
+                TotalNet = g.Sum(o => o.NetRevenue)
+            })
+            .FirstOrDefaultAsync();
 
-        return (
-            rows.Sum(r => r.TotalAmount),
-            rows.Sum(r => r.RoyaltyFee),
-            rows.Sum(r => r.NetRevenue)
-        );
+        return summary == null
+            ? (0m, 0m, 0m)
+            : (summary.TotalAmount, summary.TotalRoyalty, summary.TotalNet);
     }
 
     public async Task<List<MonthlyRevenueDto>> GetMonthlyRevenueWithRoyaltyAsync(Guid franchiseeId, int monthsBack)
     {
-        var cutoff = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1).AddMonths(-monthsBack + 1);
+        var now = DateTime.UtcNow;
+        var firstMonthUtc = new DateTime(now.Year, now.Month, 1);
+        var cutoff = firstMonthUtc.AddMonths(-monthsBack + 1);
 
-        var rows = await _context.Orders
-            .Where(o => o.FranchiseeId == franchiseeId && o.CreatedAt >= cutoff
+        var aggregates = await _context.Orders
+            .AsNoTracking()
+            .Where(o => o.FranchiseeId == franchiseeId
+                     && o.CreatedAt >= cutoff
                      && o.PaymentStatus == PaymentStatus.Paid
                      && o.Status == OrderStatus.Delivered)
-            .Select(o => new { o.CreatedAt, o.TotalAmount, o.RoyaltyFee, o.NetRevenue })
+            .GroupBy(o => new { o.CreatedAt.Year, o.CreatedAt.Month })
+            .Select(g => new MonthlyRevenueDto
+            {
+                Year = g.Key.Year,
+                Month = g.Key.Month,
+                TotalAmount = g.Sum(o => o.TotalAmount),
+                TotalRoyaltyFee = g.Sum(o => o.RoyaltyFee),
+                TotalNetRevenue = g.Sum(o => o.NetRevenue)
+            })
             .ToListAsync();
 
-        // Build full 6-month list (kể cả tháng chưa có đơn)
-        var result = new List<MonthlyRevenueDto>();
+        var aggregateMap = aggregates.ToDictionary(x => (x.Year, x.Month));
+        var result = new List<MonthlyRevenueDto>(monthsBack);
+
         for (int i = monthsBack - 1; i >= 0; i--)
         {
-            var target = DateTime.UtcNow.AddMonths(-i);
-            var yr = target.Year;
-            var mo = target.Month;
-            var group = rows.Where(r => r.CreatedAt.Year == yr && r.CreatedAt.Month == mo);
+            var target = now.AddMonths(-i);
+            var key = (target.Year, target.Month);
 
-            result.Add(new MonthlyRevenueDto
-            {
-                Year            = yr,
-                Month           = mo,
-                TotalAmount     = group.Sum(r => r.TotalAmount),
-                TotalRoyaltyFee = group.Sum(r => r.RoyaltyFee),
-                TotalNetRevenue = group.Sum(r => r.NetRevenue)
-            });
+            result.Add(aggregateMap.TryGetValue(key, out var existing)
+                ? existing
+                : new MonthlyRevenueDto
+                {
+                    Year = key.Year,
+                    Month = key.Month,
+                    TotalAmount = 0m,
+                    TotalRoyaltyFee = 0m,
+                    TotalNetRevenue = 0m
+                });
         }
+
         return result;
     }
 
     public async Task<List<StoreRevenueDto>> GetRevenueByStoreAsync(Guid franchiseeId, DateTime? from = null, DateTime? to = null)
     {
-        var query = _context.Orders.Where(o => o.FranchiseeId == franchiseeId
+        var query = _context.Orders.AsNoTracking().Where(o => o.FranchiseeId == franchiseeId
             && o.PaymentStatus == PaymentStatus.Paid
             && o.Status == OrderStatus.Delivered);
         if (from.HasValue) query = query.Where(o => o.CreatedAt >= from.Value);
@@ -116,9 +141,9 @@ public class OrderRepository : IOrderRepository
             .GroupBy(o => o.StoreId)
             .Select(g => new StoreRevenueDto
             {
-                StoreId         = g.Key,
-                StoreName       = string.Empty,   // sẽ enrich phía service nếu cần
-                TotalAmount     = g.Sum(o => o.TotalAmount),
+                StoreId = g.Key,
+                StoreName = string.Empty,
+                TotalAmount = g.Sum(o => o.TotalAmount),
                 TotalRoyaltyFee = g.Sum(o => o.RoyaltyFee),
                 TotalNetRevenue = g.Sum(o => o.NetRevenue)
             })
@@ -128,9 +153,9 @@ public class OrderRepository : IOrderRepository
         return rows;
     }
 
-    // ── Legacy ───────────────────────────────────────────────────────────────
     public async Task<decimal> GetFranchiseeRevenueAsync(Guid franchiseeId, DateTime startDate, DateTime endDate)
         => await _context.Orders
+            .AsNoTracking()
             .Where(o => o.FranchiseeId == franchiseeId && o.CreatedAt >= startDate && o.CreatedAt < endDate
                 && o.PaymentStatus == PaymentStatus.Paid && o.Status == OrderStatus.Delivered)
             .SumAsync(o => o.TotalAmount);
@@ -138,14 +163,21 @@ public class OrderRepository : IOrderRepository
     public async Task<Dictionary<string, decimal>> GetMonthlyRevenueBreakdownAsync(Guid franchiseeId, int monthsBack)
     {
         var startDate = DateTime.UtcNow.AddMonths(-monthsBack);
-        var orders    = await _context.Orders
+        var monthlyTotals = await _context.Orders
+            .AsNoTracking()
             .Where(o => o.FranchiseeId == franchiseeId && o.CreatedAt >= startDate
                 && o.PaymentStatus == PaymentStatus.Paid && o.Status == OrderStatus.Delivered)
+            .GroupBy(o => new { o.CreatedAt.Year, o.CreatedAt.Month })
+            .Select(g => new
+            {
+                g.Key.Year,
+                g.Key.Month,
+                TotalAmount = g.Sum(o => o.TotalAmount)
+            })
             .ToListAsync();
 
-        return orders
-            .GroupBy(o => o.CreatedAt.ToString("yyyy-MM"))
-            .ToDictionary(g => g.Key, g => g.Sum(o => o.TotalAmount));
+        return monthlyTotals.ToDictionary(
+            x => $"{x.Year:D4}-{x.Month:D2}",
+            x => x.TotalAmount);
     }
 }
-

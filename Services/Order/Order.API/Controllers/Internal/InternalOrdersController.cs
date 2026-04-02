@@ -11,6 +11,7 @@ namespace Order.API.Controllers.Internal;
 [InternalApiKey]
 public class InternalOrdersController : ControllerBase
 {
+    private const string MessageIdHeader = "X-Message-Id";
     private readonly IMediator _mediator;
 
     public InternalOrdersController(IMediator mediator)
@@ -19,8 +20,10 @@ public class InternalOrdersController : ControllerBase
     }
 
     [HttpPost("{orderId:guid}/complete-payment")]
-    public async Task<IActionResult> CompletePayment(Guid orderId)
-        => Ok(await _mediator.Send(new CompleteOrderPaymentCommand(orderId)));
+    public async Task<IActionResult> CompletePayment(
+        Guid orderId,
+        [FromHeader(Name = MessageIdHeader)] Guid? messageId)
+        => Ok(await _mediator.Send(new CompleteOrderPaymentCommand(orderId, messageId)));
 
     [HttpGet("metrics/{storeId:guid}")]
     public async Task<IActionResult> GetStoreMetrics(Guid storeId)

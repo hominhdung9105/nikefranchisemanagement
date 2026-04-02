@@ -1,3 +1,4 @@
+﻿using IAM.Application.Common.Interfaces.Repositories;
 using IAM.Application.Features.Common.Dtos.UserDtos;
 using IAM.Application.Features.User.Commands.ActivateUser;
 using IAM.Application.Features.User.Commands.CreateStaff;
@@ -17,8 +18,13 @@ namespace IAM.API.Controllers.Internal;
 public class InternalUsersController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly IUnitOfWork _unitOfWork;
 
-    public InternalUsersController(IMediator mediator) => _mediator = mediator;
+    public InternalUsersController(IMediator mediator, IUnitOfWork unitOfWork)
+    {
+        _mediator = mediator;
+        _unitOfWork = unitOfWork;
+    }
 
     [HttpPost("staff/by-stores")]
     public async Task<IActionResult> GetStaffByStores([FromBody] StaffUserRequestDto request)
@@ -31,6 +37,19 @@ public class InternalUsersController : ControllerBase
         var pagination = new PaginationRequest { Page = page, PageSize = pageSize };
         var result = await _mediator.Send(new GetStaffByStoresQuery(request.StoreIds, request.Role, pagination));
         return Ok(result.Data?.Items ?? Array.Empty<StaffUserResponseDto>());
+    }
+
+    [HttpPost("store-membership/check")]
+    public async Task<IActionResult> CheckStoreMembership([FromBody] InternalStoreMembershipCheckRequestDto request)
+    {
+        var isMember = request.StoreId != Guid.Empty
+            && request.UserId != Guid.Empty
+            && await _unitOfWork.Auth.IsUserAssignedToStoreAsync(request.UserId, request.StoreId);
+
+        return Ok(new InternalStoreMembershipCheckResponseDto
+        {
+            IsMember = isMember
+        });
     }
 
     [HttpGet("franchisee/{franchiseeId:guid}/staff")]
@@ -64,3 +83,4 @@ public class InternalUsersController : ControllerBase
     public async Task<IActionResult> Deactivate(Guid id)
         => Ok(await _mediator.Send(new DeactivateUserCommand(id)));
 }
+

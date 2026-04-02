@@ -16,13 +16,14 @@ public class AdminDashboardService : IAdminDashboardService
         var breakdowns = await _integrationService.GetAdminRoyaltySummaryAsync();
 
         var totalThisMonth = breakdowns.Sum(b => b.RoyaltyThisMonth);
+        var totalThisYear  = breakdowns.Sum(b => b.RoyaltyThisYear);
         var totalAllTime   = breakdowns.Sum(b => b.RoyaltyTotal);
 
         var dto = new AdminDashboardDto
         {
             MonthsBack            = monthsBack,
             TotalRoyaltyThisMonth = totalThisMonth,
-            TotalRoyaltyThisYear  = totalAllTime,
+            TotalRoyaltyThisYear  = totalThisYear,
             TotalRoyaltyAllTime   = totalAllTime,
             ActiveFranchiseeCount = breakdowns.Count,
             FranchiseeBreakdowns  = breakdowns

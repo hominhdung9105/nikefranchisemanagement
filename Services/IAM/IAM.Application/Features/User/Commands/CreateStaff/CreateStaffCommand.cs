@@ -45,7 +45,7 @@ public class CreateStaffCommandHandler : IRequestHandler<CreateStaffCommand, Api
         if (await _unitOfWork.Auth.IsHaveUserByUsername(username))
             throw new ApiException(ResponseError.UserAlreadyExists);
 
-        if (await _unitOfWork.Auth.GetUserByEmail(email) != null)
+        if (await _unitOfWork.Auth.GetUserBasicByEmailAsync(email) != null)
             throw new ApiException(ResponseError.EmailAlreadyExists);
 
         var hasher = new PasswordHasher<DomainUser>();
@@ -128,4 +128,5 @@ public class CreateStaffCommandHandler : IRequestHandler<CreateStaffCommand, Api
                 .ToArray());
     }
 }
+
 

@@ -26,7 +26,8 @@ public class GetRoyaltySummaryQueryHandler
         CancellationToken cancellationToken)
     {
         var currentPeriod = DateTime.UtcNow.ToString("yyyy-MM");
-        var aggregates = await _royaltyTransactionRepository.GetRoyaltySummaryAggregatesAsync(currentPeriod);
+        var currentYearPrefix = DateTime.UtcNow.ToString("yyyy-");
+        var aggregates = await _royaltyTransactionRepository.GetRoyaltySummaryAggregatesAsync(currentPeriod, currentYearPrefix);
         var aggregateMap = aggregates.ToDictionary(x => x.FranchiseeId);
 
         var franchisees = await _franchiseeRepository.GetAllFranchiseesAsync();
@@ -42,6 +43,7 @@ public class GetRoyaltySummaryQueryHandler
                     FranchiseeId = franchisee.Id,
                     FranchiseeName = franchisee.FullName,
                     RoyaltyThisMonth = aggregate?.RoyaltyThisMonth ?? 0m,
+                    RoyaltyThisYear = aggregate?.RoyaltyThisYear ?? 0m,
                     RoyaltyTotal = aggregate?.RoyaltyTotal ?? 0m,
                     LastPaymentDate = aggregate?.LastPaymentDate ?? DateTime.MinValue
                 };

@@ -9,6 +9,7 @@ namespace Order.Infrastructure.Repositories
         private readonly OrderDbContext _context;
         private IOrderRepository? _orders;
         private IOrderItemRepository? _orderItems;
+        private IOrderInboxRepository? _inboxMessages;
         private IDbContextTransaction? _transaction;
 
         public UnitOfWork(OrderDbContext context)
@@ -18,6 +19,7 @@ namespace Order.Infrastructure.Repositories
 
         public IOrderRepository Orders => _orders ??= new OrderRepository(_context);
         public IOrderItemRepository OrderItems => _orderItems ??= new OrderItemRepository(_context);
+        public IOrderInboxRepository InboxMessages => _inboxMessages ??= new OrderInboxRepository(_context);
 
         public async Task<int> SaveChangesAsync()
         {

@@ -9,6 +9,7 @@ namespace Payment.Infrastructure.Repositories
     {
         private readonly PaymentDbContext _context;
         private IPaymentRepository? _payments;
+        private IPaymentOutboxRepository? _outboxMessages;
         private IDbContextTransaction? _transaction;
 
         public UnitOfWork(PaymentDbContext context)
@@ -17,6 +18,7 @@ namespace Payment.Infrastructure.Repositories
         }
 
         public IPaymentRepository Payments => _payments ??= new PaymentRepository(_context);
+        public IPaymentOutboxRepository OutboxMessages => _outboxMessages ??= new PaymentOutboxRepository(_context);
 
         public async Task<int> SaveChangesAsync()
         {

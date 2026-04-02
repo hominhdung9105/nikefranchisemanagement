@@ -51,6 +51,22 @@ public class OrderRoyaltyIntegrationService : IOrderRoyaltyIntegrationService
         if (request.RoyaltyFee <= 0)
             throw new ApiException(ResponseError.RoyaltyFeeMustBePositive);
 
+        var existingTransaction = await _royaltyTransactionRepository.GetByOrderIdAsync(request.ReferenceId);
+        if (existingTransaction != null)
+        {
+            return ApiResponse<CreateRoyaltyTransactionResponse>.Success(new CreateRoyaltyTransactionResponse
+            {
+                Id = existingTransaction.Id,
+                FranchiseeId = existingTransaction.FranchiseeId,
+                ContractId = existingTransaction.ContractId,
+                OrderId = existingTransaction.OrderId,
+                RoyaltyRate = existingTransaction.RoyaltyRate,
+                RoyaltyAmount = existingTransaction.RoyaltyAmount,
+                Period = existingTransaction.Period,
+                CreatedAt = existingTransaction.CreatedAt
+            });
+        }
+
         var contract = await _contractRepository.GetActiveContractByFranchiseeIdAsync(request.FranchiseeId, DateTime.UtcNow);
         if (contract == null)
             throw new ApiException(ResponseError.ContractNotFound);

@@ -105,7 +105,7 @@ public static class HostingExtensions
 
         services.AddHttpClient<IReportingIntegrationService, ReportingIntegrationService>(client =>
         {
-            client.BaseAddress = new Uri(configuration["ServiceUrls:ApiGateway"] ?? "http://localhost:5000");
+            client.BaseAddress = new Uri(configuration["ServiceUrls:ApiGateway"] ?? "http://localhost:5003");
             client.Timeout     = TimeSpan.FromSeconds(30);
             client.AddInternalApiKeyHeader(configuration);
         }).AddStandardResilienceHandler();

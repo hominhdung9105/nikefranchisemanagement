@@ -1,4 +1,4 @@
-using System.Net.Http.Json;
+﻿using System.Net.Http.Json;
 using Microsoft.Extensions.Logging;
 using Shift.Application.Common.Interfaces;
 
@@ -11,21 +11,26 @@ public class StaffDirectoryService(HttpClient httpClient, ILogger<StaffDirectory
         try
         {
             var response = await httpClient.PostAsJsonAsync(
-                "/api/internal/users/staff/by-stores",
+                "/api/internal/users/store-membership/check",
                 new
                 {
-                    StoreIds = new[] { storeId },
-                    Role = "Staff",
-                    Page = 1,
-                    PageSize = 1000
+                    UserId = staffUserId,
+                    StoreId = storeId
                 },
                 cancellationToken);
 
             if (!response.IsSuccessStatusCode)
+            {
+                logger.LogWarning(
+                    "Store membership lookup failed for staff {StaffUserId} in store {StoreId}. StatusCode={StatusCode}",
+                    staffUserId,
+                    storeId,
+                    (int)response.StatusCode);
                 return false;
+            }
 
-            var staff = await response.Content.ReadFromJsonAsync<List<StaffLookupDto>>(cancellationToken);
-            return staff?.Any(x => x.UserId == staffUserId && x.StoreId == storeId) == true;
+            var result = await response.Content.ReadFromJsonAsync<StoreMembershipLookupDto>(cancellationToken);
+            return result?.IsMember == true;
         }
         catch (Exception ex)
         {
@@ -34,9 +39,8 @@ public class StaffDirectoryService(HttpClient httpClient, ILogger<StaffDirectory
         }
     }
 
-    private sealed class StaffLookupDto
+    private sealed class StoreMembershipLookupDto
     {
-        public Guid UserId { get; set; }
-        public Guid StoreId { get; set; }
+        public bool IsMember { get; set; }
     }
 }

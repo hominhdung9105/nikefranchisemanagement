@@ -93,11 +93,20 @@ namespace Order.Infrastructure.Services
             return JsonSerializer.Deserialize<ProductVariantResponse>(json, options);
         }
 
-        public async Task<InventoryDeductionResult> DeductInventoryAndCreateTransactionAsync(Guid storeId, List<InventoryDeductItem> items)
+        public async Task<InventoryDeductionResult> DeductInventoryAndCreateTransactionAsync(
+            Guid storeId,
+            List<InventoryDeductItem> items,
+            Guid? referenceId = null,
+            string? referenceType = null)
         {
             try
             {
-                var payload = new { Items = items };
+                var payload = new
+                {
+                    ReferenceId = referenceId,
+                    ReferenceType = referenceType,
+                    Items = items
+                };
                 var response = await _httpClient.PostAsJsonAsync($"/api/inventory/stores/{storeId}/deduct-stock", payload);
 
                 if (response.IsSuccessStatusCode)

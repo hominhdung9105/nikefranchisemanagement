@@ -45,7 +45,7 @@ public class UpdateStaffCommandHandler : IRequestHandler<UpdateStaffCommand, Api
         // Update Email if provided and not taken
         if (!string.IsNullOrWhiteSpace(dto.Email) && dto.Email != user.Email)
         {
-            if (await _unitOfWork.Auth.GetUserByEmail(dto.Email) != null)
+            if (await _unitOfWork.Auth.GetUserBasicByEmailAsync(dto.Email) != null)
                 throw new ApiException(ResponseError.UserAlreadyExists);
             user.Email = dto.Email;
         }
@@ -86,3 +86,4 @@ public class UpdateStaffCommandHandler : IRequestHandler<UpdateStaffCommand, Api
         return ApiResponse<bool>.Success(true, "Staff updated successfully");
     }
 }
+

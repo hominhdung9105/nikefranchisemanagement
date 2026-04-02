@@ -10,6 +10,7 @@ namespace Order.Infrastructure.Persistence
 
         public DbSet<Order.Domain.Entities.Order> Orders => Set<Order.Domain.Entities.Order>();
         public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+        public DbSet<OrderInboxMessage> OrderInboxMessages => Set<OrderInboxMessage>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

@@ -26,8 +26,21 @@ public class DeductStockCommandHandler : IRequestHandler<DeductStockCommand, Api
         if (req.Items.Any(i => i.Quantity <= 0))
             throw new ApiException(ResponseError.StockItemQuantityInvalid);
 
-        var store = await _unitOfWork.Stores.GetByIdAsync(command.StoreId)
+        _ = await _unitOfWork.Stores.GetByIdAsync(command.StoreId)
             ?? throw new ApiException(ResponseError.StoreNotFound);
+
+        var referenceType = string.IsNullOrWhiteSpace(req.ReferenceType)
+            ? "ORDER"
+            : req.ReferenceType.Trim();
+
+        if (req.ReferenceId.HasValue)
+        {
+            var existingTransactions = await _unitOfWork.InventoryTransactions
+                .GetTransactionsByReferenceAsync(referenceType, req.ReferenceId.Value);
+
+            if (existingTransactions.Count > 0)
+                return ApiResponse<string>.Success("Stock deduction already applied.");
+        }
 
         await _unitOfWork.BeginTransactionAsync();
         try
@@ -54,7 +67,8 @@ public class DeductStockCommandHandler : IRequestHandler<DeductStockCommand, Api
                     ProductVariantId = item.ProductVariantId,
                     TransactionType  = InventoryTransactionType.OUT,
                     Quantity         = item.Quantity,
-                    ReferenceType    = "ORDER",
+                    ReferenceType    = referenceType,
+                    ReferenceId      = req.ReferenceId,
                     CreatedBy        = command.UserId,
                     Note             = "Stock deducted by POS order"
                 });

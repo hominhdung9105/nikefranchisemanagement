@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -90,10 +91,15 @@ public static class HostingExtensions
     private static void ConfigureDependencies(IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<IShiftRepository, ShiftRepository>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddMediatR(cfg =>
+        {
+            cfg.RegisterServicesFromAssembly(typeof(Shift.Application.Features.Shifts.CreateShiftCommand).Assembly);
+        });
 
         services.AddHttpClient<IStaffDirectoryService, StaffDirectoryService>(client =>
         {
-            var apiGatewayUrl = configuration["ServiceUrls:ApiGateway"] ?? "http://localhost:5000";
+            var apiGatewayUrl = configuration["ServiceUrls:ApiGateway"] ?? "http://localhost:5003";
             client.BaseAddress = new Uri(apiGatewayUrl);
             client.Timeout = TimeSpan.FromSeconds(30);
             client.AddInternalApiKeyHeader(configuration);
@@ -141,6 +147,12 @@ public static class HostingExtensions
     {
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ShiftDbContext>();
+        if (db.Database.GetMigrations().Any())
+        {
+            await db.Database.MigrateAsync();
+            return;
+        }
+
         await db.Database.EnsureCreatedAsync();
     }
 }

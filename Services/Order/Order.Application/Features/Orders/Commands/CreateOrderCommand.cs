@@ -118,7 +118,11 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, Api
             RowVersion = i.RowVersion
         }).ToList();
 
-        var inventoryResult = await _integrationService.DeductInventoryAndCreateTransactionAsync(request.StoreId, inventoryUpdates);
+        var inventoryResult = await _integrationService.DeductInventoryAndCreateTransactionAsync(
+            request.StoreId,
+            inventoryUpdates,
+            newOrder.Id,
+            "ORDER_CASH");
         if (!inventoryResult.Success)
         {
             await _orderRepository.DeleteAsync(newOrder);

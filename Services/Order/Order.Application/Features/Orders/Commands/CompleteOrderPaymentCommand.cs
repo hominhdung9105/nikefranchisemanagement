@@ -8,10 +8,11 @@ using Shared.Common.Exceptions;
 
 namespace Order.Application.Features.Orders.Commands;
 
-public record CompleteOrderPaymentCommand(Guid OrderId) : IRequest<ApiResponse<bool>>;
+public record CompleteOrderPaymentCommand(Guid OrderId, Guid? MessageId = null) : IRequest<ApiResponse<bool>>;
 
 public class CompleteOrderPaymentCommandHandler : IRequestHandler<CompleteOrderPaymentCommand, ApiResponse<bool>>
 {
+    private const string OrderPaidMessageType = "payment.order-paid";
     private readonly IOrderRepository _orderRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IOrderIntegrationService _integrationService;
@@ -31,12 +32,32 @@ public class CompleteOrderPaymentCommandHandler : IRequestHandler<CompleteOrderP
 
     public async Task<ApiResponse<bool>> Handle(CompleteOrderPaymentCommand request, CancellationToken cancellationToken)
     {
+        if (request.MessageId.HasValue)
+        {
+            var existingMessage = await _unitOfWork.InboxMessages.GetByMessageIdAsync(request.MessageId.Value, cancellationToken);
+            if (existingMessage != null)
+                return ApiResponse<bool>.Success(true);
+        }
+
         var order = await _orderRepository.GetOrderWithDetailsAsync(request.OrderId);
         if (order == null)
             throw new ApiException(ResponseError.OrderNotFound);
 
         if (order.PaymentStatus == PaymentStatus.Paid && order.Status == OrderStatus.Delivered)
+        {
+            if (request.MessageId.HasValue)
+            {
+                await _unitOfWork.InboxMessages.AddAsync(new Order.Domain.Entities.OrderInboxMessage
+                {
+                    MessageId = request.MessageId.Value,
+                    Type = OrderPaidMessageType,
+                    AggregateId = order.Id
+                }, cancellationToken);
+                await _unitOfWork.SaveChangesAsync();
+            }
+
             return ApiResponse<bool>.Success(true);
+        }
 
         if (order.PaymentMethod != PaymentMethod.VnPay
             || order.Status != OrderStatus.Pending
@@ -50,7 +71,11 @@ public class CompleteOrderPaymentCommandHandler : IRequestHandler<CompleteOrderP
             RowVersion = null
         }).ToList();
 
-        var inventoryResult = await _integrationService.DeductInventoryAndCreateTransactionAsync(order.StoreId, inventoryUpdates);
+        var inventoryResult = await _integrationService.DeductInventoryAndCreateTransactionAsync(
+            order.StoreId,
+            inventoryUpdates,
+            order.Id,
+            "ORDER_PAYMENT_CAPTURE");
         if (!inventoryResult.Success)
         {
             if (inventoryResult.IsVersionConflict)
@@ -65,6 +90,16 @@ public class CompleteOrderPaymentCommandHandler : IRequestHandler<CompleteOrderP
         var royaltyOk = await _integrationService.SubmitRoyaltyTransactionAsync(order.FranchiseeId, order.Id, order.RoyaltyFee, period);
         if (!royaltyOk)
             _logger.LogWarning("Royalty submit failed for order {OrderId}", order.Id);
+
+        if (request.MessageId.HasValue)
+        {
+            await _unitOfWork.InboxMessages.AddAsync(new Order.Domain.Entities.OrderInboxMessage
+            {
+                MessageId = request.MessageId.Value,
+                Type = OrderPaidMessageType,
+                AggregateId = order.Id
+            }, cancellationToken);
+        }
 
         await _orderRepository.UpdateAsync(order);
         await _unitOfWork.SaveChangesAsync();

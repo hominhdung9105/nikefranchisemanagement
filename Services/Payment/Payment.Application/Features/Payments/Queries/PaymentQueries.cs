@@ -6,7 +6,7 @@ using Shared.Common.Exceptions;
 
 namespace Payment.Application.Features.Payments.Queries;
 
-public record GetPaymentByIdQuery(Guid Id) : IRequest<ApiResponse<PaymentDto>>;
+public record GetPaymentByIdQuery(Guid Id, Guid? RequestingStoreId = null) : IRequest<ApiResponse<PaymentDto>>;
 
 public class GetPaymentByIdQueryHandler : IRequestHandler<GetPaymentByIdQuery, ApiResponse<PaymentDto>>
 {
@@ -25,6 +25,10 @@ public class GetPaymentByIdQueryHandler : IRequestHandler<GetPaymentByIdQuery, A
         var payment = await _uow.Payments.GetByIdAsync(request.Id);
         if (payment == null)
             throw new ApiException(ResponseError.PaymentNotFound);
+        if (request.RequestingStoreId.HasValue
+            && request.RequestingStoreId.Value != Guid.Empty
+            && payment.StoreId != request.RequestingStoreId.Value)
+            throw new ApiException(ResponseError.StoreOwnershipInvalid);
 
         return ApiResponse<PaymentDto>.Success(Map(payment));
     }
@@ -47,7 +51,7 @@ public class GetPaymentByIdQueryHandler : IRequestHandler<GetPaymentByIdQuery, A
     }
 }
 
-public record GetPaymentByOrderIdQuery(Guid OrderId) : IRequest<ApiResponse<PaymentDto>>;
+public record GetPaymentByOrderIdQuery(Guid OrderId, Guid? RequestingStoreId = null) : IRequest<ApiResponse<PaymentDto>>;
 
 public class GetPaymentByOrderIdQueryHandler : IRequestHandler<GetPaymentByOrderIdQuery, ApiResponse<PaymentDto>>
 {
@@ -66,6 +70,10 @@ public class GetPaymentByOrderIdQueryHandler : IRequestHandler<GetPaymentByOrder
         var payment = await _uow.Payments.GetByOrderIdAsync(request.OrderId);
         if (payment == null)
             throw new ApiException(ResponseError.PaymentNotFound);
+        if (request.RequestingStoreId.HasValue
+            && request.RequestingStoreId.Value != Guid.Empty
+            && payment.StoreId != request.RequestingStoreId.Value)
+            throw new ApiException(ResponseError.StoreOwnershipInvalid);
 
         return ApiResponse<PaymentDto>.Success(new PaymentDto
         {

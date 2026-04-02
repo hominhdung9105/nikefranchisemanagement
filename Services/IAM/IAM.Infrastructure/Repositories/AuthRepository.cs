@@ -1,4 +1,4 @@
-using IAM.Application.Common.Interfaces.Repositories;
+﻿using IAM.Application.Common.Interfaces.Repositories;
 using IAM.Domain.Entities;
 using IAM.Domain.Enums;
 using IAM.Infrastructure.Persistence;
@@ -52,6 +52,13 @@ namespace IAM.Infrastructure.Repositories
                 .FirstOrDefaultAsync(e => e.Id == id);
         }
 
+        public async Task<User?> GetUserBasicByIdAsync(Guid id)
+        {
+            return await _context.Users
+                .AsNoTracking()
+                .FirstOrDefaultAsync(e => e.Id == id);
+        }
+
         public async Task<User?> GetUserByEmail(string email)
         {
             return await _context.Users
@@ -61,6 +68,13 @@ namespace IAM.Infrastructure.Repositories
                 .Include(e => e.StaffProfile)
                 .Include(e => e.FranchiseeProfile)
                 .Include(e => e.SystemProfile)
+                .FirstOrDefaultAsync(e => e.Email == email);
+        }
+
+        public async Task<User?> GetUserBasicByEmailAsync(string email)
+        {
+            return await _context.Users
+                .AsNoTracking()
                 .FirstOrDefaultAsync(e => e.Email == email);
         }
 
@@ -101,6 +115,14 @@ namespace IAM.Infrastructure.Repositories
                 query = query.Where(u => u.UserRoles.Any(ur => ur.Role.Name == role));
 
             return await query.ToListAsync();
+        }
+
+        public async Task<bool> IsUserAssignedToStoreAsync(Guid userId, Guid storeId)
+        {
+            return await _context.Users.AnyAsync(u =>
+                u.Id == userId &&
+                u.StaffProfile != null &&
+                u.StaffProfile.StoreId == storeId);
         }
 
         public async Task AddUser(User user)

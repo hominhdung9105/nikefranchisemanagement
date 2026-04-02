@@ -10,20 +10,38 @@ public class InternalApiKeyFilter(IConfiguration configuration) : IAsyncAuthoriz
 {
     public Task OnAuthorizationAsync(AuthorizationFilterContext context)
     {
-        if (context.HttpContext.Request.HasValidInternalApiKey(configuration))
+        try
         {
+            if (context.HttpContext.Request.HasValidInternalApiKey(configuration))
+            {
+                return Task.CompletedTask;
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            var error = ResponseError.InternalError.GetAttr();
+            context.Result = new ObjectResult(new ApiResponse<object>
+            {
+                Succeeded = false,
+                Code = error.Code,
+                Message = ex.Message
+            })
+            {
+                StatusCode = error.HttpStatus
+            };
+
             return Task.CompletedTask;
         }
 
-        var error = ResponseError.Forbidden.GetAttr();
+        var errorForbidden = ResponseError.Forbidden.GetAttr();
         context.Result = new ObjectResult(new ApiResponse<object>
         {
             Succeeded = false,
-            Code = error.Code,
-            Message = error.Message
+            Code = errorForbidden.Code,
+            Message = errorForbidden.Message
         })
         {
-            StatusCode = error.HttpStatus
+            StatusCode = errorForbidden.HttpStatus
         };
 
         return Task.CompletedTask;

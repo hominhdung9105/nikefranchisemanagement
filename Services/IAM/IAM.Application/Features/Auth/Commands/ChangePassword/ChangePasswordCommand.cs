@@ -28,7 +28,7 @@ public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordComman
 
     public async Task<ApiResponse<string>> Handle(ChangePasswordCommand request, CancellationToken cancellationToken)
     {
-        var user = await _unitOfWork.Auth.GetUserById(request.UserId)
+        var user = await _unitOfWork.Auth.GetUserBasicByIdAsync(request.UserId)
             ?? throw new ApiException(ResponseError.UserNotFound);
 
         var hasher = new PasswordHasher<DomainUser>();
@@ -50,3 +50,4 @@ public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordComman
         return ApiResponse<string>.Success("Password changed successfully");
     }
 }
+

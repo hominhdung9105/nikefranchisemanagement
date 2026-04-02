@@ -1,13 +1,18 @@
 using MediatR;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Payment.Application.Dtos.Payments.Requests;
 using Payment.Application.Dtos.Payments.Responses;
 using Payment.Application.Interface.Repositories;
+using Payment.Application.Interface.Services;
 using Payment.Application.Services;
 using Payment.Domain.Enums;
 using PmtEntity = Payment.Domain.Entities.Payment;
+using PmtEntityOutbox = Payment.Domain.Entities.PaymentOutboxMessage;
 using Shared.Common;
 using Shared.Common.Exceptions;
+using System.Text.Json;
+using System.Net;
 
 namespace Payment.Application.Features.Payments.Commands;
 
@@ -80,6 +85,7 @@ public class InitVnPayPaymentCommandHandler : IRequestHandler<InitVnPayPaymentCo
         var tmn = cfg["TmnCode"] ?? "";
         var secret = cfg["HashSecret"] ?? "";
         var ipnUrl = cfg["IpnUrl"] ?? "";
+        var fallbackReturnUrl = cfg["ReturnUrl"] ?? "";
 
         if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(tmn) || string.IsNullOrWhiteSpace(secret))
             throw new ApiException(ResponseError.ValidationFailed);
@@ -122,6 +128,7 @@ public class InitVnPayPaymentCommandHandler : IRequestHandler<InitVnPayPaymentCo
         var txnRef = payment.Id.ToString("N");
         var amountVnd100 = (long)(payment.Amount * 100m);
         var orderInfo = $"Thanh toan don {payment.OrderCode}";
+        var effectiveReturnUrl = BuildProcessingReturnUrl(ipnUrl, r.ReturnUrl, fallbackReturnUrl);
         var url = VnPayUrlBuilder.BuildPaymentUrl(
             baseUrl,
             tmn,
@@ -129,7 +136,7 @@ public class InitVnPayPaymentCommandHandler : IRequestHandler<InitVnPayPaymentCo
             txnRef,
             amountVnd100,
             orderInfo,
-            r.ReturnUrl,
+            effectiveReturnUrl,
             ipnUrl,
             r.ClientIp ?? "127.0.0.1",
             DateTime.UtcNow);
@@ -141,4 +148,137 @@ public class InitVnPayPaymentCommandHandler : IRequestHandler<InitVnPayPaymentCo
             TransactionCode = txnRef
         });
     }
+
+    private static string BuildProcessingReturnUrl(string ipnUrl, string requestedReturnUrl, string fallbackReturnUrl)
+    {
+        var redirectUrl = string.IsNullOrWhiteSpace(requestedReturnUrl) ? fallbackReturnUrl : requestedReturnUrl.Trim();
+        if (string.IsNullOrWhiteSpace(redirectUrl))
+            return requestedReturnUrl;
+
+        if (!Uri.TryCreate(ipnUrl, UriKind.Absolute, out var ipnUri))
+            return redirectUrl;
+
+        var builder = new UriBuilder(ipnUri);
+        var normalizedPath = builder.Path.TrimEnd('/');
+        builder.Path = normalizedPath.EndsWith("/ipn", StringComparison.OrdinalIgnoreCase)
+            ? normalizedPath[..^4] + "/return"
+            : normalizedPath + "/return";
+
+        var redirectParam = $"redirect={WebUtility.UrlEncode(redirectUrl)}";
+        builder.Query = string.IsNullOrWhiteSpace(builder.Query)
+            ? redirectParam
+            : builder.Query.TrimStart('?') + "&" + redirectParam;
+
+        return builder.Uri.ToString();
+    }
+}
+
+public record ProcessVnPayIpnCommand(IReadOnlyDictionary<string, string> Payload) : IRequest<VnPayIpnResult>;
+
+public class ProcessVnPayIpnCommandHandler : IRequestHandler<ProcessVnPayIpnCommand, VnPayIpnResult>
+{
+    private readonly IUnitOfWork _uow;
+    private readonly IConfiguration _configuration;
+    private readonly ILogger<ProcessVnPayIpnCommandHandler> _logger;
+
+    public ProcessVnPayIpnCommandHandler(
+        IUnitOfWork uow,
+        IConfiguration configuration,
+        ILogger<ProcessVnPayIpnCommandHandler> logger)
+    {
+        _uow = uow;
+        _configuration = configuration;
+        _logger = logger;
+    }
+
+    public async Task<VnPayIpnResult> Handle(ProcessVnPayIpnCommand request, CancellationToken cancellationToken)
+    {
+        var secret = _configuration["VnPay:HashSecret"] ?? string.Empty;
+        if (!VnPayUrlBuilder.ValidateSignature(request.Payload, secret, out var txnRef, out var amountVnd100, out var responseCode))
+        {
+            _logger.LogWarning("VNPAY IPN invalid signature");
+            return VnPayIpnResult.Json(200, "{\"RspCode\":\"97\",\"Message\":\"Invalid signature\"}");
+        }
+
+        if (string.IsNullOrEmpty(txnRef) || !Guid.TryParseExact(txnRef, "N", out var paymentId))
+            return VnPayIpnResult.Json(200, "{\"RspCode\":\"01\",\"Message\":\"Invalid txn\"}");
+
+        var payment = await _uow.Payments.GetByIdAsync(paymentId);
+        if (payment == null)
+            return VnPayIpnResult.Json(200, "{\"RspCode\":\"01\",\"Message\":\"Payment not found\"}");
+
+        var expectedAmount = (long)(payment.Amount * 100m);
+        if (amountVnd100 != expectedAmount)
+        {
+            _logger.LogWarning("VNPAY amount mismatch for payment {PaymentId}", paymentId);
+            return VnPayIpnResult.Json(200, "{\"RspCode\":\"04\",\"Message\":\"Invalid amount\"}");
+        }
+
+        if (payment.Status == PaymentStatus.Paid)
+            return VnPayIpnResult.Json(200, "{\"RspCode\":\"00\",\"Message\":\"Confirm Success\"}");
+
+        if (responseCode != "00")
+        {
+            if (payment.Status == PaymentStatus.Failed)
+                return VnPayIpnResult.Json(200, "{\"RspCode\":\"00\",\"Message\":\"Confirm Success\"}");
+
+            payment.Status = PaymentStatus.Failed;
+            await _uow.Payments.UpdateAsync(payment);
+            await _uow.SaveChangesAsync();
+            return VnPayIpnResult.Json(200, "{\"RspCode\":\"00\",\"Message\":\"Confirm Success\"}");
+        }
+
+        request.Payload.TryGetValue("vnp_TransactionNo", out var txnNo);
+
+        await _uow.BeginTransactionAsync();
+        try
+        {
+            payment.Status = PaymentStatus.Paid;
+            payment.TransactionCode = string.IsNullOrEmpty(txnNo) ? txnRef : txnNo;
+            payment.PaidAt = DateTime.UtcNow;
+
+            var outboxExists = await _uow.OutboxMessages.ExistsForAggregateAsync(
+                nameof(PmtEntity),
+                payment.Id,
+                PmtEntityOutbox.OrderPaidType,
+                cancellationToken);
+
+            if (!outboxExists)
+            {
+                await _uow.OutboxMessages.AddAsync(new PmtEntityOutbox
+                {
+                    AggregateType = nameof(PmtEntity),
+                    AggregateId = payment.Id,
+                    Type = PmtEntityOutbox.OrderPaidType,
+                    Payload = JsonSerializer.Serialize(new OrderPaidOutboxPayload
+                    {
+                        OrderId = payment.OrderId
+                    })
+                }, cancellationToken);
+            }
+
+            await _uow.Payments.UpdateAsync(payment);
+            await _uow.SaveChangesAsync();
+            await _uow.CommitTransactionAsync();
+        }
+        catch (Exception ex)
+        {
+            await _uow.RollbackTransactionAsync();
+            _logger.LogError(ex, "Failed to persist payment completion outbox for payment {PaymentId}", payment.Id);
+            return VnPayIpnResult.Json(500, "{\"RspCode\":\"99\",\"Message\":\"Payment persistence failed\"}");
+        }
+
+        return VnPayIpnResult.Json(200, "{\"RspCode\":\"00\",\"Message\":\"Confirm Success\"}");
+    }
+
+    private sealed class OrderPaidOutboxPayload
+    {
+        public Guid OrderId { get; init; }
+    }
+}
+
+public record VnPayIpnResult(int StatusCode, string Body, string ContentType)
+{
+    public static VnPayIpnResult Json(int statusCode, string body)
+        => new(statusCode, body, "application/json");
 }

@@ -4,6 +4,12 @@ using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+var gatewayMode = builder.Configuration["GatewayMode"];
+
+if (string.Equals(gatewayMode, "Internal", StringComparison.OrdinalIgnoreCase))
+{
+    builder.Configuration.AddJsonFile("appsettings.Internal.json", optional: false, reloadOnChange: true);
+}
 
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();

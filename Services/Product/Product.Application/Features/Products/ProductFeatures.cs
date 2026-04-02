@@ -34,10 +34,8 @@ public class GetAllProductsQueryHandler : IRequestHandler<GetAllProductsQuery, A
         var pagination = request.Request ?? new PaginationRequest();
         var page = Math.Max(1, pagination.Page);
         var pageSize = Math.Clamp(pagination.PageSize, 1, 100);
-        var allProducts = await _unitOfWork.Products.GetAllWithDetailsAsync();
-        var query = allProducts.Where(p => p.Status == Product.Domain.Enums.ProductStatus.Active);
-        var totalCount = query.Count();
-        var items = query.Skip((page - 1) * pageSize).Take(pageSize).Select(p =>
+        var (products, totalCount) = await _unitOfWork.Products.GetPagedActiveWithDetailsAsync(page, pageSize);
+        var items = products.Select(p =>
         {
             var activeVariants = p.Variants?.Where(v => v.IsActive).ToList();
             var hasActiveVariants = activeVariants?.Any() == true;

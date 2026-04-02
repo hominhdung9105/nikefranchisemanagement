@@ -6,6 +6,7 @@ namespace Order.Application.Interface.Repositories
     {
         IOrderRepository Orders { get; }
         IOrderItemRepository OrderItems { get; }
+        IOrderInboxRepository InboxMessages { get; }
         Task<int> SaveChangesAsync();
         Task BeginTransactionAsync();
         Task CommitTransactionAsync();

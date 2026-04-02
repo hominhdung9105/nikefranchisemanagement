@@ -9,6 +9,7 @@ namespace Payment.Infrastructure.Persistence
             : base(options) { }
 
         public DbSet<Payment.Domain.Entities.Payment> Payments => Set<Payment.Domain.Entities.Payment>();
+        public DbSet<PaymentOutboxMessage> PaymentOutboxMessages => Set<PaymentOutboxMessage>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

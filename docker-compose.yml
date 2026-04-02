@@ -69,6 +69,7 @@ services:
       - JwtConfig__ExpireMinutes=${JWT_EXPIRY_MINUTES}
       - JwtConfig__PrivateKeyPath=/app/keys/private.pem
       - JwtConfig__PublicKeyPath=/app/keys/public.pem
+      - InternalApi__Key=${INTERNAL_API_KEY}
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
@@ -100,6 +101,7 @@ services:
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
       - RabbitMQ__Password=${RABBITMQ_PASSWORD}
+      - InternalApi__Key=${INTERNAL_API_KEY}
     ports:
       - "5002:8080"
     volumes:
@@ -125,7 +127,8 @@ services:
       - JwtConfig__PublicKeyPath=/app/keys/public.pem
       - JwtConfig__Issuer=${JWT_ISSUER}
       - JwtConfig__Audience=${JWT_AUDIENCE}
-      - ServiceUrls__ApiGateway=http://api-gateway:8080
+      - ServiceUrls__ApiGateway=http://internal-api-gateway:8080
+      - InternalApi__Key=${INTERNAL_API_KEY}
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
@@ -166,6 +169,7 @@ services:
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
       - RabbitMQ__Password=${RABBITMQ_PASSWORD}
       - Services__Product=http://product-api:8080
+      - InternalApi__Key=${INTERNAL_API_KEY}
     ports:
       - "5005:8080"
     volumes:
@@ -188,13 +192,19 @@ services:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
       - ConnectionStrings__PaymentDatabase=${PAYMENT_DB_CONNECTION}
-      - ServiceUrls__ApiGateway=http://api-gateway:8080
+      - ServiceUrls__ApiGateway=http://internal-api-gateway:8080
+      - InternalApi__Key=${INTERNAL_API_KEY}
+      - JwtConfig__PublicKeyPath=/app/keys/public.pem
+      - JwtConfig__Issuer=${JWT_ISSUER}
+      - JwtConfig__Audience=${JWT_AUDIENCE}
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
       - RabbitMQ__Password=${RABBITMQ_PASSWORD}
     ports:
       - "5006:8080"
+    volumes:
+      - ./env/iam/public.pem:/app/keys/public.pem:ro
     depends_on:
       sqlserver:
         condition: service_healthy
@@ -228,7 +238,8 @@ services:
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
       - RabbitMQ__Password=${RABBITMQ_PASSWORD}
-      - ServiceUrls__ApiGateway=http://api-gateway:8080
+      - ServiceUrls__ApiGateway=http://internal-api-gateway:8080
+      - InternalApi__Key=${INTERNAL_API_KEY}
     ports:
       - "5007:8080"
     volumes:
@@ -256,6 +267,7 @@ services:
       - JwtConfig__Audience=${JWT_AUDIENCE}
       - ServiceUrls__InventoryService=http://inventory-api:8080
       - ServiceUrls__ProductService=http://product-api:8080
+      - InternalApi__Key=${INTERNAL_API_KEY}
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
@@ -287,7 +299,8 @@ services:
       - JwtConfig__PublicKeyPath=/app/keys/public.pem
       - JwtConfig__Issuer=${JWT_ISSUER}
       - JwtConfig__Audience=${JWT_AUDIENCE}
-      - ServiceUrls__ApiGateway=http://api-gateway:8080
+      - ServiceUrls__ApiGateway=http://internal-api-gateway:8080
+      - InternalApi__Key=${INTERNAL_API_KEY}
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
@@ -319,7 +332,8 @@ services:
       - JwtConfig__PublicKeyPath=/app/keys/public.pem
       - JwtConfig__Issuer=${JWT_ISSUER}
       - JwtConfig__Audience=${JWT_AUDIENCE}
-      - ServiceUrls__ApiGateway=http://api-gateway:8080
+      - ServiceUrls__ApiGateway=http://internal-api-gateway:8080
+      - InternalApi__Key=${INTERNAL_API_KEY}
     ports:
       - "5011:8080"
     volumes:
@@ -412,6 +426,54 @@ services:
       - nike-network
     restart: unless-stopped
 
+  internal-api-gateway:
+    build:
+      context: .
+      dockerfile: ApiGateways/YarpApiGateway/Dockerfile
+    container_name: nike-internal-api-gateway
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - GatewayMode=Internal
+      - JwtConfig__Issuer=${JWT_ISSUER}
+      - JwtConfig__Audience=${JWT_AUDIENCE}
+      - JwtConfig__PublicKeyPath=/app/keys/public.pem
+      - ReverseProxy__Clusters__iam-cluster__Destinations__destination1__Address=http://iam-api:8080
+      - ReverseProxy__Clusters__product-cluster__Destinations__destination1__Address=http://product-api:8080
+      - ReverseProxy__Clusters__order-cluster__Destinations__destination1__Address=http://order-api:8080
+      - ReverseProxy__Clusters__inventory-cluster__Destinations__destination1__Address=http://inventory-api:8080
+      - ReverseProxy__Clusters__payment-cluster__Destinations__destination1__Address=http://payment-api:8080
+      - ReverseProxy__Clusters__franchise-cluster__Destinations__destination1__Address=http://franchise-api:8080
+      - ReverseProxy__Clusters__purchaseorder-cluster__Destinations__destination1__Address=http://purchaseorder-api:8080
+      - ReverseProxy__Clusters__reporting-cluster__Destinations__destination1__Address=http://reporting-api:8080
+      - ReverseProxy__Clusters__shift-cluster__Destinations__destination1__Address=http://shift-api:8080
+    ports:
+      - "5003:8080"
+    volumes:
+      - ./env/gateway/public.pem:/app/keys/public.pem:ro
+    depends_on:
+      iam-api:
+        condition: service_started
+      product-api:
+        condition: service_started
+      order-api:
+        condition: service_healthy
+      inventory-api:
+        condition: service_started
+      payment-api:
+        condition: service_started
+      franchise-api:
+        condition: service_started
+      purchaseorder-api:
+        condition: service_started
+      reporting-api:
+        condition: service_started
+      shift-api:
+        condition: service_started
+    networks:
+      - nike-network
+    restart: unless-stopped
+
 networks:
   nike-network:
     driver: bridge
@@ -421,3 +483,4 @@ volumes:
     driver: local
   rabbitmq-data:
     driver: local
+

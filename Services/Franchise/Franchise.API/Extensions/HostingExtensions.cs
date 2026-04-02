@@ -156,7 +156,7 @@ public static class HostingExtensions
 
         services.AddHttpClient<IFranchiseIntegrationService, FranchiseIntegrationService>(client =>
         {
-            var apiGatewayUrl = configuration["ServiceUrls:ApiGateway"] ?? "http://localhost:5000";
+            var apiGatewayUrl = configuration["ServiceUrls:ApiGateway"] ?? "http://localhost:5003";
             client.BaseAddress = new Uri(apiGatewayUrl);
             client.Timeout = TimeSpan.FromSeconds(30);
             client.AddInternalApiKeyHeader(configuration);

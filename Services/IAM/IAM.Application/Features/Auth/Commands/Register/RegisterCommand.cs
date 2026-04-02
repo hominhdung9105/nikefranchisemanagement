@@ -39,7 +39,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, ApiRespon
         if (exists)
             throw new ApiException(ResponseError.UserAlreadyExists);
 
-        var emailExists = await _unitOfWork.Auth.GetUserByEmail(email);
+        var emailExists = await _unitOfWork.Auth.GetUserBasicByEmailAsync(email);
         if (emailExists != null)
             throw new ApiException(ResponseError.EmailAlreadyExists);
 
@@ -96,3 +96,4 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, ApiRespon
         });
     }
 }
+

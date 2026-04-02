@@ -1,4 +1,4 @@
-using IAM.Domain.Entities;
+﻿using IAM.Domain.Entities;
 using IAM.Domain.Enums;
 using System;
 using System.Collections.Generic;
@@ -12,10 +12,13 @@ namespace IAM.Application.Common.Interfaces.Repositories
         Task<bool> IsHaveUserById(Guid id);
         Task<User?> GetUserByUsernameOrEmail(string username);
         Task<User?> GetUserById(Guid id);
+        Task<User?> GetUserBasicByIdAsync(Guid id);
         Task<User?> GetUserByEmail(string email);
+        Task<User?> GetUserBasicByEmailAsync(string email);
         Task<List<User>> GetAllUsersAsync();
         Task<List<User>> GetStaffByStoreIdsAsync(List<Guid> storeIds, string? role = null);
         Task<List<User>> GetStaffByFranchiseeAsync(Guid franchiseeId, string? role = null);
+        Task<bool> IsUserAssignedToStoreAsync(Guid userId, Guid storeId);
         Task AddUser(User user);
         Task UpdateUser(User user);
         Task AddToken(RefreshToken refreshToken);

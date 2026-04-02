@@ -18,10 +18,30 @@ namespace Product.Infrastructure.Repositories
         public async Task<IEnumerable<Domain.Entities.Product>> GetAllWithDetailsAsync()
         {
             return await _context.Products
+                .AsNoTracking()
                 .Include(p => p.CategoryMappings).ThenInclude(m => m.Category)
                 .Include(p => p.Variants)
                 .Include(p => p.Images)
                 .ToListAsync();
+        }
+
+        public async Task<(IReadOnlyList<Domain.Entities.Product> Items, int TotalCount)> GetPagedActiveWithDetailsAsync(int page, int pageSize)
+        {
+            var query = _context.Products
+                .AsNoTracking()
+                .Where(p => p.Status == Domain.Enums.ProductStatus.Active);
+
+            var totalCount = await query.CountAsync();
+
+            var items = await query
+                .OrderByDescending(p => p.CreatedDate)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Include(p => p.Variants)
+                .Include(p => p.Images)
+                .ToListAsync();
+
+            return (items, totalCount);
         }
 
         public async Task<Domain.Entities.Product?> GetByCodeAsync(string code)
@@ -33,6 +53,7 @@ namespace Product.Infrastructure.Repositories
         public async Task<Domain.Entities.Product?> GetProductWithDetailsAsync(Guid id)
         {
             return await _context.Products
+                .AsNoTracking()
                 .Include(p => p.CategoryMappings).ThenInclude(m => m.Category)
                 .Include(p => p.Variants)
                 .Include(p => p.Images)
@@ -42,6 +63,7 @@ namespace Product.Infrastructure.Repositories
         public async Task<IEnumerable<Domain.Entities.Product>> GetProductsByCategoryAsync(Guid categoryId)
         {
             return await _context.Products
+                .AsNoTracking()
                 .Where(p => p.CategoryMappings.Any(m => m.CategoryId == categoryId))
                 .Include(p => p.CategoryMappings).ThenInclude(m => m.Category)
                 .ToListAsync();
@@ -60,8 +82,10 @@ namespace Product.Infrastructure.Repositories
                 return await GetAllAsync();
             }
 
+            var pattern = $"%{searchTerm.Trim()}%";
             return await _context.Products
-                .Where(p => p.Name.Contains(searchTerm) || p.Code.Contains(searchTerm))
+                .AsNoTracking()
+                .Where(p => EF.Functions.Like(p.Name, pattern) || EF.Functions.Like(p.Code, pattern))
                 .Include(p => p.CategoryMappings).ThenInclude(m => m.Category)
                 .ToListAsync();
         }
@@ -69,6 +93,7 @@ namespace Product.Infrastructure.Repositories
         public async Task<(IEnumerable<Domain.Entities.Product> Items, int TotalCount)> SearchAdvancedAsync(ProductSearchRequest request)
         {
             var query = _context.Products
+                .AsNoTracking()
                 .Include(p => p.CategoryMappings).ThenInclude(m => m.Category)
                 .Include(p => p.Variants)
                 .Include(p => p.Images)
@@ -85,11 +110,11 @@ namespace Product.Infrastructure.Repositories
 
             if (!string.IsNullOrWhiteSpace(request.SearchTerm))
             {
-                var searchLower = request.SearchTerm.ToLower();
+                var searchPattern = $"%{request.SearchTerm.Trim()}%";
                 query = query.Where(p =>
-                    p.Name.ToLower().Contains(searchLower) ||
-                    p.Code.ToLower().Contains(searchLower) ||
-                    (p.Description != null && p.Description.ToLower().Contains(searchLower)));
+                    EF.Functions.Like(p.Name, searchPattern) ||
+                    EF.Functions.Like(p.Code, searchPattern) ||
+                    (p.Description != null && EF.Functions.Like(p.Description, searchPattern)));
             }
 
             if (request.CategoryId.HasValue)
@@ -115,21 +140,39 @@ namespace Product.Infrastructure.Repositories
 
             if (!string.IsNullOrWhiteSpace(request.Technology))
             {
-                var techLower = request.Technology.ToLower();
+                var techPattern = $"%{request.Technology.Trim()}%";
                 query = query.Where(p =>
-                    p.Technology != null && p.Technology.ToLower().Contains(techLower));
+                    p.Technology != null && EF.Functions.Like(p.Technology, techPattern));
             }
 
             if (request.Sizes != null && request.Sizes.Any())
             {
-                var sizesLower = request.Sizes.Select(s => s.ToLower()).ToList();
-                query = query.Where(p => p.Variants.Any(v => v.Size != null && sizesLower.Contains(v.Size.ToLower())));
+                var sizePatterns = request.Sizes
+                    .Where(s => !string.IsNullOrWhiteSpace(s))
+                    .Select(s => s.Trim())
+                    .Distinct()
+                    .ToList();
+
+                if (sizePatterns.Count > 0)
+                {
+                    query = query.Where(p => p.Variants.Any(v =>
+                        v.Size != null && sizePatterns.Contains(v.Size)));
+                }
             }
 
             if (request.Colors != null && request.Colors.Any())
             {
-                var colorsLower = request.Colors.Select(c => c.ToLower()).ToList();
-                query = query.Where(p => p.Variants.Any(v => v.Color != null && colorsLower.Contains(v.Color.ToLower())));
+                var colorPatterns = request.Colors
+                    .Where(c => !string.IsNullOrWhiteSpace(c))
+                    .Select(c => c.Trim())
+                    .Distinct()
+                    .ToList();
+
+                if (colorPatterns.Count > 0)
+                {
+                    query = query.Where(p => p.Variants.Any(v =>
+                        v.Color != null && colorPatterns.Contains(v.Color)));
+                }
             }
 
             // Sorting

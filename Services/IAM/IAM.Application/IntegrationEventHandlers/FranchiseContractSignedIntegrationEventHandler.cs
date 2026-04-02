@@ -51,7 +51,7 @@ public class FranchiseContractSignedIntegrationEventHandler : IIntegrationEventH
                 return;
             }
 
-            var existingUser = await _unitOfWork.Auth.GetUserByEmail(@event.FranchiseeEmail);
+            var existingUser = await _unitOfWork.Auth.GetUserBasicByEmailAsync(@event.FranchiseeEmail);
             Guid userId;
             var temporaryPassword = string.Empty;
 
@@ -184,3 +184,4 @@ public class FranchiseContractSignedIntegrationEventHandler : IIntegrationEventH
         return new string(Enumerable.Repeat(chars, 12).Select(s => s[random.Next(s.Length)]).ToArray());
     }
 }
+

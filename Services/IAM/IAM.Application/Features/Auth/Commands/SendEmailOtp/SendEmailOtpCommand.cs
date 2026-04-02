@@ -38,7 +38,7 @@ public class SendEmailOtpCommandHandler : IRequestHandler<SendEmailOtpCommand, A
     public async Task<ApiResponse<string>> Handle(SendEmailOtpCommand request, CancellationToken cancellationToken)
     {
         var email = request.Dto.Email.Trim();
-        var user = await _unitOfWork.Auth.GetUserByEmail(email)
+        var user = await _unitOfWork.Auth.GetUserBasicByEmailAsync(email)
             ?? throw new ApiException(ResponseError.UserNotFound);
 
         if (user.IsEmailVerified)
@@ -74,3 +74,4 @@ public class SendEmailOtpCommandHandler : IRequestHandler<SendEmailOtpCommand, A
         return ApiResponse<string>.Success("OTP sent successfully.");
     }
 }
+

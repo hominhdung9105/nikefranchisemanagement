@@ -33,7 +33,7 @@ public class ResetPasswordWithOtpCommandHandler : IRequestHandler<ResetPasswordW
     {
         var email = request.Dto.Email.Trim();
         var otpCode = request.Dto.OtpCode.Trim();
-        var user = await _unitOfWork.Auth.GetUserByEmail(email)
+        var user = await _unitOfWork.Auth.GetUserBasicByEmailAsync(email)
             ?? throw new ApiException(ResponseError.UserNotFound);
 
         if (!AuthPasswordPolicy.IsValid(request.Dto.NewPassword))
@@ -70,3 +70,4 @@ public class ResetPasswordWithOtpCommandHandler : IRequestHandler<ResetPasswordW
         return ApiResponse<string>.Success("Password reset successfully.");
     }
 }
+

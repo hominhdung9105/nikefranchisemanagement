@@ -37,7 +37,7 @@ public class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswordComman
     public async Task<ApiResponse<string>> Handle(ForgotPasswordCommand request, CancellationToken cancellationToken)
     {
         var email = request.Dto.Email.Trim();
-        var user = await _unitOfWork.Auth.GetUserByEmail(email);
+        var user = await _unitOfWork.Auth.GetUserBasicByEmailAsync(email);
         if (user == null)
         {
             return ApiResponse<string>.Success("If the email exists, an OTP has been sent.");
@@ -71,3 +71,4 @@ public class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswordComman
         return ApiResponse<string>.Success("If the email exists, an OTP has been sent.");
     }
 }
+

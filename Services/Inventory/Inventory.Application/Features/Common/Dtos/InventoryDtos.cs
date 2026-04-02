@@ -40,6 +40,8 @@ public class UpdateStockRequest
 
 public class DeductStockRequest
 {
+    public Guid? ReferenceId { get; set; }
+    public string? ReferenceType { get; set; }
     public List<DeductStockItemRequest> Items { get; set; } = new();
 }
 

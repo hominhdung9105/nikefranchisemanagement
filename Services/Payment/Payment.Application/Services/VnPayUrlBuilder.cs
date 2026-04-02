@@ -61,11 +61,14 @@ public static class VnPayUrlBuilder
             return false;
 
         var filtered = query
-            .Where(kv => kv.Key.StartsWith("vnp_", StringComparison.Ordinal) && kv.Key != "vnp_SecureHash")
+            .Where(kv => kv.Key.StartsWith("vnp_", StringComparison.Ordinal)
+                && kv.Key != "vnp_SecureHash"
+                && kv.Key != "vnp_SecureHashType")
             .OrderBy(kv => kv.Key, StringComparer.Ordinal)
             .ToList();
 
-        var signData = string.Join("&", filtered.Select(kv => $"{kv.Key}={kv.Value}"));
+        var signData = string.Join("&",
+            filtered.Select(kv => $"{WebUtility.UrlEncode(kv.Key)}={WebUtility.UrlEncode(kv.Value)}"));
         var expected = HmacSha512Hex(hashSecret, signData);
         if (!string.Equals(expected, receivedHash, StringComparison.OrdinalIgnoreCase))
             return false;
@@ -73,7 +76,8 @@ public static class VnPayUrlBuilder
         txnRef = query.GetValueOrDefault("vnp_TxnRef");
         if (long.TryParse(query.GetValueOrDefault("vnp_Amount"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var a))
             amountVnd100 = a;
-        responseCode = query.GetValueOrDefault("vnp_ResponseCode");
+        responseCode = query.GetValueOrDefault("vnp_ResponseCode")
+            ?? query.GetValueOrDefault("vnp_TransactionStatus");
         return true;
     }
 
