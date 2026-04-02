@@ -22,6 +22,12 @@ namespace Franchise.Domain.Entities
         public Guid SigningTokenId { get; set; }
         public DateTime? SigningTokenExpiresAt { get; set; }
         public DateTime? SigningTokenUsedAt { get; set; }
+        public string? SigningOtpHash { get; set; }
+        public DateTime? SigningOtpExpiresAt { get; set; }
+        public DateTime? SigningOtpRequestedAt { get; set; }
+        public DateTime? SigningOtpVerifiedAt { get; set; }
+        public Guid? SigningOtpVerificationId { get; set; }
+        public DateTime? SigningOtpVerificationExpiresAt { get; set; }
         public string? OriginalPdfHash { get; set; }
         public string? OriginalPdfFingerprint { get; set; }
 

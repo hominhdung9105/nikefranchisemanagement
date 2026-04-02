@@ -1,4 +1,5 @@
 using IAM.Domain.Entities;
+using IAM.Domain.Enums;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -19,6 +20,11 @@ namespace IAM.Application.Common.Interfaces.Repositories
         Task UpdateUser(User user);
         Task AddToken(RefreshToken refreshToken);
         Task UpdateToken(RefreshToken refreshToken);
+        Task AddEmailOtpAsync(EmailOtp emailOtp);
+        Task<IReadOnlyList<EmailOtp>> GetActiveEmailOtpsAsync(string email, EmailOtpPurpose purpose, DateTime asOfUtc);
+        Task<EmailOtp?> GetLatestActiveEmailOtpAsync(string email, EmailOtpPurpose purpose, DateTime asOfUtc);
+        Task UpdateEmailOtpAsync(EmailOtp emailOtp);
+        Task MarkEmailVerifiedAsync(Guid userId, DateTime verifiedAtUtc);
         Task UpdatePasswordHashAsync(Guid userId, string passwordHash);
         Task RevokeAllRefreshTokensByUserAsync(Guid userId);
         Task UpdateLoginAttemptAsync(Guid userId, int attempts, DateTime? lockoutEnd);

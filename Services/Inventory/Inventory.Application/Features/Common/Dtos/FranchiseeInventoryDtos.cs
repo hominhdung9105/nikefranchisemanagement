@@ -33,6 +33,19 @@ public class ProductVariantDetailsDto
     public List<VariantStoreDto> Stores { get; set; } = new();
 }
 
+public class ProductVariantInventoryMetadataDto
+{
+    public Guid Id { get; set; }
+    public Guid ProductId { get; set; }
+    public string ProductName { get; set; } = string.Empty;
+    public string Color { get; set; } = string.Empty;
+    public string? ColorCode { get; set; }
+    public string Size { get; set; } = string.Empty;
+    public string Sku { get; set; } = string.Empty;
+    public decimal CurrentPrice { get; set; }
+    public List<ProductImageDto> Images { get; set; } = new();
+}
+
 public class ProductDetailsDto
 {
     public Guid Id { get; set; }

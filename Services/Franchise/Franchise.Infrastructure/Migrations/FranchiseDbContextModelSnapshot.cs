@@ -293,6 +293,25 @@ namespace Franchise.Infrastructure.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<DateTime?>("SigningOtpExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SigningOtpHash")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<DateTime?>("SigningOtpRequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("SigningOtpVerificationExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("SigningOtpVerificationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("SigningOtpVerifiedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("SigningTokenExpiresAt")
                         .HasColumnType("datetime2");
 

@@ -1,8 +1,12 @@
 using IAM.Application.Features.Auth.Commands.ChangePassword;
+using IAM.Application.Features.Auth.Commands.ForgotPassword;
 using IAM.Application.Features.Auth.Commands.Login;
 using IAM.Application.Features.Auth.Commands.Logout;
 using IAM.Application.Features.Auth.Commands.RefreshToken;
 using IAM.Application.Features.Auth.Commands.Register;
+using IAM.Application.Features.Auth.Commands.ResetPasswordWithOtp;
+using IAM.Application.Features.Auth.Commands.SendEmailOtp;
+using IAM.Application.Features.Auth.Commands.VerifyEmailOtp;
 using IAM.Application.Features.Common.Dtos.AuthDtos;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -27,6 +31,22 @@ public class AuthController : ControllerBase
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequestDto request)
         => Ok(await _mediator.Send(new RegisterCommand(request)));
+
+    [HttpPost("send-email-otp")]
+    public async Task<IActionResult> SendEmailOtp([FromBody] SendEmailOtpRequestDto request)
+        => Ok(await _mediator.Send(new SendEmailOtpCommand(request)));
+
+    [HttpPost("verify-email-otp")]
+    public async Task<IActionResult> VerifyEmailOtp([FromBody] VerifyEmailOtpRequestDto request)
+        => Ok(await _mediator.Send(new VerifyEmailOtpCommand(request)));
+
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto request)
+        => Ok(await _mediator.Send(new ForgotPasswordCommand(request)));
+
+    [HttpPost("reset-password-with-otp")]
+    public async Task<IActionResult> ResetPasswordWithOtp([FromBody] ResetPasswordWithOtpRequestDto request)
+        => Ok(await _mediator.Send(new ResetPasswordWithOtpCommand(request)));
 
     [HttpPost("refresh")]
     public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequestDto request)

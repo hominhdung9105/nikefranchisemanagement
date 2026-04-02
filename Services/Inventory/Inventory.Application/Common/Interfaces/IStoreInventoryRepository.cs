@@ -9,7 +9,9 @@ public interface IStoreInventoryRepository
     Task<StoreInventory> AddAsync(StoreInventory entity);
     Task UpdateAsync(StoreInventory entity);
     Task DeleteAsync(StoreInventory entity);
+    Task<int> CountByStoreIdAsync(Guid storeId);
     Task<IReadOnlyList<StoreInventory>> GetInventoriesByStoreIdAsync(Guid storeId);
+    Task<IReadOnlyList<StoreInventory>> GetInventoriesByStoreIdPagedAsync(Guid storeId, int page, int pageSize);
     Task<StoreInventory?> GetByStoreAndProductVariantAsync(Guid storeId, Guid productVariantId);
     Task<StoreInventory?> GetByVariantAndStoreAsync(Guid variantId, Guid storeId);
     Task<IReadOnlyList<StoreInventory>> GetLowStockInventoriesAsync(Guid? storeId = null);

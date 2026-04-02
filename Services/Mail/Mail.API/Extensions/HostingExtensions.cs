@@ -36,6 +36,9 @@ public static class HostingExtensions
         builder.Services.AddScoped<ContractSentEmailRequestedIntegrationEventHandler>();
         builder.Services.AddScoped<FranchiseeWelcomeEmailRequestedIntegrationEventHandler>();
         builder.Services.AddScoped<StaffWelcomeEmailRequestedIntegrationEventHandler>();
+        builder.Services.AddScoped<EmailVerificationOtpRequestedIntegrationEventHandler>();
+        builder.Services.AddScoped<PasswordResetOtpRequestedIntegrationEventHandler>();
+        builder.Services.AddScoped<ContractSigningOtpRequestedIntegrationEventHandler>();
 
         var rabbitMqHost = builder.Configuration.GetValue<string>("RabbitMQ:Host") ?? "rabbitmq";
         builder.Services.AddEventBus(rabbitMqHost);
@@ -80,6 +83,9 @@ public static class HostingExtensions
             eventBus.Subscribe<ContractSentEmailRequestedIntegrationEvent, ContractSentEmailRequestedIntegrationEventHandler>();
             eventBus.Subscribe<FranchiseeWelcomeEmailRequestedIntegrationEvent, FranchiseeWelcomeEmailRequestedIntegrationEventHandler>();
             eventBus.Subscribe<StaffWelcomeEmailRequestedIntegrationEvent, StaffWelcomeEmailRequestedIntegrationEventHandler>();
+            eventBus.Subscribe<EmailVerificationOtpRequestedIntegrationEvent, EmailVerificationOtpRequestedIntegrationEventHandler>();
+            eventBus.Subscribe<PasswordResetOtpRequestedIntegrationEvent, PasswordResetOtpRequestedIntegrationEventHandler>();
+            eventBus.Subscribe<ContractSigningOtpRequestedIntegrationEvent, ContractSigningOtpRequestedIntegrationEventHandler>();
             logger.LogInformation("Mail integration event subscriptions configured.");
         }
         catch (Exception ex)
@@ -90,3 +96,5 @@ public static class HostingExtensions
         return app;
     }
 }
+
+

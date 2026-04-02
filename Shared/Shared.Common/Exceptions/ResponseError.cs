@@ -144,6 +144,18 @@ public enum ResponseError
     [ResponseErrorAttr("Uploaded PDF does not match the issued contract document.", 400, 2038)]
     SignedPdfVerificationFailed,
 
+    [ResponseErrorAttr("Email does not match the recipient of this contract.", 400, 2039)]
+    ContractSigningEmailMismatch,
+
+    [ResponseErrorAttr("OTP is invalid.", 400, 2040)]
+    ContractSigningOtpInvalid,
+
+    [ResponseErrorAttr("OTP has expired or is no longer valid.", 400, 2041)]
+    ContractSigningOtpExpired,
+
+    [ResponseErrorAttr("OTP verification is required before signing this contract.", 401, 2042)]
+    ContractSigningVerificationRequired,
+
     // ══════════════════════════════════════════════════════════════════════════
     // 3xxx — 403 Forbidden (Ownership)
     // ══════════════════════════════════════════════════════════════════════════
@@ -362,6 +374,12 @@ public enum ResponseError
 
     [ResponseErrorAttr("Password must be at least 8 characters, contain uppercase and a digit.", 400, 8032)]
     InvalidPasswordPolicy,
+
+    [ResponseErrorAttr("OTP is invalid.", 400, 8033)]
+    EmailOtpInvalid,
+
+    [ResponseErrorAttr("OTP has expired or is no longer valid.", 400, 8034)]
+    EmailOtpExpired,
 
     // ══════════════════════════════════════════════════════════════════════════
     // 9xxx — Inventory: Store management

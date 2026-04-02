@@ -46,5 +46,24 @@ namespace Product.Infrastructure.Repositories
                 .Select(v => v.Id)
                 .ToListAsync();
         }
+
+        public async Task<IReadOnlyList<ProductVariant>> GetByIdsWithProductDataAsync(IEnumerable<Guid> variantIds)
+        {
+            var ids = variantIds
+                .Distinct()
+                .ToList();
+
+            if (ids.Count == 0)
+            {
+                return Array.Empty<ProductVariant>();
+            }
+
+            return await _context.ProductVariants
+                .AsNoTracking()
+                .Include(v => v.Product)
+                    .ThenInclude(p => p.Images)
+                .Where(v => ids.Contains(v.Id))
+                .ToListAsync();
+        }
     }
 }

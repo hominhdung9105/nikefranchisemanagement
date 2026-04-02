@@ -1,5 +1,6 @@
 using IAM.Application.Common.Interfaces.Repositories;
 using IAM.Domain.Entities;
+using IAM.Domain.Enums;
 using IAM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -117,6 +118,54 @@ namespace IAM.Infrastructure.Repositories
         {
             await _context.RefreshTokens.AddAsync(refreshToken);
         }
+
+        public async Task AddEmailOtpAsync(EmailOtp emailOtp)
+        {
+            await _context.EmailOtps.AddAsync(emailOtp);
+        }
+
+        public async Task<IReadOnlyList<EmailOtp>> GetActiveEmailOtpsAsync(string email, EmailOtpPurpose purpose, DateTime asOfUtc)
+        {
+            return await _context.EmailOtps
+                .Where(x => x.Email == email
+                    && x.Purpose == purpose
+                    && x.UsedAt == null
+                    && x.InvalidatedAt == null
+                    && x.ExpiresAt > asOfUtc)
+                .OrderByDescending(x => x.CreatedAt)
+                .ToListAsync();
+        }
+
+        public async Task<EmailOtp?> GetLatestActiveEmailOtpAsync(string email, EmailOtpPurpose purpose, DateTime asOfUtc)
+        {
+            return await _context.EmailOtps
+                .OrderByDescending(x => x.CreatedAt)
+                .FirstOrDefaultAsync(x => x.Email == email
+                    && x.Purpose == purpose
+                    && x.UsedAt == null
+                    && x.InvalidatedAt == null
+                    && x.ExpiresAt > asOfUtc);
+        }
+
+        public async Task UpdateEmailOtpAsync(EmailOtp emailOtp)
+        {
+            _context.EmailOtps.Update(emailOtp);
+            await Task.CompletedTask;
+        }
+
+        public async Task MarkEmailVerifiedAsync(Guid userId, DateTime verifiedAtUtc)
+        {
+            var user = await _context.Users.FirstOrDefaultAsync(x => x.Id == userId);
+            if (user == null)
+            {
+                return;
+            }
+
+            user.IsEmailVerified = true;
+            user.EmailVerifiedAt = verifiedAtUtc;
+            user.UpdatedAt = verifiedAtUtc;
+        }
+
         public async Task UpdateToken(RefreshToken refreshToken)
         {
             await Task.CompletedTask;

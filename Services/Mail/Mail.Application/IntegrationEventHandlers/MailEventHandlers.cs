@@ -272,3 +272,91 @@ public class StaffWelcomeEmailRequestedIntegrationEventHandler : IIntegrationEve
         await _sender.SendAsync(@event.RecipientEmail, "Welcome to Nike Franchise Management System", body);
     }
 }
+
+public class EmailVerificationOtpRequestedIntegrationEventHandler : IIntegrationEventHandler<EmailVerificationOtpRequestedIntegrationEvent>
+{
+    private readonly ISmtpEmailSender _sender;
+    private readonly IEmailTemplateRenderer _renderer;
+    private readonly ILogger<EmailVerificationOtpRequestedIntegrationEventHandler> _logger;
+
+    public EmailVerificationOtpRequestedIntegrationEventHandler(
+        ISmtpEmailSender sender,
+        IEmailTemplateRenderer renderer,
+        ILogger<EmailVerificationOtpRequestedIntegrationEventHandler> logger)
+    {
+        _sender = sender;
+        _renderer = renderer;
+        _logger = logger;
+    }
+
+    public async Task Handle(EmailVerificationOtpRequestedIntegrationEvent @event)
+    {
+        MailEventLog.LogStart(_logger, nameof(EmailVerificationOtpRequestedIntegrationEvent), @event.RecipientEmail, @event.EventId);
+        var body = _renderer.RenderMessage(@event.RecipientName,
+        [
+            "Ban vua yeu cau xac thuc email cho tai khoan Nike Franchise Management.",
+            $"Ma OTP cua ban la: <strong style=\"font-size:24px;letter-spacing:4px;\">{@event.OtpCode}</strong>",
+            $"Ma nay co hieu luc trong <strong>{@event.ExpiresInMinutes} phut</strong>."
+        ]);
+        await _sender.SendAsync(@event.RecipientEmail, "Ma OTP xac thuc email", body);
+    }
+}
+
+public class PasswordResetOtpRequestedIntegrationEventHandler : IIntegrationEventHandler<PasswordResetOtpRequestedIntegrationEvent>
+{
+    private readonly ISmtpEmailSender _sender;
+    private readonly IEmailTemplateRenderer _renderer;
+    private readonly ILogger<PasswordResetOtpRequestedIntegrationEventHandler> _logger;
+
+    public PasswordResetOtpRequestedIntegrationEventHandler(
+        ISmtpEmailSender sender,
+        IEmailTemplateRenderer renderer,
+        ILogger<PasswordResetOtpRequestedIntegrationEventHandler> logger)
+    {
+        _sender = sender;
+        _renderer = renderer;
+        _logger = logger;
+    }
+
+    public async Task Handle(PasswordResetOtpRequestedIntegrationEvent @event)
+    {
+        MailEventLog.LogStart(_logger, nameof(PasswordResetOtpRequestedIntegrationEvent), @event.RecipientEmail, @event.EventId);
+        var body = _renderer.RenderMessage(@event.RecipientName,
+        [
+            "Ban vua yeu cau dat lai mat khau cho tai khoan Nike Franchise Management.",
+            $"Ma OTP cua ban la: <strong style=\"font-size:24px;letter-spacing:4px;\">{@event.OtpCode}</strong>",
+            $"Ma nay co hieu luc trong <strong>{@event.ExpiresInMinutes} phut</strong>.",
+            "Neu ban khong thuc hien yeu cau nay, vui long bo qua email."
+        ]);
+        await _sender.SendAsync(@event.RecipientEmail, "Ma OTP dat lai mat khau", body);
+    }
+}
+
+public class ContractSigningOtpRequestedIntegrationEventHandler : IIntegrationEventHandler<ContractSigningOtpRequestedIntegrationEvent>
+{
+    private readonly ISmtpEmailSender _sender;
+    private readonly IEmailTemplateRenderer _renderer;
+    private readonly ILogger<ContractSigningOtpRequestedIntegrationEventHandler> _logger;
+
+    public ContractSigningOtpRequestedIntegrationEventHandler(
+        ISmtpEmailSender sender,
+        IEmailTemplateRenderer renderer,
+        ILogger<ContractSigningOtpRequestedIntegrationEventHandler> logger)
+    {
+        _sender = sender;
+        _renderer = renderer;
+        _logger = logger;
+    }
+
+    public async Task Handle(ContractSigningOtpRequestedIntegrationEvent @event)
+    {
+        MailEventLog.LogStart(_logger, nameof(ContractSigningOtpRequestedIntegrationEvent), @event.RecipientEmail, @event.EventId);
+        var body = _renderer.RenderMessage(@event.RecipientName,
+        [
+            $"Ban dang xac thuc de ky hop dong <strong>{@event.ContractCode}</strong>.",
+            $"Ma OTP cua ban la: <strong style=\"font-size:24px;letter-spacing:4px;\">{@event.OtpCode}</strong>",
+            $"Ma nay co hieu luc trong <strong>{@event.ExpiresInMinutes} phut</strong>."
+        ]);
+        await _sender.SendAsync(@event.RecipientEmail, $"OTP ky hop dong {@event.ContractCode}", body);
+    }
+}

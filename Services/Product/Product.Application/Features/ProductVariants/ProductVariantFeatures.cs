@@ -1,4 +1,5 @@
 using MediatR;
+using Product.Application.Dtos.ProductImages.Responses;
 using Product.Application.Dtos.ProductVariants.Responses;
 using Product.Application.Interface.Repositories;
 using Product.Domain.Entities;
@@ -11,9 +12,24 @@ public record GetProductVariantByIdQuery(Guid Id) : IRequest<ApiResponse<Product
 public record GetProductVariantBySkuQuery(string Sku) : IRequest<ApiResponse<ProductVariantResponse>>;
 public record GetAllProductVariantIdsQuery() : IRequest<ApiResponse<IReadOnlyList<Guid>>>;
 public record GetAllActiveProductVariantIdsQuery() : IRequest<ApiResponse<IReadOnlyList<Guid>>>;
+public record GetProductVariantInventoryMetadataBatchQuery(IReadOnlyCollection<Guid> VariantIds)
+    : IRequest<ApiResponse<IReadOnlyList<ProductVariantInventoryMetadataResponse>>>;
 public record AddProductVariantCommand(Guid ProductId, ProductVariant Variant) : IRequest<ApiResponse<ProductVariantResponse>>;
 public record UpdateProductVariantCommand(ProductVariant Variant) : IRequest<Unit>;
 public record DeleteProductVariantCommand(Guid Id) : IRequest<Unit>;
+
+public class ProductVariantInventoryMetadataResponse
+{
+    public Guid Id { get; set; }
+    public Guid ProductId { get; set; }
+    public string ProductName { get; set; } = string.Empty;
+    public string Color { get; set; } = string.Empty;
+    public string? ColorCode { get; set; }
+    public string Size { get; set; } = string.Empty;
+    public string Sku { get; set; } = string.Empty;
+    public decimal CurrentPrice { get; set; }
+    public List<ProductImageResponse> Images { get; set; } = new();
+}
 
 public class GetProductVariantByIdQueryHandler : IRequestHandler<GetProductVariantByIdQuery, ApiResponse<ProductVariantResponse>>
 {
@@ -76,6 +92,32 @@ public class GetAllProductVariantIdsQueryHandler
     {
         var variantIds = await _unitOfWork.ProductVariants.GetAllIdsAsync();
         return ApiResponse<IReadOnlyList<Guid>>.Success(variantIds);
+    }
+}
+
+public class GetProductVariantInventoryMetadataBatchQueryHandler
+    : IRequestHandler<GetProductVariantInventoryMetadataBatchQuery, ApiResponse<IReadOnlyList<ProductVariantInventoryMetadataResponse>>>
+{
+    private readonly IUnitOfWork _unitOfWork;
+
+    public GetProductVariantInventoryMetadataBatchQueryHandler(IUnitOfWork unitOfWork) => _unitOfWork = unitOfWork;
+
+    public async Task<ApiResponse<IReadOnlyList<ProductVariantInventoryMetadataResponse>>> Handle(
+        GetProductVariantInventoryMetadataBatchQuery request,
+        CancellationToken cancellationToken)
+    {
+        if (request.VariantIds.Count == 0)
+        {
+            return ApiResponse<IReadOnlyList<ProductVariantInventoryMetadataResponse>>.Success(
+                Array.Empty<ProductVariantInventoryMetadataResponse>());
+        }
+
+        var variants = await _unitOfWork.ProductVariants.GetByIdsWithProductDataAsync(request.VariantIds);
+        var responses = variants
+            .Select(VariantMappings.ToInventoryMetadataResponse)
+            .ToList();
+
+        return ApiResponse<IReadOnlyList<ProductVariantInventoryMetadataResponse>>.Success(responses);
     }
 }
 
@@ -160,6 +202,37 @@ internal static class VariantMappings
             IsActive = variant.IsActive,
             IsLimitedEdition = variant.IsLimitedEdition,
             ProductName = variant.Product?.Name
+        };
+    }
+
+    public static ProductVariantInventoryMetadataResponse ToInventoryMetadataResponse(ProductVariant variant)
+    {
+        var images = variant.Product?.Images?
+            .OrderByDescending(image => image.IsMain)
+            .ThenBy(image => image.SortOrder)
+            .Select(image => new ProductImageResponse
+            {
+                Id = image.Id,
+                ProductId = image.ProductId,
+                ProductVariantId = image.ProductVariantId,
+                Url = image.Url,
+                AltText = image.AltText,
+                IsMain = image.IsMain,
+                SortOrder = image.SortOrder
+            })
+            .ToList() ?? new List<ProductImageResponse>();
+
+        return new ProductVariantInventoryMetadataResponse
+        {
+            Id = variant.Id,
+            ProductId = variant.ProductId,
+            ProductName = variant.Product?.Name ?? string.Empty,
+            Color = variant.Color,
+            ColorCode = variant.ColorCode,
+            Size = variant.Size,
+            Sku = variant.Sku,
+            CurrentPrice = variant.CurrentPrice,
+            Images = images
         };
     }
 }

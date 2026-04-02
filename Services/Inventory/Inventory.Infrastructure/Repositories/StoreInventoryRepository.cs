@@ -45,11 +45,30 @@ namespace Inventory.Infrastructure.Repositories
             await Task.CompletedTask;
         }
 
+        public async Task<int> CountByStoreIdAsync(Guid storeId)
+        {
+            return await _context.Inventories
+                .CountAsync(i => i.StoreId == storeId);
+        }
+
         public async Task<IReadOnlyList<StoreInventory>> GetInventoriesByStoreIdAsync(Guid storeId)
         {
             return await _context.Inventories
                 .Where(i => i.StoreId == storeId)
                 .OrderBy(i => i.Quantity)
+                .ToListAsync();
+        }
+
+        public async Task<IReadOnlyList<StoreInventory>> GetInventoriesByStoreIdPagedAsync(Guid storeId, int page, int pageSize)
+        {
+            var normalizedPage = page <= 0 ? 1 : page;
+            var normalizedPageSize = pageSize <= 0 ? 20 : pageSize;
+
+            return await _context.Inventories
+                .Where(i => i.StoreId == storeId)
+                .OrderByDescending(i => i.UpdatedAt)
+                .Skip((normalizedPage - 1) * normalizedPageSize)
+                .Take(normalizedPageSize)
                 .ToListAsync();
         }
 

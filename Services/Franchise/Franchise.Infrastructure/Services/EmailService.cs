@@ -85,6 +85,16 @@ public class EmailService : IEmailService
             ContractCode = contractCode
         });
 
+    public Task PublishContractSigningOtpAsync(string toEmail, string franchiseeName, string contractCode, string otpCode, int expiresInMinutes)
+        => PublishAsync(new ContractSigningOtpRequestedIntegrationEvent
+        {
+            RecipientEmail = toEmail,
+            RecipientName = franchiseeName,
+            ContractCode = contractCode,
+            OtpCode = otpCode,
+            ExpiresInMinutes = expiresInMinutes
+        });
+
     public Task PublishContractNotificationAsync(
         string toEmail,
         string franchiseeName,
@@ -136,6 +146,7 @@ public class EmailService : IEmailService
             SiteInspectionRejectedEmailRequestedIntegrationEvent e => e.RecipientEmail,
             ContractNotificationEmailRequestedIntegrationEvent e => e.RecipientEmail,
             ContractSentEmailRequestedIntegrationEvent e => e.RecipientEmail,
+            ContractSigningOtpRequestedIntegrationEvent e => e.RecipientEmail,
             _ => string.Empty
         };
 }

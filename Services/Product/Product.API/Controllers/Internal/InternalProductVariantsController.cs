@@ -31,6 +31,13 @@ public class InternalProductVariantsController : ControllerBase
         return Ok(result.Data ?? Array.Empty<Guid>());
     }
 
+    [HttpPost("batch")]
+    public async Task<IActionResult> GetBatch([FromBody] GetProductVariantInventoryMetadataBatchQuery query)
+    {
+        var result = await _mediator.Send(query);
+        return Ok(result.Data ?? Array.Empty<ProductVariantInventoryMetadataResponse>());
+    }
+
     [HttpGet]
     public async Task<IActionResult> GetAllActiveIds()
     {

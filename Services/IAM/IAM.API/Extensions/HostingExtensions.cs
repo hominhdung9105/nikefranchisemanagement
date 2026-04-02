@@ -160,6 +160,7 @@ public static class HostingExtensions
     private static void ConfigureDependencies(IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<IIamEmailService, IamEmailService>();
+        services.AddScoped<IEmailOtpService, EmailOtpService>();
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<FranchiseContractSignedIntegrationEventHandler>();

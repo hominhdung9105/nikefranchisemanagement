@@ -17,18 +17,21 @@ public class UploadSignedContractCommand : IRequest<ApiResponse<string>>
     public Guid FranchiseeId { get; set; }
     public bool SkipOwnershipValidation { get; set; }
     public string AccessToken { get; set; }
+    public string? VerificationToken { get; set; }
 
     public UploadSignedContractCommand(
         IFormFile file,
         Guid contractId,
         Guid franchiseeId,
         string accessToken,
+        string? verificationToken = null,
         bool skipOwnershipValidation = false)
     {
         File = file;
         ContractId = contractId;
         FranchiseeId = franchiseeId;
         AccessToken = accessToken;
+        VerificationToken = verificationToken;
         SkipOwnershipValidation = skipOwnershipValidation;
     }
 }
@@ -94,6 +97,26 @@ public class UploadSignedContractCommandHandler : IRequestHandler<UploadSignedCo
             throw new ApiException(ResponseError.Unauthorized);
         }
 
+        if (request.SkipOwnershipValidation)
+        {
+            if (!contract.SigningOtpVerificationId.HasValue ||
+                !contract.SigningOtpVerificationExpiresAt.HasValue ||
+                contract.SigningOtpVerificationExpiresAt <= DateTime.UtcNow)
+            {
+                throw new ApiException(ResponseError.ContractSigningVerificationRequired);
+            }
+
+            if (!_contractAccessTokenService.TryValidateSigningVerificationToken(
+                    request.VerificationToken ?? string.Empty,
+                    contract.Id,
+                    contract.SigningTokenId,
+                    contract.SigningOtpVerificationId.Value,
+                    contract.SigningOtpVerificationExpiresAt.Value))
+            {
+                throw new ApiException(ResponseError.ContractSigningVerificationRequired);
+            }
+        }
+
         var expectedHiddenProof = ContractSigningMetadata.BuildHiddenPdfProof(
             contract.Id,
             contract.SigningTokenId,
@@ -138,6 +161,12 @@ public class UploadSignedContractCommandHandler : IRequestHandler<UploadSignedCo
         contract.FranchiseeSignedAt = DateTime.UtcNow;
         contract.FranchiseeSignatureData = pdfUrl;
         contract.SigningTokenUsedAt = DateTime.UtcNow;
+        contract.SigningOtpHash = null;
+        contract.SigningOtpExpiresAt = null;
+        contract.SigningOtpRequestedAt = null;
+        contract.SigningOtpVerifiedAt = null;
+        contract.SigningOtpVerificationId = null;
+        contract.SigningOtpVerificationExpiresAt = null;
         contract.Status = ContractStatus.FullySigned;
         await _contractRepo.UpdateContractAsync(contract);
 

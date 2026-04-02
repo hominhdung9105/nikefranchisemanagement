@@ -139,6 +139,7 @@ public static class HostingExtensions
         services.AddScoped<IOrderRoyaltyIntegrationService, OrderRoyaltyIntegrationService>();
         services.AddScoped<IEmailService, EmailService>();
         services.AddSingleton<IContractAccessTokenService, ContractAccessTokenService>();
+        services.AddSingleton<IContractSigningOtpService, ContractSigningOtpService>();
         services.AddScoped<ICloudinaryService, CloudinaryImageStorageService>();
         services.AddScoped<IImageStorageService, CloudinaryImageStorageService>();
         services.AddScoped<IFranchisePackageService, FranchisePackageService>();

@@ -16,6 +16,7 @@ namespace Franchise.Infrastructure.Configuration
             builder.Property(x => x.Region).IsRequired().HasMaxLength(200);
             builder.Property(x => x.ContractFileUrl).HasMaxLength(2000);
             builder.Property(x => x.SignedContractFileUrl).HasMaxLength(2000);
+            builder.Property(x => x.SigningOtpHash).HasMaxLength(512);
             builder.Property(x => x.OriginalPdfHash).HasMaxLength(256);
             builder.Property(x => x.OriginalPdfFingerprint).HasMaxLength(128);
             builder.Property(x => x.Status).IsRequired().HasConversion<int>();

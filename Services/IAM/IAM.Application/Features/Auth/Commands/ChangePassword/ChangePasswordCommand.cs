@@ -1,10 +1,10 @@
 using IAM.Application.Common.Interfaces.Repositories;
+using IAM.Application.Common.Security;
 using IAM.Application.Features.Common.Dtos.AuthDtos;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Shared.Common;
 using Shared.Common.Exceptions;
-using System.Text.RegularExpressions;
 using DomainUser = IAM.Domain.Entities.User;
 
 namespace IAM.Application.Features.Auth.Commands.ChangePassword;
@@ -39,7 +39,7 @@ public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordComman
         if (hasher.VerifyHashedPassword(user, user.PasswordHash, request.Dto.NewPassword) != PasswordVerificationResult.Failed)
             throw new ApiException(ResponseError.NewPasswordSameAsOld);
 
-        if (!IsValidPassword(request.Dto.NewPassword))
+        if (!AuthPasswordPolicy.IsValid(request.Dto.NewPassword))
             throw new ApiException(ResponseError.InvalidPasswordPolicy);
 
         var newHash = hasher.HashPassword(user, request.Dto.NewPassword);
@@ -49,10 +49,4 @@ public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordComman
 
         return ApiResponse<string>.Success("Password changed successfully");
     }
-
-    private static bool IsValidPassword(string pwd)
-        => !string.IsNullOrWhiteSpace(pwd)
-           && pwd.Length >= 8
-           && Regex.IsMatch(pwd, "[A-Z]")
-           && Regex.IsMatch(pwd, "[0-9]");
 }

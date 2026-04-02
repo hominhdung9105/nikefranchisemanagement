@@ -48,6 +48,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, ApiRespon
             Id                  = Guid.NewGuid(),
             Username            = username,
             Email               = email,
+            IsEmailVerified     = false,
             Status              = UserStatus.Active,
             FailedLoginAttempts = 0,
             CreatedAt           = DateTime.UtcNow

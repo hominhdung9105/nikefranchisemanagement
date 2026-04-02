@@ -26,6 +26,9 @@ namespace IAM.Infrastructure.Configuration
                 .IsRequired()
                 .HasMaxLength(255);
 
+            builder.Property(x => x.IsEmailVerified)
+                .IsRequired();
+
             builder.Property(x => x.Status)
                 .IsRequired()
                 .HasConversion<int>();
@@ -38,6 +41,10 @@ namespace IAM.Infrastructure.Configuration
                 .HasForeignKey(x => x.UserId);
 
             builder.HasMany(x => x.RefreshTokens)
+                .WithOne(x => x.User)
+                .HasForeignKey(x => x.UserId);
+
+            builder.HasMany(x => x.EmailOtps)
                 .WithOne(x => x.User)
                 .HasForeignKey(x => x.UserId);
 

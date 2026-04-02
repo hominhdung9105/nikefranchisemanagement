@@ -9,6 +9,8 @@ namespace IAM.Domain.Entities
         public string Username { get; set; } = null!;
         public string Email { get; set; } = null!;
         public string PasswordHash { get; set; } = null!;
+        public bool IsEmailVerified { get; set; }
+        public DateTime? EmailVerifiedAt { get; set; }
 
         public UserStatus Status { get; set; } = UserStatus.Active;
 
@@ -21,6 +23,7 @@ namespace IAM.Domain.Entities
         // Navigation properties
         public ICollection<UserRole> UserRoles { get; set; } = new List<UserRole>();
         public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
+        public ICollection<EmailOtp> EmailOtps { get; set; } = new List<EmailOtp>();
         public FranchiseeProfile? FranchiseeProfile { get; set; }
         public StaffProfile? StaffProfile { get; set; }
         public SystemProfile? SystemProfile { get; set; }

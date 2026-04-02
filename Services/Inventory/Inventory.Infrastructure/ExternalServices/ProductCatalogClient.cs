@@ -59,6 +59,33 @@ public class ProductCatalogClient : IProductCatalogClient
         }
     }
 
+    public async Task<IReadOnlyList<ProductVariantInventoryMetadataDto>> GetVariantsByIdsAsync(
+        IReadOnlyCollection<Guid> variantIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (variantIds.Count == 0)
+        {
+            return Array.Empty<ProductVariantInventoryMetadataDto>();
+        }
+
+        try
+        {
+            var response = await _httpClient.PostAsJsonAsync(
+                "/api/internal/product-variants/batch",
+                new { VariantIds = variantIds },
+                cancellationToken);
+            response.EnsureSuccessStatusCode();
+
+            return await response.Content.ReadFromJsonAsync<List<ProductVariantInventoryMetadataDto>>(cancellationToken: cancellationToken)
+                   ?? new List<ProductVariantInventoryMetadataDto>();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to fetch product variant metadata batch from Product service.");
+            return Array.Empty<ProductVariantInventoryMetadataDto>();
+        }
+    }
+
     public async Task<IReadOnlyList<Guid>> GetAllVariantIdsAsync(CancellationToken cancellationToken = default)
     {
         try

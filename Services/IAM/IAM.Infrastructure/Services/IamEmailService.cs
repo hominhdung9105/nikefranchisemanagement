@@ -40,4 +40,28 @@ public class IamEmailService : IIamEmailService
             TemporaryPassword = temporaryPassword
         });
     }
+
+    public Task PublishEmailVerificationOtpAsync(string toEmail, string fullName, string otpCode, int expiresInMinutes)
+    {
+        _logger.LogInformation("Publishing email verification OTP event for {Email}", toEmail);
+        return _eventBus.PublishAsync(new EmailVerificationOtpRequestedIntegrationEvent
+        {
+            RecipientEmail = toEmail,
+            RecipientName = fullName,
+            OtpCode = otpCode,
+            ExpiresInMinutes = expiresInMinutes
+        });
+    }
+
+    public Task PublishPasswordResetOtpAsync(string toEmail, string fullName, string otpCode, int expiresInMinutes)
+    {
+        _logger.LogInformation("Publishing password reset OTP event for {Email}", toEmail);
+        return _eventBus.PublishAsync(new PasswordResetOtpRequestedIntegrationEvent
+        {
+            RecipientEmail = toEmail,
+            RecipientName = fullName,
+            OtpCode = otpCode,
+            ExpiresInMinutes = expiresInMinutes
+        });
+    }
 }
