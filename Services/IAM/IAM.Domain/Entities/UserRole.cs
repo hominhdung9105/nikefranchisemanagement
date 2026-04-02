@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace IAM.Domain.Entities
+﻿namespace IAM.Domain.Entities
 {
     public class UserRole
     {
@@ -11,5 +7,8 @@ namespace IAM.Domain.Entities
 
         public Guid RoleId { get; set; }
         public Role Role { get; set; } = null!;
+
+        public DateTime AssignedAt { get; set; } = DateTime.UtcNow;
+        public Guid? AssignedBy { get; set; }
     }
 }

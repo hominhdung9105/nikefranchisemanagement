@@ -1,15 +1,82 @@
 <Solution>
-  <Project Path="ApiGateways/YarpApiGateway/YarpApiGateway.csproj" Id="1900144a-1883-406f-824d-4fcc75c1d7d2" />
-  <Project Path="Services/IAM/IAM.API/IAM.API.csproj" />
-  <Project Path="Services/IAM/IAM.Application/IAM.Application.csproj" />
-  <Project Path="Services/IAM/IAM.Domain/IAM.Domain.csproj" />
-  <Project Path="Services/IAM/IAM.Infrastructure/IAM.Infrastructure.csproj" />
-  <Project Path="Services/Product/Product.API/Product.API.csproj" Id="33f037e0-0b18-41a8-9dce-02b04e428479" />
-  <Project Path="Services/Product/Product.Application/Product.Application.csproj" />
-  <Project Path="Services/Product/Product.Domain/Product.Domain.csproj" />
-  <Project Path="Services/Product/Product.Infrastructure/Product.Infrastructure.csproj" />
-  <Project Path="Services/UserProfile/UserProfile.API/UserProfile.API.csproj" />
-  <Project Path="Services/UserProfile/UserProfile.Application/UserProfile.Application.csproj" />
-  <Project Path="Services/UserProfile/UserProfile.Domain/UserProfile.Domain.csproj" />
-  <Project Path="Services/UserProfile/UserProfile.Infrastructure/UserProfile.Infrastructure.csproj" />
+  <Folder Name="/Services/" />
+
+  <Folder Name="/Services/IAM/">
+    <Project Path="Services/IAM/IAM.API/IAM.API.csproj" />
+    <Project Path="Services/IAM/IAM.Application/IAM.Application.csproj" />
+    <Project Path="Services/IAM/IAM.Domain/IAM.Domain.csproj" />
+    <Project Path="Services/IAM/IAM.Infrastructure/IAM.Infrastructure.csproj" />
+  </Folder>
+
+  <Folder Name="/Services/Inventory/">
+    <Project Path="Services/Inventory/Inventory.API/Inventory.API.csproj" />
+    <Project Path="Services/Inventory/Inventory.Application/Inventory.Application.csproj" />
+    <Project Path="Services/Inventory/Inventory.Domain/Inventory.Domain.csproj" />
+    <Project Path="Services/Inventory/Inventory.Infrastructure/Inventory.Infrastructure.csproj" />
+  </Folder>
+
+  <Folder Name="/Services/Order/">
+    <Project Path="Services/Order/Order.API/Order.API.csproj" />
+    <Project Path="Services/Order/Order.Application/Order.Application.csproj" />
+    <Project Path="Services/Order/Order.Domain/Order.Domain.csproj" />
+    <Project Path="Services/Order/Order.Infrastructure/Order.Infrastructure.csproj" />
+  </Folder>
+
+  <Folder Name="/Services/Payment/">
+    <Project Path="Services/Payment/Payment.API/Payment.API.csproj" />
+    <Project Path="Services/Payment/Payment.Application/Payment.Application.csproj" />
+    <Project Path="Services/Payment/Payment.Domain/Payment.Domain.csproj" />
+    <Project Path="Services/Payment/Payment.Infrastructure/Payment.Infrastructure.csproj" />
+  </Folder>
+
+  <Folder Name="/Services/Product/">
+    <Project Path="Services/Product/Product.API/Product.API.csproj" />
+    <Project Path="Services/Product/Product.Application/Product.Application.csproj" />
+    <Project Path="Services/Product/Product.Domain/Product.Domain.csproj" />
+    <Project Path="Services/Product/Product.Infrastructure/Product.Infrastructure.csproj" />
+  </Folder>
+
+  <Folder Name="/Services/Reporting/">
+    <Project Path="Services/Reporting/Reporting.API/Reporting.API.csproj" />
+    <Project Path="Services/Reporting/Reporting.Application/Reporting.Application.csproj" />
+    <Project Path="Services/Reporting/Reporting.Domain/Reporting.Domain.csproj" />
+    <Project Path="Services/Reporting/Reporting.Infrastructure/Reporting.Infrastructure.csproj" />
+  </Folder>
+
+  <Folder Name="/Services/Franchise/">
+    <Project Path="Services/Franchise/Franchise.API/Franchise.API.csproj" />
+    <Project Path="Services/Franchise/Franchise.Application/Franchise.Application.csproj" />
+    <Project Path="Services/Franchise/Franchise.Domain/Franchise.Domain.csproj" />
+    <Project Path="Services/Franchise/Franchise.Infrastructure/Franchise.Infrastructure.csproj" />
+  </Folder>
+
+  <Folder Name="/Services/PurchaseOrder/">
+    <Project Path="Services/PurchaseOrder/PurchaseOrder.API/PurchaseOrder.API.csproj" />
+    <Project Path="Services/PurchaseOrder/PurchaseOrder.Application/PurchaseOrder.Application.csproj" />
+    <Project Path="Services/PurchaseOrder/PurchaseOrder.Domain/PurchaseOrder.Domain.csproj" />
+    <Project Path="Services/PurchaseOrder/PurchaseOrder.Infrastructure/PurchaseOrder.Infrastructure.csproj" />
+  </Folder>
+
+  <Folder Name="/Services/Shift/">
+    <Project Path="Services/Shift/Shift.API/Shift.API.csproj" />
+    <Project Path="Services/Shift/Shift.Application/Shift.Application.csproj" />
+    <Project Path="Services/Shift/Shift.Domain/Shift.Domain.csproj" />
+    <Project Path="Services/Shift/Shift.Infrastructure/Shift.Infrastructure.csproj" />
+  </Folder>
+
+  <Folder Name="/Services/Mail/">
+    <Project Path="Services/Mail/Mail.API/Mail.API.csproj" />
+    <Project Path="Services/Mail/Mail.Application/Mail.Application.csproj" />
+    <Project Path="Services/Mail/Mail.Domain/Mail.Domain.csproj" />
+    <Project Path="Services/Mail/Mail.Infrastructure/Mail.Infrastructure.csproj" />
+  </Folder>
+
+  <Folder Name="/Shared/">
+    <Project Path="Shared/Shared.Common/Shared.Common.csproj" />
+    <Project Path="Shared/Shared.EventBus/Shared.EventBus.csproj" />
+    <Project Path="Shared/Shared.IntegrationEvents/Shared.IntegrationEvents.csproj" />
+  </Folder>
+  <Folder Name="/Apigateway/">
+    <Project Path="ApiGateways/YarpApiGateway/YarpApiGateway.csproj" />
+  </Folder>
 </Solution>

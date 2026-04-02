@@ -1,8 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Product.Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Product.Infrastructure.Persistence
 {
@@ -10,10 +7,13 @@ namespace Product.Infrastructure.Persistence
     {
         public ProductDbContext(DbContextOptions<ProductDbContext> options)
             : base(options) { }
+
         public DbSet<Product.Domain.Entities.Product> Products => Set<Product.Domain.Entities.Product>();
         public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
         public DbSet<ProductImage> ProductImages => Set<ProductImage>();
         public DbSet<Category> Categories => Set<Category>();
+        public DbSet<ProductCategoryMapping> ProductCategoryMappings => Set<ProductCategoryMapping>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(ProductDbContext).Assembly);

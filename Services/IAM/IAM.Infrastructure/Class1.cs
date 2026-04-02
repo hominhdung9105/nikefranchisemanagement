@@ -1,8 +1,11 @@
-﻿namespace IAM.Infrastructure
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace IAM.Infrastructure
 {
-    public class Class1
+    internal class Class1
     {
-        //Add-Migration InitialCreate -Project IAM.Infrastructure -StartupProject IAM.API
-        //Update-Database -Project IAM.Infrastructure -StartupProject IAM.API
+        //Add-Migration Init -Project IAM.Infrastructure -StartupProject IAM.API
     }
 }

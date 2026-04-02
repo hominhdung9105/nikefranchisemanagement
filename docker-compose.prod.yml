@@ -1,0 +1,368 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${DB_SA_PASSWORD}
+      MSSQL_PID: ${MSSQL_PID:-Standard}
+    ports:
+      - "1434:1433"
+    volumes:
+      - sqlserver-prod-data:/var/opt/mssql
+    networks:
+      - nike-network
+    healthcheck:
+      test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "${DB_SA_PASSWORD}" -Q "SELECT 1" -C || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3.12-management
+    container_name: nike-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    volumes:
+      - rabbitmq-prod-data:/var/lib/rabbitmq
+    networks:
+      - nike-network
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  iam-api:
+    image: ${REGISTRY_IMAGE}/nike-iam-api:${IMAGE_TAG:-latest}
+    container_name: nike-iam-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__IAMDatabase: ${IAM_DB_CONNECTION}
+      JwtConfig__Issuer: ${JWT_ISSUER}
+      JwtConfig__Audience: ${JWT_AUDIENCE}
+      JwtConfig__ExpireMinutes: ${JWT_EXPIRY_MINUTES}
+      JwtConfig__PrivateKeyPath: /app/keys/private.pem
+      JwtConfig__PublicKeyPath: /app/keys/public.pem
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: ${RABBITMQ_USERNAME}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD}
+    volumes:
+      - ./env/iam/private.pem:/app/keys/private.pem:ro
+      - ./env/iam/public.pem:/app/keys/public.pem:ro
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nike-network
+    restart: unless-stopped
+
+  product-api:
+    image: ${REGISTRY_IMAGE}/nike-product-api:${IMAGE_TAG:-latest}
+    container_name: nike-product-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__ProductDatabase: ${PRODUCT_DB_CONNECTION}
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: ${RABBITMQ_USERNAME}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD}
+      Services__Inventory: http://inventory-api:8080
+    volumes:
+      - ./env/iam/public.pem:/app/keys/public.pem:ro
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nike-network
+    restart: unless-stopped
+
+  order-api:
+    image: ${REGISTRY_IMAGE}/nike-order-api:${IMAGE_TAG:-latest}
+    container_name: nike-order-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__OrderDatabase: ${ORDER_DB_CONNECTION}
+      JwtConfig__PublicKeyPath: /app/keys/public.pem
+      JwtConfig__Issuer: ${JWT_ISSUER}
+      JwtConfig__Audience: ${JWT_AUDIENCE}
+      ServiceUrls__ApiGateway: http://api-gateway:8080
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: ${RABBITMQ_USERNAME}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD}
+    volumes:
+      - ./env/iam/public.pem:/app/keys/public.pem:ro
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nike-network
+    restart: unless-stopped
+    healthcheck:
+      test: curl --fail http://localhost:8080/health || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  inventory-api:
+    image: ${REGISTRY_IMAGE}/nike-inventory-api:${IMAGE_TAG:-latest}
+    container_name: nike-inventory-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__InventoryDatabase: ${INVENTORY_DB_CONNECTION}
+      JwtConfig__PublicKeyPath: /app/keys/public.pem
+      JwtConfig__Issuer: ${JWT_ISSUER}
+      JwtConfig__Audience: ${JWT_AUDIENCE}
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: ${RABBITMQ_USERNAME}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD}
+      Services__Product: http://product-api:8080
+    volumes:
+      - ./env/iam/public.pem:/app/keys/public.pem:ro
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nike-network
+    restart: unless-stopped
+
+  payment-api:
+    image: ${REGISTRY_IMAGE}/nike-payment-api:${IMAGE_TAG:-latest}
+    container_name: nike-payment-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__PaymentDatabase: ${PAYMENT_DB_CONNECTION}
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: ${RABBITMQ_USERNAME}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD}
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nike-network
+    restart: unless-stopped
+
+  franchise-api:
+    image: ${REGISTRY_IMAGE}/nike-franchise-api:${IMAGE_TAG:-latest}
+    container_name: nike-franchise-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__FranchiseDatabase: ${FRANCHISE_DB_CONNECTION}
+      JwtConfig__PublicKeyPath: /app/keys/public.pem
+      JwtConfig__Issuer: ${JWT_ISSUER}
+      JwtConfig__Audience: ${JWT_AUDIENCE}
+      EmailSettings__FromEmail: ${SMTP_FROM_EMAIL}
+      EmailSettings__FromName: ${SMTP_FROM_NAME}
+      EmailSettings__FrontendUrl: ${FRANCHISE_FRONTEND_URL}
+      EmailSettings__ContractSigningPath: ${CONTRACT_SIGNING_PATH:-/contracts/sign}
+      EmailSettings__ContractAccessTokenHours: ${CONTRACT_ACCESS_TOKEN_HOURS:-24}
+      Cloudinary__CloudName: ${CLOUDINARY_CLOUD_NAME}
+      Cloudinary__ApiKey: ${CLOUDINARY_API_KEY}
+      Cloudinary__ApiSecret: ${CLOUDINARY_API_SECRET}
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: ${RABBITMQ_USERNAME}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD}
+      ServiceUrls__ApiGateway: http://api-gateway:8080
+    volumes:
+      - ./env/iam/public.pem:/app/keys/public.pem:ro
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nike-network
+    restart: unless-stopped
+
+  purchaseorder-api:
+    image: ${REGISTRY_IMAGE}/nike-purchaseorder-api:${IMAGE_TAG:-latest}
+    container_name: nike-purchaseorder-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__PurchaseOrderDatabase: ${PURCHASEORDER_DB_CONNECTION}
+      JwtConfig__PublicKeyPath: /app/keys/public.pem
+      JwtConfig__Issuer: ${JWT_ISSUER}
+      JwtConfig__Audience: ${JWT_AUDIENCE}
+      ServiceUrls__InventoryService: http://inventory-api:8080
+      ServiceUrls__ProductService: http://product-api:8080
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: ${RABBITMQ_USERNAME}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD}
+    volumes:
+      - ./env/iam/public.pem:/app/keys/public.pem:ro
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      inventory-api:
+        condition: service_started
+    networks:
+      - nike-network
+    restart: unless-stopped
+
+  reporting-api:
+    image: ${REGISTRY_IMAGE}/nike-reporting-api:${IMAGE_TAG:-latest}
+    container_name: nike-reporting-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__ReportingDatabase: ${REPORTING_DB_CONNECTION}
+      JwtConfig__PublicKeyPath: /app/keys/public.pem
+      JwtConfig__Issuer: ${JWT_ISSUER}
+      JwtConfig__Audience: ${JWT_AUDIENCE}
+      ServiceUrls__ApiGateway: http://api-gateway:8080
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: ${RABBITMQ_USERNAME}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD}
+    volumes:
+      - ./env/iam/public.pem:/app/keys/public.pem:ro
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      order-api:
+        condition: service_healthy
+    networks:
+      - nike-network
+    restart: unless-stopped
+
+  shift-api:
+    image: ${REGISTRY_IMAGE}/nike-shift-api:${IMAGE_TAG:-latest}
+    container_name: nike-shift-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__ShiftDatabase: ${SHIFT_DB_CONNECTION:-Server=sqlserver,1433;Database=Shift_DB;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True;MultipleActiveResultSets=true}
+      JwtConfig__PublicKeyPath: /app/keys/public.pem
+      JwtConfig__Issuer: ${JWT_ISSUER}
+      JwtConfig__Audience: ${JWT_AUDIENCE}
+      ServiceUrls__ApiGateway: http://api-gateway:8080
+    volumes:
+      - ./env/iam/public.pem:/app/keys/public.pem:ro
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      iam-api:
+        condition: service_started
+    networks:
+      - nike-network
+    restart: unless-stopped
+
+  mail-api:
+    image: ${REGISTRY_IMAGE}/nike-mail-api:${IMAGE_TAG:-latest}
+    container_name: nike-mail-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: ${RABBITMQ_USERNAME}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD}
+      EmailSettings__SmtpHost: ${SMTP_HOST}
+      EmailSettings__SmtpPort: ${SMTP_PORT}
+      EmailSettings__SmtpUser: ${SMTP_USERNAME}
+      EmailSettings__SmtpPassword: ${SMTP_PASSWORD}
+      EmailSettings__FromEmail: ${SMTP_FROM_EMAIL}
+      EmailSettings__FromName: ${SMTP_FROM_NAME}
+      EmailSettings__UseSsl: ${SMTP_USE_SSL}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - nike-network
+    restart: unless-stopped
+
+  api-gateway:
+    image: ${REGISTRY_IMAGE}/nike-api-gateway:${IMAGE_TAG:-latest}
+    container_name: nike-api-gateway
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      JwtConfig__Issuer: ${JWT_ISSUER}
+      JwtConfig__Audience: ${JWT_AUDIENCE}
+      JwtConfig__PublicKeyPath: /app/keys/public.pem
+      ReverseProxy__Clusters__iam-cluster__Destinations__destination1__Address: http://iam-api:8080
+      ReverseProxy__Clusters__product-cluster__Destinations__destination1__Address: http://product-api:8080
+      ReverseProxy__Clusters__order-cluster__Destinations__destination1__Address: http://order-api:8080
+      ReverseProxy__Clusters__inventory-cluster__Destinations__destination1__Address: http://inventory-api:8080
+      ReverseProxy__Clusters__payment-cluster__Destinations__destination1__Address: http://payment-api:8080
+      ReverseProxy__Clusters__franchise-cluster__Destinations__destination1__Address: http://franchise-api:8080
+      ReverseProxy__Clusters__purchaseorder-cluster__Destinations__destination1__Address: http://purchaseorder-api:8080
+      ReverseProxy__Clusters__reporting-cluster__Destinations__destination1__Address: http://reporting-api:8080
+      ReverseProxy__Clusters__shift-cluster__Destinations__destination1__Address: http://shift-api:8080
+    ports:
+      - "${API_GATEWAY_PORT:-5000}:8080"
+    volumes:
+      - ./env/gateway/public.pem:/app/keys/public.pem:ro
+    depends_on:
+      iam-api:
+        condition: service_started
+      product-api:
+        condition: service_started
+      order-api:
+        condition: service_healthy
+      inventory-api:
+        condition: service_started
+      payment-api:
+        condition: service_started
+      franchise-api:
+        condition: service_started
+      purchaseorder-api:
+        condition: service_started
+      reporting-api:
+        condition: service_started
+      shift-api:
+        condition: service_started
+      mail-api:
+        condition: service_started
+    networks:
+      - nike-network
+    restart: unless-stopped
+    healthcheck:
+      test: curl --fail http://localhost:8080/health || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+networks:
+  nike-network:
+    driver: bridge
+
+volumes:
+  sqlserver-prod-data:
+    driver: local
+  rabbitmq-prod-data:
+    driver: local

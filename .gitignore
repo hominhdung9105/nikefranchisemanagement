@@ -362,13 +362,16 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 
-# Secrets (ignore everywhere)
-**/appsettings.json
-**/appsettings.*.json
-**/launchSettings.json
-
 # Environment folders
 env/
+.env
 .env/
 **/env/
 **/.env/
+.env.prod
+
+# Docs folder
+docs/
+
+#local
+.github

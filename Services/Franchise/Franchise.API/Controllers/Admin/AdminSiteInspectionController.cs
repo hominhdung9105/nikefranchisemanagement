@@ -1,0 +1,51 @@
+using Franchise.Application.Features.Common.Dtos;
+using Franchise.Domain.Enums;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Shared.Common;
+using Shared.Common.Dtos;
+using Shared.Common.Extensions;
+using Franchise.Application.Features.AdminFranchise.Queries.GetSiteInspections;
+using Franchise.Application.Features.AdminFranchise.Queries.GetSiteInspectionById;
+using Franchise.Application.Features.AdminFranchise.Commands.ApproveSiteInspection;
+using Franchise.Application.Features.AdminFranchise.Commands.RejectSiteInspection;
+
+namespace Franchise.API.Controllers
+{
+    [Route("api/admin/site-inspections")]
+    [ApiController]
+    [Authorize(Roles = "Admin")]
+    public class AdminSiteInspectionController : ControllerBase
+    {
+        private readonly IMediator _mediator;
+
+        public AdminSiteInspectionController(IMediator mediator) => _mediator = mediator;
+
+        /// <summary>Danh sách kết quả khảo sát địa điểm</summary>
+        [HttpGet]
+        public async Task<IActionResult> GetSiteInspections([FromQuery] SiteInspectionFilterDto filter)
+            => Ok(await _mediator.Send(new GetSiteInspectionsQuery(filter)));
+
+        /// <summary>Lấy danh sách các trạng thái InspectionStatus</summary>
+        [HttpGet("statuses")]
+        public IActionResult GetInspectionStatuses()
+            => Ok(ApiResponse<List<StatusOptionDto>>.Success(
+                EnumStatusExtensions.ToStatusOptions<InspectionStatus>()));
+
+        /// <summary>Chi tiết kết quả khảo sát địa điểm</summary>
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetSiteInspectionById(Guid id)
+            => Ok(await _mediator.Send(new GetSiteInspectionByIdQuery(id)));
+
+        /// <summary>Admin duyệt địa điểm khảo sát</summary>
+        [HttpPatch("{id}/approve")]
+        public async Task<IActionResult> ApproveSiteInspection(Guid id, [FromBody] ApproveSiteInspectionRequest request)
+            => Ok(await _mediator.Send(new ApproveSiteInspectionCommand(id, User.GetUserId(), request)));
+
+        /// <summary>Admin từ chối địa điểm khảo sát</summary>
+        [HttpPatch("{id}/reject")]
+        public async Task<IActionResult> RejectSiteInspection(Guid id, [FromBody] RejectSiteInspectionRequest request)
+            => Ok(await _mediator.Send(new RejectSiteInspectionCommand(id, User.GetUserId(), request)));
+    }
+}
