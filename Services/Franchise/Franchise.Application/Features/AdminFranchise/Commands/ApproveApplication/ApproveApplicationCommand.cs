@@ -4,6 +4,8 @@ using Franchise.Domain.Enums;
 using MediatR;
 using Shared.Common;
 using Shared.Common.Exceptions;
+using Shared.EventBus.Abstractions;
+using Shared.IntegrationEvents.Events.Franchise;
 using FranchiseeEntity = Franchise.Domain.Entities.Franchisee;
 
 namespace Franchise.Application.Features.AdminFranchise.Commands.ApproveApplication;
@@ -24,19 +26,19 @@ public class ApproveApplicationCommandHandler : IRequestHandler<ApproveApplicati
 {
     private readonly IFranchiseApplicationRepository _applicationRepo;
     private readonly IFranchiseeRepository _franchiseeRepo;
-    private readonly IProfileServiceClient _profileServiceClient;
     private readonly IEmailService _emailService;
+    private readonly IEventBus _eventBus;
 
     public ApproveApplicationCommandHandler(
         IFranchiseApplicationRepository applicationRepo,
         IFranchiseeRepository franchiseeRepo,
-        IProfileServiceClient profileServiceClient,
-        IEmailService emailService)
+        IEmailService emailService,
+        IEventBus eventBus)
     {
         _applicationRepo = applicationRepo;
         _franchiseeRepo = franchiseeRepo;
-        _profileServiceClient = profileServiceClient;
         _emailService = emailService;
+        _eventBus = eventBus;
     }
 
     public async Task<ApiResponse<string>> Handle(ApproveApplicationCommand request, CancellationToken cancellationToken)
@@ -65,42 +67,14 @@ public class ApproveApplicationCommandHandler : IRequestHandler<ApproveApplicati
             request.ApplicationId, ApplicationStatus.ApprovedApplication, request.ReviewedBy);
 
         await _emailService.PublishApplicationApprovedAsync(application.Email, application.FullName, application.Code);
-
-        var consultants = await _profileServiceClient.GetActiveConsultantProfilesByRegionAsync(
-            application.PreferredRegion,
-            cancellationToken);
-
-        if (consultants.Count > 0)
+        await _eventBus.PublishAsync(new FranchiseApplicationApprovedIntegrationEvent
         {
-            var consultantLoads = new List<(Guid ConsultantId, int ActiveCount)>();
-            foreach (var consultant in consultants)
-            {
-                var activeCount = await _applicationRepo.GetConsultantActiveApplicationsCountAsync(consultant.UserId);
-                if (activeCount < consultant.MaxActiveApplications)
-                {
-                    consultantLoads.Add((consultant.UserId, activeCount));
-                }
-            }
-
-            var bestConsultant = consultantLoads
-                .OrderBy(x => x.ActiveCount)
-                .ThenBy(x => x.ConsultantId)
-                .FirstOrDefault();
-
-            if (bestConsultant.ConsultantId != Guid.Empty)
-            {
-                var assignedAt = DateTime.UtcNow;
-                var assigned = await _applicationRepo.TryAssignConsultantAsync(
-                    request.ApplicationId,
-                    bestConsultant.ConsultantId,
-                    assignedAt);
-
-                if (assigned)
-                {
-                    await _emailService.PublishConsultantAssignedAsync(application.Email, application.FullName, application.Code);
-                }
-            }
-        }
+            ApplicationId = application.Id,
+            ApplicationCode = application.Code,
+            FullName = application.FullName,
+            Email = application.Email,
+            PreferredRegion = application.PreferredRegion
+        });
 
         return ApiResponse<string>.Success("Application approved successfully");
     }

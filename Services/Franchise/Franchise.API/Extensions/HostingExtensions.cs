@@ -14,6 +14,7 @@ using Shared.Common;
 using Shared.Common.Exceptions;
 using Shared.EventBus.Abstractions;
 using Shared.EventBus.Extensions;
+using Shared.IntegrationEvents.Events.Franchise;
 using Shared.IntegrationEvents.Events.Orders;
 using Shared.IntegrationEvents.Events.IAM;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -113,6 +114,7 @@ public static class HostingExtensions
             var eventBus = scope.ServiceProvider.GetRequiredService<IEventBus>();
             eventBus.Subscribe<OrderCompletedIntegrationEvent, OrderCompletedIntegrationEventHandler>();
             eventBus.Subscribe<FranchiseeUserCreatedIntegrationEvent, FranchiseeUserCreatedIntegrationEventHandler>();
+            eventBus.Subscribe<FranchiseApplicationApprovedIntegrationEvent, FranchiseApplicationApprovedIntegrationEventHandler>();
             logger.LogInformation("Franchise integration event subscriptions configured.");
         }
         catch (Exception ex)
@@ -146,6 +148,7 @@ public static class HostingExtensions
         services.AddScoped<IPdfGeneratorService, PdfGeneratorService>();
         services.AddScoped<OrderCompletedIntegrationEventHandler>();
         services.AddScoped<FranchiseeUserCreatedIntegrationEventHandler>();
+        services.AddScoped<FranchiseApplicationApprovedIntegrationEventHandler>();
         services.AddScoped<InternalApiKeyFilter>();
         services.AddHostedService<ContractExpiryHostedService>();
 
