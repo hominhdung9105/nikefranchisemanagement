@@ -1,4 +1,4 @@
-using Inventory.Application.Common.Interfaces;
+﻿using Inventory.Application.Common.Interfaces;
 using Inventory.Application.Common.Interfaces.Services;
 using Inventory.Domain.Entities;
 using Microsoft.Extensions.Logging;
@@ -9,22 +9,25 @@ public class StoreProvisioningService : IStoreProvisioningService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IProductCatalogClient _productCatalogClient;
+    private readonly IProfileDirectoryClient _profileDirectoryClient;
     private readonly ILogger<StoreProvisioningService> _logger;
 
     public StoreProvisioningService(
         IUnitOfWork unitOfWork,
         IProductCatalogClient productCatalogClient,
+        IProfileDirectoryClient profileDirectoryClient,
         ILogger<StoreProvisioningService> logger)
     {
         _unitOfWork = unitOfWork;
         _productCatalogClient = productCatalogClient;
+        _profileDirectoryClient = profileDirectoryClient;
         _logger = logger;
     }
 
     public async Task EnsureNewStoreProvisionedAsync(Guid storeId, CancellationToken cancellationToken = default)
     {
         await EnsureStoreInventoriesInitializedAsync(storeId, cancellationToken);
-        await EnsureInspectorAssignedAsync(storeId);
+        await EnsureInspectorAssignedAsync(storeId, cancellationToken);
     }
 
     public async Task EnsureStoreInventoriesInitializedAsync(Guid storeId, CancellationToken cancellationToken = default)
@@ -77,7 +80,7 @@ public class StoreProvisioningService : IStoreProvisioningService
             storeId);
     }
 
-    private async Task EnsureInspectorAssignedAsync(Guid storeId)
+    private async Task EnsureInspectorAssignedAsync(Guid storeId, CancellationToken cancellationToken)
     {
         var store = await _unitOfWork.Stores.GetByIdAsync(storeId);
         if (store == null || store.AssignedInspectorId.HasValue)
@@ -91,7 +94,9 @@ public class StoreProvisioningService : IStoreProvisioningService
             return;
         }
 
-        var candidates = await _unitOfWork.InspectorProfiles.GetActiveByRegionAsync(store.Region);
+        var candidates = await _profileDirectoryClient.GetActiveInspectorsByRegionAsync(
+            store.Region,
+            cancellationToken);
         if (candidates.Count == 0)
         {
             _logger.LogWarning(

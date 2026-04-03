@@ -1,6 +1,9 @@
 using IAM.Application.Common.Interfaces.Repositories;
 using IAM.Application.Common.Interfaces.Security;
+using IAM.Application.Common.Interfaces.Services;
 using IAM.Application.Features.Common.Dtos.AuthDtos;
+using IAM.Application.Features.Common.Dtos.ProfileDtos;
+using IAM.Domain.Entities;
 using IAM.Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
@@ -22,11 +25,16 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, ApiResponse<Tok
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly ITokenService _tokenService;
+    private readonly IProfileServiceClient _profileServiceClient;
 
-    public LoginCommandHandler(IUnitOfWork unitOfWork, ITokenService tokenService)
+    public LoginCommandHandler(
+        IUnitOfWork unitOfWork,
+        ITokenService tokenService,
+        IProfileServiceClient profileServiceClient)
     {
         _unitOfWork   = unitOfWork;
         _tokenService = tokenService;
+        _profileServiceClient = profileServiceClient;
     }
 
     public async Task<ApiResponse<TokenResponseDto>> Handle(LoginCommand request, CancellationToken cancellationToken)
@@ -55,11 +63,59 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, ApiResponse<Tok
         if (user.FailedLoginAttempts > 0 || user.LockoutEnd.HasValue)
             await _unitOfWork.Auth.UpdateLoginAttemptAsync(user.Id, 0, null);
 
+        await HydrateUserProfileAsync(user, cancellationToken);
+
         var tokenResponse = IssueToken(user);
         await SaveRefreshToken(user.Id, tokenResponse.RefreshToken);
         await _unitOfWork.SaveChangesAsync();
 
         return ApiResponse<TokenResponseDto>.Success(tokenResponse);
+    }
+
+    private async Task HydrateUserProfileAsync(DomainUser user, CancellationToken cancellationToken)
+    {
+        user.StaffProfile = null;
+        user.FranchiseeProfile = null;
+        user.SystemProfile = null;
+
+        var summary = await _profileServiceClient.GetProfileSummaryAsync(user.Id, cancellationToken);
+        if (summary == null)
+            return;
+
+        if (!string.IsNullOrWhiteSpace(summary.PreferredRegion))
+        {
+            user.SystemProfile = new SystemProfile
+            {
+                UserId = user.Id,
+                FullName = summary.FullName ?? string.Empty,
+                PreferredRegion = summary.PreferredRegion
+            };
+        }
+
+        if (!string.IsNullOrWhiteSpace(summary.Position))
+        {
+            user.StaffProfile = new StaffProfile
+            {
+                UserId = user.Id,
+                StoreId = summary.StoreId ?? Guid.Empty,
+                FullName = summary.FullName ?? user.Username,
+                Position = Enum.TryParse<StaffPosition>(summary.Position, true, out var pos)
+                    ? pos
+                    : StaffPosition.Staff,
+                AssignedBy = summary.FranchiseeId
+            };
+        }
+
+        if (summary.FranchiseeId.HasValue && string.IsNullOrWhiteSpace(summary.Position))
+        {
+            user.FranchiseeProfile = new FranchiseeProfile
+            {
+                UserId = user.Id,
+                FranchiseeId = summary.FranchiseeId.Value,
+                StoreId = summary.StoreId,
+                FullName = summary.FullName ?? user.Username
+            };
+        }
     }
 
     private TokenResponseDto IssueToken(DomainUser user)

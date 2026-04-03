@@ -23,7 +23,9 @@ namespace Franchise.Infrastructure.Persistence
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(FranchiseDbContext).Assembly);
+            modelBuilder.Ignore<ConsultantProfile>();
             base.OnModelCreating(modelBuilder);
         }
     }
 }
+

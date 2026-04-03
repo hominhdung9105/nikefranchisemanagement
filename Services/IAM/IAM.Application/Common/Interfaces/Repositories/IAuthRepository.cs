@@ -16,6 +16,7 @@ namespace IAM.Application.Common.Interfaces.Repositories
         Task<User?> GetUserByEmail(string email);
         Task<User?> GetUserBasicByEmailAsync(string email);
         Task<List<User>> GetAllUsersAsync();
+        Task<List<User>> GetUsersByIdsAsync(IReadOnlyCollection<Guid> userIds, string? role = null);
         Task<List<User>> GetStaffByStoreIdsAsync(List<Guid> storeIds, string? role = null);
         Task<List<User>> GetStaffByFranchiseeAsync(Guid franchiseeId, string? role = null);
         Task<bool> IsUserAssignedToStoreAsync(Guid userId, Guid storeId);

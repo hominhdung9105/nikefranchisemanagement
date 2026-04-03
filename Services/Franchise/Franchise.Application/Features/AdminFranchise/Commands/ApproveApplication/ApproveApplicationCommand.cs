@@ -1,8 +1,8 @@
-using Shared.Common;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Interface.Services;
 using Franchise.Domain.Enums;
 using MediatR;
+using Shared.Common;
 using Shared.Common.Exceptions;
 using FranchiseeEntity = Franchise.Domain.Entities.Franchisee;
 
@@ -24,15 +24,18 @@ public class ApproveApplicationCommandHandler : IRequestHandler<ApproveApplicati
 {
     private readonly IFranchiseApplicationRepository _applicationRepo;
     private readonly IFranchiseeRepository _franchiseeRepo;
+    private readonly IProfileServiceClient _profileServiceClient;
     private readonly IEmailService _emailService;
 
     public ApproveApplicationCommandHandler(
         IFranchiseApplicationRepository applicationRepo,
         IFranchiseeRepository franchiseeRepo,
+        IProfileServiceClient profileServiceClient,
         IEmailService emailService)
     {
         _applicationRepo = applicationRepo;
         _franchiseeRepo = franchiseeRepo;
+        _profileServiceClient = profileServiceClient;
         _emailService = emailService;
     }
 
@@ -63,7 +66,10 @@ public class ApproveApplicationCommandHandler : IRequestHandler<ApproveApplicati
 
         await _emailService.PublishApplicationApprovedAsync(application.Email, application.FullName, application.Code);
 
-        var consultants = await _applicationRepo.GetActiveConsultantProfilesByRegionAsync(application.PreferredRegion);
+        var consultants = await _profileServiceClient.GetActiveConsultantProfilesByRegionAsync(
+            application.PreferredRegion,
+            cancellationToken);
+
         if (consultants.Count > 0)
         {
             var consultantLoads = new List<(Guid ConsultantId, int ActiveCount)>();

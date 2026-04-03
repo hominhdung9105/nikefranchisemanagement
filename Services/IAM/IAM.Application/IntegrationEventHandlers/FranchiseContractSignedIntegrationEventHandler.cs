@@ -16,6 +16,7 @@ public class FranchiseContractSignedIntegrationEventHandler : IIntegrationEventH
 {
     private readonly IMediator _mediator;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IProfileServiceClient _profileServiceClient;
     private readonly IEventBus _eventBus;
     private readonly IIamEmailService _emailService;
     private readonly ILogger<FranchiseContractSignedIntegrationEventHandler> _logger;
@@ -23,12 +24,14 @@ public class FranchiseContractSignedIntegrationEventHandler : IIntegrationEventH
     public FranchiseContractSignedIntegrationEventHandler(
         IMediator mediator,
         IUnitOfWork unitOfWork,
+        IProfileServiceClient profileServiceClient,
         IEventBus eventBus,
         IIamEmailService emailService,
         ILogger<FranchiseContractSignedIntegrationEventHandler> logger)
     {
         _mediator = mediator;
         _unitOfWork = unitOfWork;
+        _profileServiceClient = profileServiceClient;
         _eventBus = eventBus;
         _emailService = emailService;
         _logger = logger;
@@ -41,15 +44,6 @@ public class FranchiseContractSignedIntegrationEventHandler : IIntegrationEventH
             _logger.LogInformation(
                 "Handling FranchiseContractSignedIntegrationEvent for ContractId: {ContractId}",
                 @event.ContractId);
-
-            var existingProfile = await _unitOfWork.FranchiseeProfiles.GetByFranchiseeIdAsync(@event.FranchiseeId);
-            if (existingProfile != null)
-            {
-                _logger.LogInformation(
-                    "FranchiseeProfile already exists for FranchiseeId={FranchiseeId}. Skipping duplicate account creation.",
-                    @event.FranchiseeId);
-                return;
-            }
 
             var existingUser = await _unitOfWork.Auth.GetUserBasicByEmailAsync(@event.FranchiseeEmail);
             Guid userId;
@@ -86,39 +80,19 @@ public class FranchiseContractSignedIntegrationEventHandler : IIntegrationEventH
                     @event.FranchiseeId, userId, @event.FranchiseeEmail);
             }
 
-            var existingProfileByUser = await _unitOfWork.FranchiseeProfiles.GetByUserIdAsync(userId);
-            if (existingProfileByUser != null)
+            var profileSynced = await _profileServiceClient.UpsertFranchiseeProfileAsync(
+                userId,
+                @event.FranchiseeId,
+                @event.FranchiseeName,
+                @event.PhoneNumber,
+                @event.NationalId);
+            if (!profileSynced)
             {
-                if (existingProfileByUser.FranchiseeId != @event.FranchiseeId)
-                {
-                    _logger.LogError(
-                        "UserId={UserId} is already linked to FranchiseeId={ExistingFranchiseeId}; cannot relink to FranchiseeId={FranchiseeId}.",
-                        userId, existingProfileByUser.FranchiseeId, @event.FranchiseeId);
-                    return;
-                }
-
-                _logger.LogInformation(
-                    "FranchiseeProfile already linked for UserId={UserId}, FranchiseeId={FranchiseeId}.",
-                    userId, @event.FranchiseeId);
-            }
-            else
-            {
-                var profile = new FranchiseeProfile
-                {
-                    UserId = userId,
-                    FranchiseeId = @event.FranchiseeId,
-                    FullName = @event.FranchiseeName,
-                    PhoneNumber = string.IsNullOrWhiteSpace(@event.PhoneNumber) ? null : @event.PhoneNumber,
-                    NationalId = string.IsNullOrWhiteSpace(@event.NationalId) ? null : @event.NationalId,
-                    CreatedAt = DateTime.UtcNow
-                };
-
-                await _unitOfWork.FranchiseeProfiles.AddAsync(profile);
-                await _unitOfWork.SaveChangesAsync();
-
-                _logger.LogInformation(
-                    "FranchiseeProfile created. UserId={UserId}, FranchiseeId={FranchiseeId}",
-                    userId, @event.FranchiseeId);
+                _logger.LogWarning(
+                    "Profile service rejected franchisee profile upsert. UserId={UserId}, FranchiseeId={FranchiseeId}",
+                    userId,
+                    @event.FranchiseeId);
+                return;
             }
 
             var successEvent = new FranchiseeUserCreatedIntegrationEvent

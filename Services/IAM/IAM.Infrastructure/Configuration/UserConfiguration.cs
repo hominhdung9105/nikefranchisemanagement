@@ -48,17 +48,9 @@ namespace IAM.Infrastructure.Configuration
                 .WithOne(x => x.User)
                 .HasForeignKey(x => x.UserId);
 
-            builder.HasOne(x => x.FranchiseeProfile)
-                .WithOne(x => x.User)
-                .HasForeignKey<FranchiseeProfile>(x => x.UserId);
-
-            builder.HasOne(x => x.StaffProfile)
-                .WithOne(x => x.User)
-                .HasForeignKey<StaffProfile>(x => x.UserId);
-
-            builder.HasOne(x => x.SystemProfile)
-                .WithOne(x => x.User)
-                .HasForeignKey<SystemProfile>(x => x.UserId);
+            builder.Ignore(x => x.FranchiseeProfile);
+            builder.Ignore(x => x.StaffProfile);
+            builder.Ignore(x => x.SystemProfile);
         }
     }
 }

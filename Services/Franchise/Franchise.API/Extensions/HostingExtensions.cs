@@ -161,6 +161,14 @@ public static class HostingExtensions
             client.Timeout = TimeSpan.FromSeconds(30);
             client.AddInternalApiKeyHeader(configuration);
         }).AddStandardResilienceHandler();
+
+        services.AddHttpClient<IProfileServiceClient, ProfileServiceClient>(client =>
+        {
+            var profileUrl = configuration["Services:Profile"] ?? "http://localhost:5012";
+            client.BaseAddress = new Uri(profileUrl);
+            client.Timeout = TimeSpan.FromSeconds(30);
+            client.AddInternalApiKeyHeader(configuration);
+        }).AddStandardResilienceHandler();
     }
 
     private static void ConfigureEventBus(IServiceCollection services, IConfiguration configuration)
@@ -258,3 +266,4 @@ public static class HostingExtensions
         await seeder.SeedAsync();
     }
 }
+

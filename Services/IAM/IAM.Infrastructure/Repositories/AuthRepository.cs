@@ -34,9 +34,6 @@ namespace IAM.Infrastructure.Repositories
                 .Include(e => e.RefreshTokens)
                 .Include(e => e.UserRoles)
                     .ThenInclude(ur => ur.Role)
-                .Include(e => e.StaffProfile)
-                .Include(e => e.FranchiseeProfile)
-                .Include(e => e.SystemProfile)
                 .FirstOrDefaultAsync(e => e.Email == username || e.Username == username);
         }
 
@@ -46,9 +43,6 @@ namespace IAM.Infrastructure.Repositories
                 .Include(e => e.RefreshTokens)
                 .Include(e => e.UserRoles)
                     .ThenInclude(ur => ur.Role)
-                .Include(e => e.StaffProfile)
-                .Include(e => e.FranchiseeProfile)
-                .Include(e => e.SystemProfile)
                 .FirstOrDefaultAsync(e => e.Id == id);
         }
 
@@ -65,9 +59,6 @@ namespace IAM.Infrastructure.Repositories
                 .Include(e => e.RefreshTokens)
                 .Include(e => e.UserRoles)
                     .ThenInclude(ur => ur.Role)
-                .Include(e => e.StaffProfile)
-                .Include(e => e.FranchiseeProfile)
-                .Include(e => e.SystemProfile)
                 .FirstOrDefaultAsync(e => e.Email == email);
         }
 
@@ -83,10 +74,23 @@ namespace IAM.Infrastructure.Repositories
             return await _context.Users
                 .Include(u => u.UserRoles)
                     .ThenInclude(ur => ur.Role)
-                .Include(u => u.StaffProfile)
-                .Include(u => u.FranchiseeProfile)
-                .Include(u => u.SystemProfile)
                 .ToListAsync();
+        }
+
+        public async Task<List<User>> GetUsersByIdsAsync(IReadOnlyCollection<Guid> userIds, string? role = null)
+        {
+            if (userIds.Count == 0)
+                return new List<User>();
+
+            var query = _context.Users
+                .Include(u => u.UserRoles)
+                    .ThenInclude(ur => ur.Role)
+                .Where(u => userIds.Contains(u.Id));
+
+            if (!string.IsNullOrWhiteSpace(role))
+                query = query.Where(u => u.UserRoles.Any(ur => ur.Role.Name == role));
+
+            return await query.ToListAsync();
         }
 
         public async Task<List<User>> GetStaffByStoreIdsAsync(List<Guid> storeIds, string? role = null)

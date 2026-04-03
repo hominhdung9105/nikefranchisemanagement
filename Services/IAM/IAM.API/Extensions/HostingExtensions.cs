@@ -159,6 +159,13 @@ public static class HostingExtensions
 
     private static void ConfigureDependencies(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddHttpClient<IProfileServiceClient, ProfileServiceClient>(client =>
+        {
+            client.BaseAddress = new Uri(configuration["Services:Profile"]
+                ?? throw new InvalidOperationException("Profile service URL not configured"));
+            client.AddInternalApiKeyHeader(configuration);
+        });
+
         services.AddScoped<IIamEmailService, IamEmailService>();
         services.AddScoped<IEmailOtpService, EmailOtpService>();
         services.AddScoped<ITokenService, JwtTokenService>();

@@ -57,15 +57,11 @@ namespace Inventory.Infrastructure.Persistence
 
         public async Task SeedAsync()
         {
-            await EnsureInspectorProfilesAsync();
-
             if (!await HasExistingDataAsync())
             {
                 await SeedStoresAsync();
                 await SeedInventoriesAsync();
             }
-
-            await AssignUnassignedStoresAsync();
         }
 
         private async Task<bool> HasExistingDataAsync()
@@ -273,3 +269,6 @@ namespace Inventory.Infrastructure.Persistence
         }
     }
 }
+
+
+

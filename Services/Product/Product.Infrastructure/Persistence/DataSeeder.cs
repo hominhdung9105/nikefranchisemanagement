@@ -53,6 +53,57 @@ namespace Product.Infrastructure.Persistence
                 await _context.Products.AddRangeAsync(products);
                 await _context.SaveChangesAsync();
             }
+
+            await NormalizeSeedPricesAsync();
+        }
+
+        private const decimal LegacySeedPriceMultiplier = 25000m;
+        private const decimal MinimumSeedPrice = 120000m;
+
+        private async Task NormalizeSeedPricesAsync()
+        {
+            var products = await _context.Products
+                .Include(p => p.Variants)
+                .ToListAsync();
+
+            var hasChanges = false;
+            foreach (var product in products)
+            {
+                var normalizedBasePrice = NormalizeSeedPrice(product.BasePrice);
+                if (product.BasePrice != normalizedBasePrice)
+                {
+                    product.BasePrice = normalizedBasePrice;
+                    hasChanges = true;
+                }
+
+                foreach (var variant in product.Variants)
+                {
+                    var normalizedVariantPrice = NormalizeSeedPrice(variant.CurrentPrice);
+                    if (variant.CurrentPrice == normalizedVariantPrice)
+                    {
+                        continue;
+                    }
+
+                    variant.CurrentPrice = normalizedVariantPrice;
+                    hasChanges = true;
+                }
+            }
+
+            if (hasChanges)
+            {
+                await _context.SaveChangesAsync();
+            }
+        }
+
+        private static decimal NormalizeSeedPrice(decimal price)
+        {
+            if (price > 100000m)
+            {
+                return price;
+            }
+
+            var convertedPrice = price * LegacySeedPriceMultiplier;
+            return convertedPrice >= MinimumSeedPrice ? convertedPrice : MinimumSeedPrice;
         }
 
         private static IEnumerable<Category> GetPreconfiguredCategories()
@@ -201,6 +252,7 @@ namespace Product.Infrastructure.Persistence
 
         private static Product.Domain.Entities.Product CreateShoeProduct(ref int productCounter, ref int variantCounter, string name, string code, ProductGender gender, decimal basePrice, string technology, string description, Guid categoryId, string[] colors, string[] sizes)
         {
+                        var normalizedPrice = NormalizeSeedPrice(basePrice);
             var productId = Guid.Parse($"20{productCounter:D6}-0000-0000-0000-000000000000");
             productCounter++;
 
@@ -218,7 +270,7 @@ namespace Product.Infrastructure.Persistence
                         Color = color,
                         Size = size,
                         Sku = $"{code}-{size}-{color.Replace("/", "").Replace(" ", "")}",
-                        CurrentPrice = basePrice,
+                        CurrentPrice = normalizedPrice,
                         IsActive = true,
                         CreatedDate = DateTime.UtcNow
                     });
@@ -233,7 +285,7 @@ namespace Product.Infrastructure.Persistence
                 Code = code,
                 Technology = technology,
                 Gender = gender,
-                BasePrice = basePrice,
+                BasePrice = normalizedPrice,
                 Status = ProductStatus.Active,
                 CreatedDate = DateTime.UtcNow,
                 CategoryMappings = new List<ProductCategoryMapping>
@@ -257,6 +309,7 @@ namespace Product.Infrastructure.Persistence
 
         private static Product.Domain.Entities.Product CreateClothingProduct(ref int productCounter, ref int variantCounter, string name, string code, ProductGender gender, decimal basePrice, string technology, string description, Guid categoryId, string[] colors, string[] sizes)
         {
+                        var normalizedPrice = NormalizeSeedPrice(basePrice);
             var productId = Guid.Parse($"20{productCounter:D6}-0000-0000-0000-000000000000");
             productCounter++;
 
@@ -274,7 +327,7 @@ namespace Product.Infrastructure.Persistence
                         Color = color,
                         Size = size,
                         Sku = $"{code}-{size}-{color.Replace("/", "").Replace(" ", "")}",
-                        CurrentPrice = basePrice,
+                        CurrentPrice = normalizedPrice,
                         IsActive = true,
                         CreatedDate = DateTime.UtcNow
                     });
@@ -289,7 +342,7 @@ namespace Product.Infrastructure.Persistence
                 Code = code,
                 Technology = technology,
                 Gender = gender,
-                BasePrice = basePrice,
+                BasePrice = normalizedPrice,
                 Status = ProductStatus.Active,
                 CreatedDate = DateTime.UtcNow,
                 CategoryMappings = new List<ProductCategoryMapping>
@@ -313,6 +366,7 @@ namespace Product.Infrastructure.Persistence
 
         private static Product.Domain.Entities.Product CreateAccessoryProduct(ref int productCounter, ref int variantCounter, string name, string code, ProductGender gender, decimal basePrice, string technology, string description, Guid categoryId, string[] colors)
         {
+                        var normalizedPrice = NormalizeSeedPrice(basePrice);
             var productId = Guid.Parse($"20{productCounter:D6}-0000-0000-0000-000000000000");
             productCounter++;
 
@@ -328,7 +382,7 @@ namespace Product.Infrastructure.Persistence
                     Color = color,
                     Size = "One Size",
                     Sku = $"{code}-OS-{color.Replace("/", "").Replace(" ", "")}",
-                    CurrentPrice = basePrice,
+                    CurrentPrice = normalizedPrice,
                     IsActive = true,
                     CreatedDate = DateTime.UtcNow
                 });
@@ -342,7 +396,7 @@ namespace Product.Infrastructure.Persistence
                 Code = code,
                 Technology = technology,
                 Gender = gender,
-                BasePrice = basePrice,
+                BasePrice = normalizedPrice,
                 Status = ProductStatus.Active,
                 CreatedDate = DateTime.UtcNow,
                 CategoryMappings = new List<ProductCategoryMapping>
@@ -365,3 +419,6 @@ namespace Product.Infrastructure.Persistence
         }
     }
 }
+
+
+

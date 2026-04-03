@@ -1,4 +1,4 @@
-using IAM.Application.Common.Interfaces.Repositories;
+using IAM.Application.Common.Interfaces.Services;
 using Microsoft.Extensions.Logging;
 using Shared.EventBus.Abstractions;
 using Shared.IntegrationEvents.Events.Inventory;
@@ -10,14 +10,14 @@ namespace IAM.Application.IntegrationEventHandlers;
 /// </summary>
 public class StoreCreatedIntegrationEventHandler : IIntegrationEventHandler<StoreCreatedIntegrationEvent>
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IProfileServiceClient _profileServiceClient;
     private readonly ILogger<StoreCreatedIntegrationEventHandler> _logger;
 
     public StoreCreatedIntegrationEventHandler(
-        IUnitOfWork unitOfWork,
+        IProfileServiceClient profileServiceClient,
         ILogger<StoreCreatedIntegrationEventHandler> logger)
     {
-        _unitOfWork = unitOfWork;
+        _profileServiceClient = profileServiceClient;
         _logger = logger;
     }
 
@@ -29,8 +29,9 @@ public class StoreCreatedIntegrationEventHandler : IIntegrationEventHandler<Stor
                 "Handling StoreCreatedIntegrationEvent: StoreId={StoreId}, FranchiseeId={FranchiseeId}",
                 @event.StoreId, @event.FranchiseeId);
 
-            var updated = await _unitOfWork.FranchiseeProfiles
-                .UpdateStoreIdAsync(@event.FranchiseeId, @event.StoreId);
+            var updated = await _profileServiceClient.LinkFranchiseeStoreAsync(
+                @event.FranchiseeId,
+                @event.StoreId);
 
             if (updated)
             {

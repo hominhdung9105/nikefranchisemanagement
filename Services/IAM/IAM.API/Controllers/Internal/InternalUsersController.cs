@@ -1,4 +1,4 @@
-﻿using IAM.Application.Common.Interfaces.Repositories;
+﻿using IAM.Application.Common.Interfaces.Services;
 using IAM.Application.Features.Common.Dtos.UserDtos;
 using IAM.Application.Features.User.Commands.ActivateUser;
 using IAM.Application.Features.User.Commands.CreateStaff;
@@ -18,12 +18,12 @@ namespace IAM.API.Controllers.Internal;
 public class InternalUsersController : ControllerBase
 {
     private readonly IMediator _mediator;
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IProfileServiceClient _profileServiceClient;
 
-    public InternalUsersController(IMediator mediator, IUnitOfWork unitOfWork)
+    public InternalUsersController(IMediator mediator, IProfileServiceClient profileServiceClient)
     {
         _mediator = mediator;
-        _unitOfWork = unitOfWork;
+        _profileServiceClient = profileServiceClient;
     }
 
     [HttpPost("staff/by-stores")]
@@ -44,7 +44,7 @@ public class InternalUsersController : ControllerBase
     {
         var isMember = request.StoreId != Guid.Empty
             && request.UserId != Guid.Empty
-            && await _unitOfWork.Auth.IsUserAssignedToStoreAsync(request.UserId, request.StoreId);
+            && await _profileServiceClient.CheckStoreMembershipAsync(request.UserId, request.StoreId);
 
         return Ok(new InternalStoreMembershipCheckResponseDto
         {
@@ -83,4 +83,3 @@ public class InternalUsersController : ControllerBase
     public async Task<IActionResult> Deactivate(Guid id)
         => Ok(await _mediator.Send(new DeactivateUserCommand(id)));
 }
-

@@ -1,4 +1,4 @@
-﻿using IAM.Domain.Entities;
+using IAM.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace IAM.Infrastructure.Persistence
@@ -20,7 +20,11 @@ namespace IAM.Infrastructure.Persistence
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(IAMDbContext).Assembly);
+            modelBuilder.Ignore<FranchiseeProfile>();
+            modelBuilder.Ignore<StaffProfile>();
+            modelBuilder.Ignore<SystemProfile>();
             base.OnModelCreating(modelBuilder);
         }
     }
 }
+

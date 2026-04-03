@@ -51,6 +51,7 @@ services:
       JwtConfig__PrivateKeyPath: /app/keys/private.pem
       JwtConfig__PublicKeyPath: /app/keys/public.pem
       InternalApi__Key: ${INTERNAL_API_KEY}
+      Services__Profile: http://profile-api:8080
       RabbitMQ__Host: rabbitmq
       RabbitMQ__Port: 5672
       RabbitMQ__Username: ${RABBITMQ_USERNAME}
@@ -63,6 +64,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      profile-api:
+        condition: service_started
     networks:
       - nike-network
     restart: unless-stopped
@@ -80,6 +83,7 @@ services:
       RabbitMQ__Password: ${RABBITMQ_PASSWORD}
       InternalApi__Key: ${INTERNAL_API_KEY}
       Services__Inventory: http://inventory-api:8080
+      Services__Profile: http://profile-api:8080
     volumes:
       - ./env/iam/public.pem:/app/keys/public.pem:ro
     depends_on:
@@ -103,6 +107,7 @@ services:
       JwtConfig__Audience: ${JWT_AUDIENCE}
       ServiceUrls__ApiGateway: http://internal-api-gateway:8080
       InternalApi__Key: ${INTERNAL_API_KEY}
+      Services__Profile: http://profile-api:8080
       RabbitMQ__Host: rabbitmq
       RabbitMQ__Port: 5672
       RabbitMQ__Username: ${RABBITMQ_USERNAME}
@@ -139,6 +144,7 @@ services:
       RabbitMQ__Username: ${RABBITMQ_USERNAME}
       RabbitMQ__Password: ${RABBITMQ_PASSWORD}
       Services__Product: http://product-api:8080
+      Services__Profile: http://profile-api:8080
       InternalApi__Key: ${INTERNAL_API_KEY}
     volumes:
       - ./env/iam/public.pem:/app/keys/public.pem:ro
@@ -147,6 +153,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      profile-api:
+        condition: service_started
     networks:
       - nike-network
     restart: unless-stopped
@@ -226,6 +234,7 @@ services:
       ServiceUrls__InventoryService: http://inventory-api:8080
       ServiceUrls__ProductService: http://product-api:8080
       InternalApi__Key: ${INTERNAL_API_KEY}
+      Services__Profile: http://profile-api:8080
       RabbitMQ__Host: rabbitmq
       RabbitMQ__Port: 5672
       RabbitMQ__Username: ${RABBITMQ_USERNAME}
@@ -255,6 +264,7 @@ services:
       JwtConfig__Audience: ${JWT_AUDIENCE}
       ServiceUrls__ApiGateway: http://internal-api-gateway:8080
       InternalApi__Key: ${INTERNAL_API_KEY}
+      Services__Profile: http://profile-api:8080
       RabbitMQ__Host: rabbitmq
       RabbitMQ__Port: 5672
       RabbitMQ__Username: ${RABBITMQ_USERNAME}
@@ -291,6 +301,21 @@ services:
         condition: service_healthy
       iam-api:
         condition: service_started
+    networks:
+      - nike-network
+    restart: unless-stopped
+
+  profile-api:
+    image: ${REGISTRY_IMAGE}/nike-profile-api:${IMAGE_TAG:-latest}
+    container_name: nike-profile-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__ProfileDatabase: ${PROFILE_DB_CONNECTION:-Server=sqlserver,1433;Database=Profile_DB;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True;MultipleActiveResultSets=true}
+      InternalApi__Key: ${INTERNAL_API_KEY}
+    depends_on:
+      sqlserver:
+        condition: service_healthy
     networks:
       - nike-network
     restart: unless-stopped
@@ -337,6 +362,7 @@ services:
       ReverseProxy__Clusters__purchaseorder-cluster__Destinations__destination1__Address: http://purchaseorder-api:8080
       ReverseProxy__Clusters__reporting-cluster__Destinations__destination1__Address: http://reporting-api:8080
       ReverseProxy__Clusters__shift-cluster__Destinations__destination1__Address: http://shift-api:8080
+      ReverseProxy__Clusters__profile-cluster__Destinations__destination1__Address: http://profile-api:8080
     ports:
       - "${API_GATEWAY_PORT:-5000}:8080"
     volumes:
@@ -359,6 +385,8 @@ services:
       reporting-api:
         condition: service_started
       shift-api:
+        condition: service_started
+      profile-api:
         condition: service_started
       mail-api:
         condition: service_started
@@ -391,6 +419,7 @@ services:
       ReverseProxy__Clusters__purchaseorder-cluster__Destinations__destination1__Address: http://purchaseorder-api:8080
       ReverseProxy__Clusters__reporting-cluster__Destinations__destination1__Address: http://reporting-api:8080
       ReverseProxy__Clusters__shift-cluster__Destinations__destination1__Address: http://shift-api:8080
+      ReverseProxy__Clusters__profile-cluster__Destinations__destination1__Address: http://profile-api:8080
     volumes:
       - ./env/gateway/public.pem:/app/keys/public.pem:ro
     depends_on:
@@ -412,6 +441,8 @@ services:
         condition: service_started
       shift-api:
         condition: service_started
+      profile-api:
+        condition: service_started
     networks:
       - nike-network
     restart: unless-stopped
@@ -425,4 +456,7 @@ volumes:
     driver: local
   rabbitmq-prod-data:
     driver: local
+
+
+
 

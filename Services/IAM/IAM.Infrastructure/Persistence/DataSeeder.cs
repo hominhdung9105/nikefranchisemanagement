@@ -6,10 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace IAM.Infrastructure.Persistence
 {
     /// <summary>
-    /// Seeds a compact demo dataset:
-    /// 1 Admin, 3 Consultants (North/South/Central), 1 Customer, 2 Franchisees,
-    /// 3 Inspectors (North/South/Central), 1 Manager and 2 Staff
-    /// (all under the first franchisee/store for demo data).
+    /// Seeds demo IAM accounts and roles only. Profile data is owned by Profile service.
     /// </summary>
     public class DataSeeder
     {
@@ -29,12 +26,6 @@ namespace IAM.Infrastructure.Persistence
         private static readonly Guid NorthInspectorUserId = Guid.Parse("00000000-0000-0000-0000-000000000012");
         private static readonly Guid CentralInspectorUserId = Guid.Parse("00000000-0000-0000-0000-000000000013");
 
-        private static readonly Guid Franchisee1Id = Guid.Parse("40000000-0000-0000-0000-000000000001");
-        private static readonly Guid Franchisee2Id = Guid.Parse("40000000-0000-0000-0000-000000000002");
-
-        private static readonly Guid SharedStoreId = Guid.Parse("30000000-0000-0000-0000-000000000001");
-        private static readonly Guid Franchisee2StoreId = Guid.Parse("30000000-0000-0000-0000-000000000002");
-
         private static readonly Guid[] LegacySeedUserIds = Enumerable.Range(1, 60)
             .Select(i => Guid.Parse($"00000000-0000-0000-0000-{i:D12}"))
             .ToArray();
@@ -53,16 +44,6 @@ namespace IAM.Infrastructure.Persistence
             SouthConsultantUserId,
             CentralConsultantUserId,
             NorthInspectorUserId,
-            CentralInspectorUserId
-        };
-
-        private static readonly Guid[] SystemProfileUserIds =
-        {
-            NorthConsultantUserId,
-            SouthConsultantUserId,
-            CentralConsultantUserId,
-            NorthInspectorUserId,
-            SouthInspectorUserId,
             CentralInspectorUserId
         };
 
@@ -104,39 +85,15 @@ namespace IAM.Infrastructure.Persistence
         }
 
         private async Task<bool> HasExistingUserDataAsync()
-        {
-            return await _context.Users.AnyAsync()
-                || await _context.FranchiseeProfiles.AnyAsync()
-                || await _context.StaffProfiles.AnyAsync()
-                || await _context.SystemProfiles.AnyAsync();
-        }
+            => await _context.Users.AnyAsync();
 
         private async Task<bool> HasCurrentSeedDataAsync()
-        {
-            return await _context.Users.AnyAsync(x => SeedUserIds.Contains(x.Id))
-                || await _context.SystemProfiles.AnyAsync(x => SystemProfileUserIds.Contains(x.UserId))
-                || await _context.FranchiseeProfiles.AnyAsync(x => x.UserId == Franchisee1UserId || x.UserId == Franchisee2UserId)
-                || await _context.StaffProfiles.AnyAsync(x =>
-                    x.UserId == ManagerUserId
-                    || x.UserId == Staff1UserId
-                    || x.UserId == Staff2UserId);
-        }
+            => await _context.Users.AnyAsync(x => SeedUserIds.Contains(x.Id));
 
         private async Task<bool> HasCompleteSeedDataAsync()
         {
             var seededUserCount = await _context.Users.CountAsync(x => SeedUserIds.Contains(x.Id));
-            var systemProfileCount = await _context.SystemProfiles.CountAsync(x => SystemProfileUserIds.Contains(x.UserId));
-            var franchiseeProfileCount = await _context.FranchiseeProfiles.CountAsync(x =>
-                x.UserId == Franchisee1UserId || x.UserId == Franchisee2UserId);
-            var staffProfileCount = await _context.StaffProfiles.CountAsync(x =>
-                x.UserId == ManagerUserId
-                || x.UserId == Staff1UserId
-                || x.UserId == Staff2UserId);
-
-            return seededUserCount == SeedUserIds.Length
-                && systemProfileCount == SystemProfileUserIds.Length
-                && franchiseeProfileCount == 2
-                && staffProfileCount == 3;
+            return seededUserCount == SeedUserIds.Length;
         }
 
         private async Task<Dictionary<string, Guid>> EnsureSystemRolesAsync()
@@ -173,15 +130,6 @@ namespace IAM.Infrastructure.Persistence
                 .Distinct()
                 .ToArray();
 
-            var systemProfiles = await _context.SystemProfiles
-                .Where(x => userIdsToCleanup.Contains(x.UserId))
-                .ToListAsync();
-            var franchiseeProfiles = await _context.FranchiseeProfiles
-                .Where(x => userIdsToCleanup.Contains(x.UserId))
-                .ToListAsync();
-            var staffProfiles = await _context.StaffProfiles
-                .Where(x => userIdsToCleanup.Contains(x.UserId))
-                .ToListAsync();
             var refreshTokens = await _context.RefreshTokens
                 .Where(x => userIdsToCleanup.Contains(x.UserId))
                 .ToListAsync();
@@ -192,9 +140,6 @@ namespace IAM.Infrastructure.Persistence
                 .Where(u => userIdsToCleanup.Contains(u.Id))
                 .ToListAsync();
 
-            _context.SystemProfiles.RemoveRange(systemProfiles);
-            _context.FranchiseeProfiles.RemoveRange(franchiseeProfiles);
-            _context.StaffProfiles.RemoveRange(staffProfiles);
             _context.RefreshTokens.RemoveRange(refreshTokens);
             _context.UserRoles.RemoveRange(userRoles);
             _context.Users.RemoveRange(seededUsers);
@@ -232,82 +177,7 @@ namespace IAM.Infrastructure.Persistence
                 });
             }
 
-            var users = seedUsers.Select(x => x.User).ToList();
-
-            users.Single(u => u.Id == Franchisee1UserId).FranchiseeProfile = new FranchiseeProfile
-            {
-                UserId = Franchisee1UserId,
-                FranchiseeId = Franchisee1Id,
-                StoreId = SharedStoreId,
-                FullName = "Daniel Aston",
-                PhoneNumber = "+84-332-065-097",
-                NationalId = "079205123456",
-                CreatedAt = DateTime.UtcNow.AddMonths(-6)
-            };
-
-            users.Single(u => u.Id == Franchisee2UserId).FranchiseeProfile = new FranchiseeProfile
-            {
-                UserId = Franchisee2UserId,
-                FranchiseeId = Franchisee2Id,
-                StoreId = Franchisee2StoreId,
-                FullName = "Linh Pham",
-                PhoneNumber = "+84-908-112-233",
-                NationalId = "079205654321",
-                CreatedAt = DateTime.UtcNow.AddMonths(-5)
-            };
-
-            users.Single(u => u.Id == ManagerUserId).StaffProfile = CreateStaffProfile(
-                ManagerUserId,
-                SharedStoreId,
-                "Pham Minh Hoang",
-                StaffPosition.Manager,
-                Franchisee1Id);
-
-            users.Single(u => u.Id == Staff1UserId).StaffProfile = CreateStaffProfile(
-                Staff1UserId,
-                SharedStoreId,
-                "Nguyen Van Binh",
-                StaffPosition.Staff,
-                Franchisee1Id);
-
-            users.Single(u => u.Id == Staff2UserId).StaffProfile = CreateStaffProfile(
-                Staff2UserId,
-                SharedStoreId,
-                "Tran Quoc An",
-                StaffPosition.Staff,
-                Franchisee1Id);
-
-            users.Single(u => u.Id == NorthConsultantUserId).SystemProfile = CreateSystemProfile(
-                NorthConsultantUserId,
-                "Nguyen Bac Son",
-                "North");
-
-            users.Single(u => u.Id == SouthConsultantUserId).SystemProfile = CreateSystemProfile(
-                SouthConsultantUserId,
-                "Tran Nam Khang",
-                "South");
-
-            users.Single(u => u.Id == CentralConsultantUserId).SystemProfile = CreateSystemProfile(
-                CentralConsultantUserId,
-                "Le Trung Kien",
-                "Central");
-
-            users.Single(u => u.Id == NorthInspectorUserId).SystemProfile = CreateSystemProfile(
-                NorthInspectorUserId,
-                "Nguyen Tuan Bac",
-                "North");
-
-            users.Single(u => u.Id == SouthInspectorUserId).SystemProfile = CreateSystemProfile(
-                SouthInspectorUserId,
-                "Pham Gia Minh",
-                "South");
-
-            users.Single(u => u.Id == CentralInspectorUserId).SystemProfile = CreateSystemProfile(
-                CentralInspectorUserId,
-                "Le Quang Trung",
-                "Central");
-
-            _context.Users.AddRange(users);
+            _context.Users.AddRange(seedUsers.Select(x => x.User));
             await _context.SaveChangesAsync();
         }
 
@@ -321,30 +191,6 @@ namespace IAM.Infrastructure.Persistence
                 Status = UserStatus.Active,
                 FailedLoginAttempts = 0,
                 CreatedAt = DateTime.UtcNow
-            };
-        }
-
-        private static StaffProfile CreateStaffProfile(Guid userId, Guid storeId, string fullName, StaffPosition position, Guid assignedBy)
-        {
-            return new StaffProfile
-            {
-                UserId = userId,
-                StoreId = storeId,
-                FullName = fullName,
-                Position = position,
-                AssignedBy = assignedBy,
-                AssignedAt = DateTime.UtcNow.AddMonths(-4)
-            };
-        }
-
-        private static SystemProfile CreateSystemProfile(Guid userId, string fullName, string preferredRegion)
-        {
-            return new SystemProfile
-            {
-                UserId = userId,
-                FullName = fullName,
-                PreferredRegion = preferredRegion,
-                CreatedAt = DateTime.UtcNow.AddMonths(-4)
             };
         }
     }

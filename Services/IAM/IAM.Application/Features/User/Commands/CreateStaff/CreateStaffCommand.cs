@@ -21,11 +21,16 @@ public class CreateStaffCommandHandler : IRequestHandler<CreateStaffCommand, Api
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IIamEmailService _emailService;
+    private readonly IProfileServiceClient _profileServiceClient;
 
-    public CreateStaffCommandHandler(IUnitOfWork unitOfWork, IIamEmailService emailService)
+    public CreateStaffCommandHandler(
+        IUnitOfWork unitOfWork,
+        IIamEmailService emailService,
+        IProfileServiceClient profileServiceClient)
     {
         _unitOfWork = unitOfWork;
         _emailService = emailService;
+        _profileServiceClient = profileServiceClient;
     }
 
     public async Task<ApiResponse<UserResponseDto>> Handle(CreateStaffCommand request, CancellationToken cancellationToken)
@@ -58,18 +63,12 @@ public class CreateStaffCommandHandler : IRequestHandler<CreateStaffCommand, Api
             Email = email,
             PasswordHash = hasher.HashPassword(tempUser, password),
             Status = UserStatus.Active,
-            CreatedAt = DateTime.UtcNow,
-            StaffProfile = new StaffProfile
-            {
-                StoreId = (dto.StoreId.HasValue && dto.StoreId.Value != Guid.Empty)
-                    ? dto.StoreId.Value
-                    : throw new ApiException(ResponseError.StoreIdRequired),
-                FullName = fullName,
-                Position = Enum.TryParse<StaffPosition>(dto.Position, true, out var pos) ? pos : StaffPosition.Staff,
-                AssignedBy = dto.FranchiseeId,
-                AssignedAt = DateTime.UtcNow
-            }
+            CreatedAt = DateTime.UtcNow
         };
+
+        var storeId = (dto.StoreId.HasValue && dto.StoreId.Value != Guid.Empty)
+            ? dto.StoreId.Value
+            : throw new ApiException(ResponseError.StoreIdRequired);
 
         var effectiveRole = string.IsNullOrWhiteSpace(dto.Role) ? (dto.Position ?? "Staff") : dto.Role.Trim();
         if (!string.IsNullOrWhiteSpace(effectiveRole))
@@ -81,6 +80,17 @@ public class CreateStaffCommandHandler : IRequestHandler<CreateStaffCommand, Api
 
         await _unitOfWork.Auth.AddUser(newUser);
         await _unitOfWork.SaveChangesAsync();
+
+        var staffProfileSynced = await _profileServiceClient.UpsertStaffProfileAsync(
+            newUser.Id,
+            storeId,
+            dto.FranchiseeId,
+            fullName,
+            dto.Position ?? "Staff",
+            cancellationToken);
+        if (!staffProfileSynced)
+            throw new InvalidOperationException($"Failed to create staff profile for UserId={newUser.Id}.");
+
         await _emailService.PublishStaffWelcomeEmailAsync(email, fullName, username, password, effectiveRole);
 
         return ApiResponse<UserResponseDto>.Success(new UserResponseDto
@@ -88,7 +98,7 @@ public class CreateStaffCommandHandler : IRequestHandler<CreateStaffCommand, Api
             Id = newUser.Id,
             Username = newUser.Username,
             Email = newUser.Email,
-            FullName = newUser.StaffProfile.FullName,
+            FullName = fullName,
             Status = newUser.Status.ToString(),
             CreatedAt = newUser.CreatedAt,
             Roles = newUser.UserRoles.Select(ur => ur.Role?.Name ?? string.Empty).ToList()

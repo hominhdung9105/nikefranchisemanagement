@@ -98,7 +98,6 @@ namespace Franchise.Infrastructure.Persistence
             }
 
             await using var transaction = await _context.Database.BeginTransactionAsync();
-            await SeedConsultantProfilesAsync();
             await SeedFranchisePackagesAsync();
             await SeedApplicationsAsync();
             await SeedFranchiseesAsync();
@@ -142,7 +141,6 @@ namespace Franchise.Infrastructure.Persistence
         private async Task<bool> HasExistingDataAsync()
         {
             return await _context.FranchisePackages.AnyAsync()
-                || await _context.ConsultantProfiles.AnyAsync()
                 || await _context.FranchiseApplications.AnyAsync()
                 || await _context.Franchisees.AnyAsync()
                 || await _context.PackageSelections.AnyAsync()
@@ -155,8 +153,7 @@ namespace Franchise.Infrastructure.Persistence
 
         private async Task<bool> HasCurrentSeedDataAsync()
         {
-            return await _context.ConsultantProfiles.AnyAsync(x => ConsultantUserIds.Contains(x.UserId))
-                || await _context.FranchisePackages.AnyAsync(x => x.Id == BasicPackageId || x.Id == StandardPackageId || x.Id == PremiumPackageId)
+            return await _context.FranchisePackages.AnyAsync(x => x.Id == BasicPackageId || x.Id == StandardPackageId || x.Id == PremiumPackageId)
                 || await _context.FranchiseApplications.AnyAsync(x => x.Id == Application1Id || x.Id == Application2Id || x.Id == Application3Id)
                 || await _context.Franchisees.AnyAsync(x => x.Id == Franchisee1Id || x.Id == Franchisee2Id)
                 || await _context.PackageSelections.AnyAsync(x => x.Id == PackageSelection1Id || x.Id == PackageSelection2Id)
@@ -200,11 +197,7 @@ namespace Franchise.Infrastructure.Persistence
                 || x.Id == Guid.Parse("53000000-0000-0000-0000-000000000002"));
             var royaltyCount = await _context.RoyaltyTransactions.CountAsync(x =>
                 x.ContractId == Contract1Id || x.ContractId == Contract2Id);
-
-            var consultantProfileCount = await _context.ConsultantProfiles.CountAsync(x => ConsultantUserIds.Contains(x.UserId));
-
-            return consultantProfileCount == ConsultantUserIds.Length
-                && packageCount == 3
+            return packageCount == 3
                 && applicationCount == 3
                 && franchiseeCount == 2
                 && packageSelectionCount == 2
@@ -217,9 +210,6 @@ namespace Franchise.Infrastructure.Persistence
 
         private async Task CleanupSeedDataAsync()
         {
-            var consultantProfiles = await _context.ConsultantProfiles
-                .Where(x => ConsultantUserIds.Contains(x.UserId))
-                .ToListAsync();
             var logs = await _context.ConsultationLogs
                 .Where(x => LegacyApplicationIds.Contains(x.ApplicationId))
                 .ToListAsync();
@@ -249,8 +239,6 @@ namespace Franchise.Infrastructure.Persistence
                     x.Id == Guid.Parse("53000000-0000-0000-0000-000000000001")
                     || x.Id == Guid.Parse("53000000-0000-0000-0000-000000000002"))
                 .ToListAsync();
-
-            _context.ConsultantProfiles.RemoveRange(consultantProfiles);
             _context.ConsultationLogs.RemoveRange(logs);
             _context.SiteInspections.RemoveRange(inspections);
             _context.RoyaltyTransactions.RemoveRange(royalties);
@@ -261,37 +249,6 @@ namespace Franchise.Infrastructure.Persistence
             _context.FranchisePackages.RemoveRange(packages);
             _context.ConstructionProgresses.RemoveRange(progresses);
 
-            await _context.SaveChangesAsync();
-        }
-
-        private async Task SeedConsultantProfilesAsync()
-        {
-            var now = DateTime.UtcNow;
-            await _context.ConsultantProfiles.AddRangeAsync(
-                new ConsultantProfile
-                {
-                    UserId = NorthConsultantUserId,
-                    Region = "North",
-                    MaxActiveApplications = 5,
-                    IsActive = true,
-                    CreatedAt = now.AddMonths(-12)
-                },
-                new ConsultantProfile
-                {
-                    UserId = SouthConsultantUserId,
-                    Region = "South",
-                    MaxActiveApplications = 5,
-                    IsActive = true,
-                    CreatedAt = now.AddMonths(-11)
-                },
-                new ConsultantProfile
-                {
-                    UserId = CentralConsultantUserId,
-                    Region = "Central",
-                    MaxActiveApplications = 5,
-                    IsActive = true,
-                    CreatedAt = now.AddMonths(-10)
-                });
             await _context.SaveChangesAsync();
         }
 
@@ -715,3 +672,5 @@ namespace Franchise.Infrastructure.Persistence
         }
     }
 }
+
+

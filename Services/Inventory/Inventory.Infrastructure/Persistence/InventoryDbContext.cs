@@ -17,7 +17,9 @@ namespace Inventory.Infrastructure.Persistence
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(InventoryDbContext).Assembly);
+            modelBuilder.Ignore<InspectorProfile>();
             base.OnModelCreating(modelBuilder);
         }
     }
 }
+

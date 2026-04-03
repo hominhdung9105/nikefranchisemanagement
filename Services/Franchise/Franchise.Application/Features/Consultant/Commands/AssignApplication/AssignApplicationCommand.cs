@@ -1,8 +1,8 @@
-using Shared.Common;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Interface.Services;
 using Franchise.Domain.Enums;
 using MediatR;
+using Shared.Common;
 using Shared.Common.Exceptions;
 
 namespace Franchise.Application.Features.Consultant.Commands.AssignApplication;
@@ -22,12 +22,16 @@ public class AssignApplicationCommand : IRequest<ApiResponse<string>>
 public class AssignApplicationCommandHandler : IRequestHandler<AssignApplicationCommand, ApiResponse<string>>
 {
     private readonly IFranchiseApplicationRepository _applicationRepo;
+    private readonly IProfileServiceClient _profileServiceClient;
     private readonly IEmailService _emailService;
+
     public AssignApplicationCommandHandler(
         IFranchiseApplicationRepository applicationRepo,
+        IProfileServiceClient profileServiceClient,
         IEmailService emailService)
     {
         _applicationRepo = applicationRepo;
+        _profileServiceClient = profileServiceClient;
         _emailService = emailService;
     }
 
@@ -43,7 +47,7 @@ public class AssignApplicationCommandHandler : IRequestHandler<AssignApplication
         if (application.AssignedConsultantId.HasValue)
             throw new ApiException(ResponseError.ConsultantAlreadyAssigned);
 
-        var profile = await _applicationRepo.GetConsultantProfileAsync(request.ConsultantId);
+        var profile = await _profileServiceClient.GetConsultantProfileAsync(request.ConsultantId, cancellationToken);
 
         if (profile == null || !profile.IsActive)
             throw new ApiException(ResponseError.ConsultantProfileNotFound);

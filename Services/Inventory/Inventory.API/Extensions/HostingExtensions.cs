@@ -1,4 +1,4 @@
-using Inventory.Application.Features.Admin.Commands.CreateStore;
+﻿using Inventory.Application.Features.Admin.Commands.CreateStore;
 using Inventory.Application.IntegrationEventHandlers;
 using Inventory.Application.Common.Interfaces;
 using Inventory.Application.Common.Interfaces.Services;
@@ -67,6 +67,13 @@ public static class HostingExtensions
             client.AddInternalApiKeyHeader(builder.Configuration);
         });
 
+        builder.Services.AddHttpClient<IProfileDirectoryClient, ProfileDirectoryClient>(client =>
+        {
+            client.BaseAddress = new Uri(builder.Configuration["Services:Profile"]
+                ?? throw new InvalidOperationException("Profile service URL not configured"));
+            client.AddInternalApiKeyHeader(builder.Configuration);
+        });
+
         ConfigureSecurity(builder.Services, builder.Configuration);
         ConfigureDependencies(builder.Services);
         ConfigureEventBus(builder.Services, builder.Configuration);
@@ -125,7 +132,7 @@ public static class HostingExtensions
         return app;
     }
 
-    // ──────────────────────────────────────────────────────────────────────
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     private static void ConfigureSecurity(IServiceCollection services, IConfiguration configuration)
     {
         var jwtSection    = configuration.GetSection("JwtConfig");
@@ -178,7 +185,7 @@ public static class HostingExtensions
         services.AddScoped<FranchiseStoreCreationRequestedIntegrationEventHandler>();
         services.AddScoped<InternalApiKeyFilter>();
 
-        // MediatR — scan Application assembly
+        // MediatR â€” scan Application assembly
         services.AddMediatR(cfg =>
             cfg.RegisterServicesFromAssembly(
                 typeof(CreateStoreCommand).Assembly));
@@ -200,3 +207,4 @@ public static class HostingExtensions
         await seeder.SeedAsync();
     }
 }
+
