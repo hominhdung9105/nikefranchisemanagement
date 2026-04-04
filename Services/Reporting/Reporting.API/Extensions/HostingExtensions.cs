@@ -3,11 +3,15 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Reporting.Application.Common.Interfaces.Services;
+using Reporting.Infrastructure.IntegrationEventHandlers;
 using Reporting.Infrastructure.Persistence;
 using Reporting.Infrastructure.Services;
 using Scalar.AspNetCore;
 using Shared.Common.Extensions;
 using Shared.Common.Security;
+using Shared.EventBus.Abstractions;
+using Shared.EventBus.Extensions;
+using Shared.IntegrationEvents.Events.Orders;
 
 namespace Reporting.API.Extensions;
 
@@ -28,6 +32,7 @@ public static class HostingExtensions
 
         ConfigureSecurity(builder.Services, builder.Configuration);
         ConfigureDependencies(builder.Services, builder.Configuration);
+        ConfigureEventBus(builder.Services, builder.Configuration);
 
         return builder;
     }
@@ -53,6 +58,28 @@ public static class HostingExtensions
 
         app.MapControllers();
         app.MapHealthChecks("/health");
+        app.UseReportingEventSubscriptions();
+
+        return app;
+    }
+
+    public static WebApplication UseReportingEventSubscriptions(this WebApplication app)
+    {
+        using var scope = app.Services.CreateScope();
+        var logger = scope.ServiceProvider
+            .GetRequiredService<ILoggerFactory>()
+            .CreateLogger("ReportingEventSubscriptions");
+
+        try
+        {
+            var eventBus = scope.ServiceProvider.GetRequiredService<IEventBus>();
+            eventBus.Subscribe<OrderCompletedIntegrationEvent, OrderCompletedIntegrationEventHandler>();
+            logger.LogInformation("Reporting integration event subscriptions configured.");
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to configure reporting integration event subscriptions at startup.");
+        }
 
         return app;
     }
@@ -101,6 +128,7 @@ public static class HostingExtensions
         services.AddScoped<IManagerDashboardService, ManagerDashboardService>();
         services.AddScoped<IFranchiseeDashboardService, FranchiseeDashboardService>();
         services.AddScoped<IAdminDashboardService, AdminDashboardService>();
+        services.AddScoped<OrderCompletedIntegrationEventHandler>();
         services.AddScoped<InternalApiKeyFilter>();
 
         services.AddHttpClient<IReportingIntegrationService, ReportingIntegrationService>(client =>
@@ -109,6 +137,12 @@ public static class HostingExtensions
             client.Timeout     = TimeSpan.FromSeconds(30);
             client.AddInternalApiKeyHeader(configuration);
         }).AddStandardResilienceHandler();
+    }
+
+    private static void ConfigureEventBus(IServiceCollection services, IConfiguration configuration)
+    {
+        var rabbitMqHost = configuration.GetValue<string>("RabbitMQ:Host") ?? "rabbitmq";
+        services.AddEventBus(rabbitMqHost);
     }
 
     private static async Task ApplyMigrationsAndSeedAsync(WebApplication app)

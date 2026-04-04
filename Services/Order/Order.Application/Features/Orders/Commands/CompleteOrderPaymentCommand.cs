@@ -5,6 +5,8 @@ using Order.Application.Interface.Services;
 using Order.Domain.Enums;
 using Shared.Common;
 using Shared.Common.Exceptions;
+using Shared.EventBus.Abstractions;
+using Shared.IntegrationEvents.Events.Orders;
 
 namespace Order.Application.Features.Orders.Commands;
 
@@ -16,17 +18,20 @@ public class CompleteOrderPaymentCommandHandler : IRequestHandler<CompleteOrderP
     private readonly IOrderRepository _orderRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IOrderIntegrationService _integrationService;
+    private readonly IEventBus _eventBus;
     private readonly ILogger<CompleteOrderPaymentCommandHandler> _logger;
 
     public CompleteOrderPaymentCommandHandler(
         IOrderRepository orderRepository,
         IUnitOfWork unitOfWork,
         IOrderIntegrationService integrationService,
+        IEventBus eventBus,
         ILogger<CompleteOrderPaymentCommandHandler> logger)
     {
         _orderRepository = orderRepository;
         _unitOfWork = unitOfWork;
         _integrationService = integrationService;
+        _eventBus = eventBus;
         _logger = logger;
     }
 
@@ -103,6 +108,16 @@ public class CompleteOrderPaymentCommandHandler : IRequestHandler<CompleteOrderP
 
         await _orderRepository.UpdateAsync(order);
         await _unitOfWork.SaveChangesAsync();
+
+        await _eventBus.PublishAsync(new OrderCompletedIntegrationEvent
+        {
+            OrderId = order.Id,
+            FranchiseeId = order.FranchiseeId,
+            TotalAmount = order.TotalAmount,
+            RoyaltyFee = order.RoyaltyFee,
+            NetRevenue = order.NetRevenue,
+            CompletedAtUtc = DateTime.UtcNow
+        });
 
         return ApiResponse<bool>.Success(true);
     }

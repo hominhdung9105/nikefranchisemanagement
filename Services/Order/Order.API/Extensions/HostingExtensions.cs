@@ -15,6 +15,7 @@ using Shared.Common;
 using Shared.Common.Exceptions;
 using Shared.Common.Extensions;
 using Shared.Common.Security;
+using Shared.EventBus.Extensions;
 
 namespace Order.API.Extensions;
 
@@ -53,6 +54,7 @@ public static class HostingExtensions
 
         ConfigureSecurity(builder.Services, builder.Configuration);
         ConfigureDependencies(builder.Services, builder.Configuration);
+        ConfigureEventBus(builder.Services, builder.Configuration);
 
         return builder;
     }
@@ -107,6 +109,12 @@ public static class HostingExtensions
             client.Timeout = TimeSpan.FromSeconds(30);
             client.AddInternalApiKeyHeader(configuration);
         }).AddStandardResilienceHandler();
+    }
+
+    private static void ConfigureEventBus(IServiceCollection services, IConfiguration configuration)
+    {
+        var rabbitMqHost = configuration.GetValue<string>("RabbitMQ:Host") ?? "rabbitmq";
+        services.AddEventBus(rabbitMqHost);
     }
 
     private static void ConfigureSecurity(IServiceCollection services, IConfiguration configuration)

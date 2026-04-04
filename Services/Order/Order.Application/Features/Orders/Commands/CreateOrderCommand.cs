@@ -7,6 +7,8 @@ using Order.Domain.Entities;
 using Order.Domain.Enums;
 using Shared.Common;
 using Shared.Common.Exceptions;
+using Shared.EventBus.Abstractions;
+using Shared.IntegrationEvents.Events.Orders;
 
 namespace Order.Application.Features.Orders.Commands;
 
@@ -19,6 +21,7 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, Api
     private readonly IUnitOfWork _unitOfWork;
     private readonly IOrderIntegrationService _integrationService;
     private readonly IPaymentIntegrationService _paymentIntegration;
+    private readonly IEventBus _eventBus;
     private readonly ILogger<CreateOrderCommandHandler> _logger;
 
     public CreateOrderCommandHandler(
@@ -26,12 +29,14 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, Api
         IUnitOfWork unitOfWork,
         IOrderIntegrationService integrationService,
         IPaymentIntegrationService paymentIntegration,
+        IEventBus eventBus,
         ILogger<CreateOrderCommandHandler> logger)
     {
         _orderRepository = orderRepository;
         _unitOfWork = unitOfWork;
         _integrationService = integrationService;
         _paymentIntegration = paymentIntegration;
+        _eventBus = eventBus;
         _logger = logger;
     }
 
@@ -162,6 +167,16 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, Api
 
         await _orderRepository.UpdateAsync(newOrder);
         await _unitOfWork.SaveChangesAsync();
+
+        await _eventBus.PublishAsync(new OrderCompletedIntegrationEvent
+        {
+            OrderId = newOrder.Id,
+            FranchiseeId = newOrder.FranchiseeId,
+            TotalAmount = newOrder.TotalAmount,
+            RoyaltyFee = newOrder.RoyaltyFee,
+            NetRevenue = newOrder.NetRevenue,
+            CompletedAtUtc = DateTime.UtcNow
+        });
 
         return ApiResponse<OrderResponseDto>.Success(new OrderResponseDto
         {
