@@ -45,10 +45,9 @@ public class GetFranchiseesQueryHandler : IRequestHandler<GetFranchiseesQuery, A
             ContractStatus.Drafted
         };
 
-        // Fetch store counts from Inventory Service in parallel for all franchisees on this page
-        var storeCounts = await Task.WhenAll(
-            pagedResult.Items.Select(f => _integrationService.GetOperationalStoresCountAsync(f.Id))
-        );
+        // Fetch store counts from Inventory Service in one batch call for all franchisees on this page
+        var storeCountMap = await _integrationService.GetOperationalStoresCountMapAsync(
+            pagedResult.Items.Select(f => f.Id).Distinct().ToList());
 
         var items = pagedResult.Items.Select((f, i) => new FranchiseeListResponse
         {
@@ -60,7 +59,7 @@ public class GetFranchiseesQueryHandler : IRequestHandler<GetFranchiseesQuery, A
                 .Where(c => activeStatuses.Contains(c.Status))
                 .OrderBy(c => Array.IndexOf(activeStatuses, c.Status))
                 .FirstOrDefault()?.RoyaltyRate,
-            TotalStores = storeCounts[i]
+            TotalStores = storeCountMap.GetValueOrDefault(f.Id, 0)
         });
 
         var result = new PagedResult<FranchiseeListResponse>

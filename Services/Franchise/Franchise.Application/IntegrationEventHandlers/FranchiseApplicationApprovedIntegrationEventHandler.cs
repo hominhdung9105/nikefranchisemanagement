@@ -61,10 +61,12 @@ public class FranchiseApplicationApprovedIntegrationEventHandler
 
         var bestConsultantId = Guid.Empty;
         var bestActiveCount = int.MaxValue;
+        var activeCountMap = await _applicationRepo.GetConsultantActiveApplicationsCountMapAsync(
+            consultants.Select(consultant => consultant.UserId).Distinct().ToList());
 
         foreach (var consultant in consultants)
         {
-            var activeCount = await _applicationRepo.GetConsultantActiveApplicationsCountAsync(consultant.UserId);
+            var activeCount = activeCountMap.GetValueOrDefault(consultant.UserId, 0);
             if (activeCount >= consultant.MaxActiveApplications)
             {
                 continue;

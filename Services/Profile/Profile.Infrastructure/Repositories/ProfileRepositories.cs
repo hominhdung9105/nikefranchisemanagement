@@ -17,17 +17,17 @@ public class StaffProfileRepository : IStaffProfileRepository
     public async Task<IReadOnlyList<StaffProfile>> GetByUserIdsAsync(
         IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken = default)
-        => await _context.StaffProfiles.Where(x => userIds.Contains(x.UserId)).ToListAsync(cancellationToken);
+        => await _context.StaffProfiles.AsNoTracking().Where(x => userIds.Contains(x.UserId)).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<StaffProfile>> GetByStoreIdsAsync(
         IReadOnlyCollection<Guid> storeIds,
         CancellationToken cancellationToken = default)
-        => await _context.StaffProfiles.Where(x => storeIds.Contains(x.StoreId)).ToListAsync(cancellationToken);
+        => await _context.StaffProfiles.AsNoTracking().Where(x => storeIds.Contains(x.StoreId)).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<StaffProfile>> GetByFranchiseeIdAsync(
         Guid franchiseeId,
         CancellationToken cancellationToken = default)
-        => await _context.StaffProfiles.Where(x => x.FranchiseeId == franchiseeId).ToListAsync(cancellationToken);
+        => await _context.StaffProfiles.AsNoTracking().Where(x => x.FranchiseeId == franchiseeId).ToListAsync(cancellationToken);
 
     public async Task<bool> IsUserAssignedToStoreAsync(
         Guid userId,
@@ -54,7 +54,7 @@ public class FranchiseeProfileRepository : IFranchiseeProfileRepository
     public async Task<IReadOnlyList<FranchiseeProfile>> GetByUserIdsAsync(
         IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken = default)
-        => await _context.FranchiseeProfiles.Where(x => userIds.Contains(x.UserId)).ToListAsync(cancellationToken);
+        => await _context.FranchiseeProfiles.AsNoTracking().Where(x => userIds.Contains(x.UserId)).ToListAsync(cancellationToken);
 
     public async Task AddAsync(FranchiseeProfile profile, CancellationToken cancellationToken = default)
         => await _context.FranchiseeProfiles.AddAsync(profile, cancellationToken);
@@ -67,12 +67,12 @@ public class SystemProfileRepository : ISystemProfileRepository
     public SystemProfileRepository(ProfileDbContext context) => _context = context;
 
     public async Task<SystemProfile?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
-        => await _context.SystemProfiles.FirstOrDefaultAsync(x => x.UserId == userId, cancellationToken);
+        => await _context.SystemProfiles.AsNoTracking().FirstOrDefaultAsync(x => x.UserId == userId, cancellationToken);
 
     public async Task<IReadOnlyList<SystemProfile>> GetByUserIdsAsync(
         IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken = default)
-        => await _context.SystemProfiles.Where(x => userIds.Contains(x.UserId)).ToListAsync(cancellationToken);
+        => await _context.SystemProfiles.AsNoTracking().Where(x => userIds.Contains(x.UserId)).ToListAsync(cancellationToken);
 }
 
 public class InspectorProfileRepository : IInspectorProfileRepository
@@ -82,15 +82,16 @@ public class InspectorProfileRepository : IInspectorProfileRepository
     public InspectorProfileRepository(ProfileDbContext context) => _context = context;
 
     public async Task<InspectorProfile?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
-        => await _context.InspectorProfiles.FirstOrDefaultAsync(x => x.UserId == userId, cancellationToken);
+        => await _context.InspectorProfiles.AsNoTracking().FirstOrDefaultAsync(x => x.UserId == userId, cancellationToken);
 
     public async Task<IReadOnlyList<InspectorProfile>> GetActiveByRegionAsync(
         string region,
         CancellationToken cancellationToken = default)
     {
-        var normalizedRegion = region.Trim().ToLower();
+        var normalizedRegion = region.Trim();
         return await _context.InspectorProfiles
-            .Where(x => x.IsActive && x.Region.ToLower() == normalizedRegion)
+            .AsNoTracking()
+            .Where(x => x.IsActive && x.Region == normalizedRegion)
             .OrderBy(x => x.UserId)
             .ToListAsync(cancellationToken);
     }
@@ -106,15 +107,16 @@ public class ConsultantProfileRepository : IConsultantProfileRepository
     public ConsultantProfileRepository(ProfileDbContext context) => _context = context;
 
     public async Task<ConsultantProfile?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
-        => await _context.ConsultantProfiles.FirstOrDefaultAsync(x => x.UserId == userId, cancellationToken);
+        => await _context.ConsultantProfiles.AsNoTracking().FirstOrDefaultAsync(x => x.UserId == userId, cancellationToken);
 
     public async Task<IReadOnlyList<ConsultantProfile>> GetActiveByRegionAsync(
         string region,
         CancellationToken cancellationToken = default)
     {
-        var normalizedRegion = region.Trim().ToLower();
+        var normalizedRegion = region.Trim();
         return await _context.ConsultantProfiles
-            .Where(x => x.IsActive && x.Region.ToLower() == normalizedRegion)
+            .AsNoTracking()
+            .Where(x => x.IsActive && x.Region == normalizedRegion)
             .OrderBy(x => x.UserId)
             .ToListAsync(cancellationToken);
     }

@@ -168,6 +168,34 @@ namespace Franchise.Infrastructure.Repositories
                 .CountAsync(x => x.AssignedConsultantId == consultantId && activeStatuses.Contains(x.Status));
         }
 
+        public async Task<Dictionary<Guid, int>> GetConsultantActiveApplicationsCountMapAsync(IReadOnlyCollection<Guid> consultantIds)
+        {
+            if (consultantIds.Count == 0)
+            {
+                return new Dictionary<Guid, int>();
+            }
+
+            var activeStatuses = new[]
+            {
+                ApplicationStatus.Assigned,
+                ApplicationStatus.AppointmentScheduled,
+                ApplicationStatus.SurveySubmitted,
+                ApplicationStatus.SurveyApproved,
+                ApplicationStatus.SurveyRejected,
+                ApplicationStatus.PackageSelected,
+                ApplicationStatus.ContractDrafting
+            };
+
+            return await _context.FranchiseApplications
+                .AsNoTracking()
+                .Where(x => x.AssignedConsultantId.HasValue
+                    && consultantIds.Contains(x.AssignedConsultantId.Value)
+                    && activeStatuses.Contains(x.Status))
+                .GroupBy(x => x.AssignedConsultantId!.Value)
+                .Select(g => new { ConsultantId = g.Key, ActiveCount = g.Count() })
+                .ToDictionaryAsync(x => x.ConsultantId, x => x.ActiveCount);
+        }
+
         public async Task CreateConsultationLogAsync(ConsultationLog log)
         {
             await _context.ConsultationLogs.AddAsync(log);

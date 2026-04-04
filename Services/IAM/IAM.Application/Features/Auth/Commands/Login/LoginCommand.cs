@@ -39,7 +39,10 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, ApiResponse<Tok
 
     public async Task<ApiResponse<TokenResponseDto>> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
-        var user = await _unitOfWork.Auth.GetUserByUsernameOrEmail(request.Dto.Username)
+        var username = request.Dto.Username.Trim();
+        var password = request.Dto.Password.Trim();
+
+        var user = await _unitOfWork.Auth.GetUserByUsernameOrEmail(username)
             ?? throw new ApiException(ResponseError.InvalidAccount);
 
         if (user.Status != UserStatus.Active)
@@ -49,7 +52,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, ApiResponse<Tok
             throw new ApiException(ResponseError.AccountLocked);
 
         var verifyResult = new PasswordHasher<DomainUser>()
-            .VerifyHashedPassword(user, user.PasswordHash, request.Dto.Password);
+            .VerifyHashedPassword(user, user.PasswordHash, password);
 
         if (verifyResult == PasswordVerificationResult.Failed)
         {

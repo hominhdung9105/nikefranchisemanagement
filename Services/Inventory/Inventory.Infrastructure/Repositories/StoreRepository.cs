@@ -27,7 +27,9 @@ namespace Inventory.Infrastructure.Repositories
 
         public async Task<IReadOnlyList<Store>> GetAllAsync()
         {
-            return await _context.Stores.ToListAsync();
+            return await _context.Stores
+                .AsNoTracking()
+                .ToListAsync();
         }
 
         public async Task<Store> AddAsync(Store entity)
@@ -51,6 +53,7 @@ namespace Inventory.Infrastructure.Repositories
         public async Task<IReadOnlyList<Store>> GetActiveStoresAsync()
         {
             return await _context.Stores
+                .AsNoTracking()
                 .Where(s => s.Status == StoreStatus.Operational)
                 .OrderBy(s => s.Name)
                 .ToListAsync();
@@ -78,6 +81,7 @@ namespace Inventory.Infrastructure.Repositories
         public async Task<IReadOnlyList<Store>> GetByFranchiseeIdAsync(Guid franchiseeId)
         {
             return await _context.Stores
+                .AsNoTracking()
                 .Where(s => s.FranchiseeId == franchiseeId)
                 .OrderBy(s => s.Name)
                 .ToListAsync();
@@ -86,6 +90,7 @@ namespace Inventory.Infrastructure.Repositories
         public async Task<IReadOnlyList<Store>> GetByInspectorIdAsync(Guid inspectorId)
         {
             return await _context.Stores
+                .AsNoTracking()
                 .Where(s => s.AssignedInspectorId == inspectorId)
                 .OrderByDescending(s => s.CreatedAt)
                 .ToListAsync();
@@ -97,10 +102,43 @@ namespace Inventory.Infrastructure.Repositories
                 .CountAsync(s => s.FranchiseeId == franchiseeId && s.Status == StoreStatus.Operational);
         }
 
+        public async Task<Dictionary<Guid, int>> CountOperationalByFranchiseesAsync(IReadOnlyCollection<Guid> franchiseeIds)
+        {
+            if (franchiseeIds.Count == 0)
+            {
+                return new Dictionary<Guid, int>();
+            }
+
+            return await _context.Stores
+                .AsNoTracking()
+                .Where(s => franchiseeIds.Contains(s.FranchiseeId)
+                    && s.Status == StoreStatus.Operational)
+                .GroupBy(s => s.FranchiseeId)
+                .Select(g => new { FranchiseeId = g.Key, OperationalStores = g.Count() })
+                .ToDictionaryAsync(x => x.FranchiseeId, x => x.OperationalStores);
+        }
+
         public async Task<int> CountActiveStoresByInspectorAsync(Guid inspectorId)
         {
             return await _context.Stores
                 .CountAsync(s => s.AssignedInspectorId == inspectorId && s.Status != StoreStatus.Closed);
+        }
+
+        public async Task<Dictionary<Guid, int>> CountActiveStoresByInspectorsAsync(IReadOnlyCollection<Guid> inspectorIds)
+        {
+            if (inspectorIds.Count == 0)
+            {
+                return new Dictionary<Guid, int>();
+            }
+
+            return await _context.Stores
+                .AsNoTracking()
+                .Where(s => s.AssignedInspectorId.HasValue
+                    && inspectorIds.Contains(s.AssignedInspectorId.Value)
+                    && s.Status != StoreStatus.Closed)
+                .GroupBy(s => s.AssignedInspectorId!.Value)
+                .Select(g => new { InspectorId = g.Key, ActiveStores = g.Count() })
+                .ToDictionaryAsync(x => x.InspectorId, x => x.ActiveStores);
         }
 
         public async Task<bool> ValidateStoreOwnershipAsync(Guid storeId, Guid franchiseeId)
@@ -118,20 +156,21 @@ namespace Inventory.Infrastructure.Repositories
         public async Task<Store?> GetStoreWithStatusAsync(Guid storeId)
         {
             return await _context.Stores
+                .AsNoTracking()
                 .FirstOrDefaultAsync(s => s.Id == storeId);
         }
 
         public async Task<PagedResult<Store>> SearchStoresAsync(AdminStoreSearchRequest request)
         {
-            var query = _context.Stores.AsQueryable();
+            var query = _context.Stores.AsNoTracking();
 
             if (!string.IsNullOrWhiteSpace(request.SearchTerm))
             {
-                var search = request.SearchTerm.ToLower();
-                query = query.Where(s => 
-                    s.Name.ToLower().Contains(search) || 
-                    s.AddressLine.ToLower().Contains(search) || 
-                    s.City.ToLower().Contains(search));
+                var searchPattern = $"%{request.SearchTerm.Trim()}%";
+                query = query.Where(s =>
+                    EF.Functions.Like(s.Name, searchPattern) ||
+                    EF.Functions.Like(s.AddressLine, searchPattern) ||
+                    EF.Functions.Like(s.City, searchPattern));
             }
 
             if (request.Status.HasValue)

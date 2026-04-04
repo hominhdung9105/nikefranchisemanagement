@@ -11,6 +11,7 @@ namespace Franchise.Application.Interface.Services
 
         // Inventory Service calls
         Task<int> GetOperationalStoresCountAsync(Guid franchiseeId);
+        Task<Dictionary<Guid, int>> GetOperationalStoresCountMapAsync(IReadOnlyCollection<Guid> franchiseeIds);
         Task<List<StoreInfoDto>> GetStoresByFranchiseeAsync(Guid franchiseeId);
         Task<List<StoreInfoDto>> GetStoresByInspectorAsync(Guid inspectorId);
         Task<bool> ValidateStoreOwnershipAsync(Guid storeId, Guid franchiseeId);

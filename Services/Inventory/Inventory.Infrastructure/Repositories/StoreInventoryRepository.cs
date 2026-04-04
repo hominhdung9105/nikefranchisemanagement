@@ -24,13 +24,20 @@ namespace Inventory.Infrastructure.Repositories
 
         public async Task<IReadOnlyList<StoreInventory>> GetAllAsync()
         {
-            return await _context.Inventories.ToListAsync();
+            return await _context.Inventories
+                .AsNoTracking()
+                .ToListAsync();
         }
 
         public async Task<StoreInventory> AddAsync(StoreInventory entity)
         {
             await _context.Inventories.AddAsync(entity);
             return entity;
+        }
+
+        public async Task AddRangeAsync(IReadOnlyCollection<StoreInventory> entities)
+        {
+            await _context.Inventories.AddRangeAsync(entities);
         }
 
         public async Task UpdateAsync(StoreInventory entity)
@@ -54,6 +61,7 @@ namespace Inventory.Infrastructure.Repositories
         public async Task<IReadOnlyList<StoreInventory>> GetInventoriesByStoreIdAsync(Guid storeId)
         {
             return await _context.Inventories
+                .AsNoTracking()
                 .Where(i => i.StoreId == storeId)
                 .OrderBy(i => i.Quantity)
                 .ToListAsync();
@@ -65,6 +73,7 @@ namespace Inventory.Infrastructure.Repositories
             var normalizedPageSize = pageSize <= 0 ? 20 : pageSize;
 
             return await _context.Inventories
+                .AsNoTracking()
                 .Where(i => i.StoreId == storeId)
                 .OrderByDescending(i => i.UpdatedAt)
                 .Skip((normalizedPage - 1) * normalizedPageSize)
@@ -87,7 +96,8 @@ namespace Inventory.Infrastructure.Repositories
         public async Task<IReadOnlyList<StoreInventory>> GetLowStockInventoriesAsync(Guid? storeId = null)
         {
             var query = _context.Inventories
-                .Where(i => i.Quantity - i.Quantity /* ReservedQuantity removed */ <= i.LowStockThreshold);
+                .AsNoTracking()
+                .Where(i => i.Quantity <= i.LowStockThreshold);
 
             if (storeId.HasValue)
             {
@@ -96,15 +106,16 @@ namespace Inventory.Infrastructure.Repositories
 
             return await query
                 .Include(i => i.Store)
-                .OrderBy(i => i.Quantity - i.Quantity /* ReservedQuantity removed */)
+                .OrderBy(i => i.Quantity)
                 .ToListAsync();
         }
 
         public async Task<IReadOnlyList<StoreInventory>> GetByVariantIdsWithStoreAsync(IEnumerable<Guid> variantIds)
         {
             return await _context.Inventories
+                .AsNoTracking()
                 .Include(i => i.Store)
-                .Where(i => variantIds.Contains(i.ProductVariantId) && i.Quantity - i.Quantity /* ReservedQuantity removed */ > 0)
+                .Where(i => variantIds.Contains(i.ProductVariantId) && i.Quantity > 0)
                 .ToListAsync();
         }
     }

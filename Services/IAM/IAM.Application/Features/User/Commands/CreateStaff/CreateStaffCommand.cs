@@ -45,7 +45,7 @@ public class CreateStaffCommandHandler : IRequestHandler<CreateStaffCommand, Api
             : dto.FullName.Trim();
         var password = string.IsNullOrWhiteSpace(dto.Password)
             ? GenerateTemporaryPassword()
-            : dto.Password;
+            : dto.Password.Trim();
 
         if (await _unitOfWork.Auth.IsHaveUserByUsername(username))
             throw new ApiException(ResponseError.UserAlreadyExists);
@@ -70,7 +70,9 @@ public class CreateStaffCommandHandler : IRequestHandler<CreateStaffCommand, Api
             ? dto.StoreId.Value
             : throw new ApiException(ResponseError.StoreIdRequired);
 
-        var effectiveRole = string.IsNullOrWhiteSpace(dto.Role) ? (dto.Position ?? "Staff") : dto.Role.Trim();
+        var effectiveRole = string.IsNullOrWhiteSpace(dto.Role)
+            ? (dto.Position?.Trim() ?? "Staff")
+            : dto.Role.Trim();
         if (!string.IsNullOrWhiteSpace(effectiveRole))
         {
             var role = await _unitOfWork.Roles.GetRoleByNameAsync(effectiveRole);
@@ -86,7 +88,7 @@ public class CreateStaffCommandHandler : IRequestHandler<CreateStaffCommand, Api
             storeId,
             dto.FranchiseeId,
             fullName,
-            dto.Position ?? "Staff",
+            dto.Position?.Trim() ?? "Staff",
             cancellationToken);
         if (!staffProfileSynced)
             throw new InvalidOperationException($"Failed to create staff profile for UserId={newUser.Id}.");

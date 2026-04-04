@@ -1,4 +1,4 @@
-﻿using Inventory.Application.Common.Interfaces;
+using Inventory.Application.Common.Interfaces;
 using Inventory.Application.Common.Interfaces.Services;
 using Inventory.Domain.Entities;
 using Microsoft.Extensions.Logging;
@@ -67,10 +67,7 @@ public class StoreProvisioningService : IStoreProvisioningService
             return;
         }
 
-        foreach (var inventory in newInventories)
-        {
-            await _unitOfWork.StoreInventories.AddAsync(inventory);
-        }
+        await _unitOfWork.StoreInventories.AddRangeAsync(newInventories);
 
         await _unitOfWork.SaveChangesAsync();
 
@@ -106,12 +103,14 @@ public class StoreProvisioningService : IStoreProvisioningService
             return;
         }
 
-        var rankedCandidates = new List<(Guid UserId, int ActiveStores, int Capacity)>();
-        foreach (var candidate in candidates)
-        {
-            var activeStores = await _unitOfWork.Stores.CountActiveStoresByInspectorAsync(candidate.UserId);
-            rankedCandidates.Add((candidate.UserId, activeStores, candidate.MaxActiveStores));
-        }
+        var activeStoreCountMap = await _unitOfWork.Stores.CountActiveStoresByInspectorsAsync(
+            candidates.Select(candidate => candidate.UserId).Distinct().ToList());
+
+        var rankedCandidates = candidates.Select(candidate => (
+                candidate.UserId,
+                ActiveStores: activeStoreCountMap.GetValueOrDefault(candidate.UserId, 0),
+                Capacity: candidate.MaxActiveStores))
+            .ToList();
 
         var selected = rankedCandidates
             .Where(x => x.ActiveStores < x.Capacity)

@@ -53,6 +53,15 @@ public class InternalStoresController : ControllerBase
         return Ok(result.Data ?? new StoreCountResponse());
     }
 
+    [HttpPost("franchisees/count-operational")]
+    public async Task<IActionResult> CountOperationalStoresByFranchisees(
+        [FromBody] CountOperationalStoresByFranchiseesRequest request)
+    {
+        var result = await _mediator.Send(new CountOperationalStoresByFranchiseesQuery(
+            request.FranchiseeIds.Distinct().ToList()));
+
+        return Ok(result.Data ?? new List<FranchiseeStoreCountResponse>());
+    }
     [HttpGet("{storeId:guid}")]
     public async Task<IActionResult> GetStoreById(Guid storeId)
     {

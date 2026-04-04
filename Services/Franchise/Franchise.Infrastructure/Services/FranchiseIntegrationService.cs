@@ -101,6 +101,34 @@ namespace Franchise.Infrastructure.Services
             return 0;
         }
 
+        public async Task<Dictionary<Guid, int>> GetOperationalStoresCountMapAsync(IReadOnlyCollection<Guid> franchiseeIds)
+        {
+            try
+            {
+                var requestBody = new { FranchiseeIds = franchiseeIds.Distinct().ToList() };
+                var response = await _httpClient.PostAsJsonAsync(
+                    "/api/internal/stores/franchisees/count-operational",
+                    requestBody);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var result = await response.Content.ReadFromJsonAsync<List<FranchiseeStoreCountResult>>();
+                    return result?.ToDictionary(x => x.FranchiseeId, x => x.Count)
+                        ?? new Dictionary<Guid, int>();
+                }
+
+                _logger.LogWarning(
+                    "Failed to get operational stores count map: {StatusCode}",
+                    response.StatusCode);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error calling Inventory Service to get operational stores count map");
+            }
+
+            return new Dictionary<Guid, int>();
+        }
+
         public async Task<List<StoreInfoDto>> GetStoresByFranchiseeAsync(Guid franchiseeId)
         {
             try
@@ -339,22 +367,31 @@ namespace Franchise.Infrastructure.Services
 
         public async Task<bool> ValidateProductVariantsAsync(List<Guid> variantIds)
         {
+            if (variantIds.Count == 0)
+            {
+                return true;
+            }
+
             try
             {
-                foreach (var variantId in variantIds)
+                var response = await _httpClient.GetAsync("/api/internal/product-variants");
+                if (response.IsSuccessStatusCode)
                 {
-                    var variant = await GetProductVariantDetailsAsync(variantId);
-                    if (variant == null || !variant.IsActive)
-                        return false;
+                    var activeVariantIds = await response.Content.ReadFromJsonAsync<List<Guid>>();
+                    var activeVariantSet = (activeVariantIds ?? new List<Guid>()).ToHashSet();
+                    return variantIds.All(activeVariantSet.Contains);
                 }
 
-                return true;
+                _logger.LogWarning(
+                    "Failed to validate product variants from active variant ids endpoint: {StatusCode}",
+                    response.StatusCode);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error validating product variants");
-                return false;
             }
+
+            return false;
         }
 
         public async Task<ProductVariantDetailsDto?> GetProductVariantDetailsAsync(Guid variantId)
@@ -594,6 +631,12 @@ namespace Franchise.Infrastructure.Services
 
         private class StoreCountOperationResult
         {
+            public int Count { get; set; }
+        }
+
+        private class FranchiseeStoreCountResult
+        {
+            public Guid FranchiseeId { get; set; }
             public int Count { get; set; }
         }
 

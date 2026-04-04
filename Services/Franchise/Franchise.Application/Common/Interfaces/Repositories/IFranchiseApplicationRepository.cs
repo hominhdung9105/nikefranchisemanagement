@@ -19,6 +19,7 @@ namespace Franchise.Application.Interface.Repositories
         Task<PagedResult<FranchiseApplication>> GetUnassignedApplicationsAsync(ApplicationPoolFilterDto filter);
         Task<bool> TryAssignConsultantAsync(Guid applicationId, Guid consultantId, DateTime assignedAt);
         Task<int> GetConsultantActiveApplicationsCountAsync(Guid consultantId);
+        Task<Dictionary<Guid, int>> GetConsultantActiveApplicationsCountMapAsync(IReadOnlyCollection<Guid> consultantIds);
         Task CreateConsultationLogAsync(ConsultationLog log);
         Task UpdateApplicationStatusAsync(Guid id, ApplicationStatus status);
         Task<SiteInspection?> GetSiteInspectionByApplicationIdAsync(Guid applicationId);

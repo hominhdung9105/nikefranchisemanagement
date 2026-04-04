@@ -7,6 +7,7 @@ public interface IStoreInventoryRepository
     Task<StoreInventory?> GetByIdAsync(Guid id);
     Task<IReadOnlyList<StoreInventory>> GetAllAsync();
     Task<StoreInventory> AddAsync(StoreInventory entity);
+    Task AddRangeAsync(IReadOnlyCollection<StoreInventory> entities);
     Task UpdateAsync(StoreInventory entity);
     Task DeleteAsync(StoreInventory entity);
     Task<int> CountByStoreIdAsync(Guid storeId);

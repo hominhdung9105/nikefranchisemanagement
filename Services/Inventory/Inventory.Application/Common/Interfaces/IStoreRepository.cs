@@ -18,7 +18,9 @@ public interface IStoreRepository
     Task<IReadOnlyList<Store>> GetByFranchiseeIdAsync(Guid franchiseeId);
     Task<IReadOnlyList<Store>> GetByInspectorIdAsync(Guid inspectorId);
     Task<int> CountOperationalByFranchiseeAsync(Guid franchiseeId);
+    Task<Dictionary<Guid, int>> CountOperationalByFranchiseesAsync(IReadOnlyCollection<Guid> franchiseeIds);
     Task<int> CountActiveStoresByInspectorAsync(Guid inspectorId);
+    Task<Dictionary<Guid, int>> CountActiveStoresByInspectorsAsync(IReadOnlyCollection<Guid> inspectorIds);
     Task<bool> ValidateStoreOwnershipAsync(Guid storeId, Guid franchiseeId);
     Task<bool> ValidateStoreAssignmentAsync(Guid storeId, Guid inspectorId);
     Task<Store?> GetStoreWithStatusAsync(Guid storeId);

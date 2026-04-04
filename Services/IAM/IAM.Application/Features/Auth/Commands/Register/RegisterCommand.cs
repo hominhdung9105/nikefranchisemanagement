@@ -34,6 +34,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, ApiRespon
     {
         var username = request.Dto.Username.Trim();
         var email = request.Dto.Email.Trim();
+        var password = request.Dto.Password.Trim();
 
         var exists = await _unitOfWork.Auth.IsHaveUserByUsername(username);
         if (exists)
@@ -55,7 +56,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, ApiRespon
         };
 
         var hasher = new PasswordHasher<DomainUser>();
-        user.PasswordHash = hasher.HashPassword(user, request.Dto.Password);
+        user.PasswordHash = hasher.HashPassword(user, password);
 
         await _unitOfWork.Auth.AddUser(user);
 

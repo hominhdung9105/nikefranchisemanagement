@@ -16,11 +16,17 @@ public class InventoryStatusesController : ControllerBase
     public IActionResult GetAllStatuses()
         => Ok(ApiResponse<object>.Success(new
         {
-            storeStatuses = EnumStatusExtensions.ToStatusOptions<StoreStatus>()
+            storeStatuses = EnumStatusExtensions.ToStatusOptions<StoreStatus>(),
+            inventoryTransactionTypes = EnumStatusExtensions.ToStatusOptions<InventoryTransactionType>()
         }));
 
     [HttpGet("stores")]
     public IActionResult GetStoreStatuses()
         => Ok(ApiResponse<List<StatusOptionDto>>.Success(
             EnumStatusExtensions.ToStatusOptions<StoreStatus>()));
+
+    [HttpGet("transactions")]
+    public IActionResult GetInventoryTransactionTypes()
+        => Ok(ApiResponse<List<StatusOptionDto>>.Success(
+            EnumStatusExtensions.ToStatusOptions<InventoryTransactionType>()));
 }
