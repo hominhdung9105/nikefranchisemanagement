@@ -9,10 +9,10 @@ using Shared.Common.Exceptions;
 namespace Inventory.Application.Features.Pos.Queries;
 
 public record SearchPosProductsQuery(Guid StoreId, PosProductSearchRequest Request)
-    : IRequest<ApiResponse<PagedResult<PosProductListItemDto>>>;
+    : IRequest<ApiResponse<PagedResult<PosProductGroupDto>>>;
 
 public class SearchPosProductsQueryHandler
-    : IRequestHandler<SearchPosProductsQuery, ApiResponse<PagedResult<PosProductListItemDto>>>
+    : IRequestHandler<SearchPosProductsQuery, ApiResponse<PagedResult<PosProductGroupDto>>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IProductCatalogClient _productCatalogClient;
@@ -28,7 +28,7 @@ public class SearchPosProductsQueryHandler
         _storeProvisioningService = storeProvisioningService;
     }
 
-    public async Task<ApiResponse<PagedResult<PosProductListItemDto>>> Handle(
+    public async Task<ApiResponse<PagedResult<PosProductGroupDto>>> Handle(
         SearchPosProductsQuery request,
         CancellationToken cancellationToken)
     {
@@ -42,7 +42,7 @@ public class SearchPosProductsQueryHandler
         var inventories = await GetStoreInventoriesAsync(request.StoreId, cancellationToken);
         if (inventories.Count == 0)
         {
-            return ApiResponse<PagedResult<PosProductListItemDto>>.Success(new PagedResult<PosProductListItemDto>
+            return ApiResponse<PagedResult<PosProductGroupDto>>.Success(new PagedResult<PosProductGroupDto>
             {
                 Items = [],
                 TotalCount = 0,
@@ -61,19 +61,22 @@ public class SearchPosProductsQueryHandler
             .Select(inventory =>
             {
                 var metadata = metadataByVariantId[inventory.ProductVariantId];
-                return new PosProductListItemDto
+                return new
                 {
-                    VariantId = inventory.ProductVariantId,
                     ProductId = metadata.ProductId,
                     ProductName = metadata.ProductName,
                     Image = metadata.Images.FirstOrDefault(image => image.IsMain)?.Url
                         ?? metadata.Images.FirstOrDefault()?.Url,
-                    Color = metadata.Color,
-                    ColorCode = metadata.ColorCode,
-                    Size = metadata.Size,
-                    Sku = metadata.Sku,
-                    Price = metadata.CurrentPrice,
-                    Quantity = inventory.Quantity
+                    Variant = new PosProductVariantListItemDto
+                    {
+                        VariantId = inventory.ProductVariantId,
+                        Color = metadata.Color,
+                        ColorCode = metadata.ColorCode,
+                        Size = metadata.Size,
+                        Sku = metadata.Sku,
+                        Price = metadata.CurrentPrice,
+                        Quantity = inventory.Quantity
+                    }
                 };
             });
 
@@ -81,15 +84,26 @@ public class SearchPosProductsQueryHandler
         {
             items = items.Where(item =>
                 item.ProductName.Contains(keyword, StringComparison.OrdinalIgnoreCase)
-                || item.Sku.Contains(keyword, StringComparison.OrdinalIgnoreCase)
-                || item.Color.Contains(keyword, StringComparison.OrdinalIgnoreCase)
-                || item.Size.Contains(keyword, StringComparison.OrdinalIgnoreCase));
+                || item.Variant.Sku.Contains(keyword, StringComparison.OrdinalIgnoreCase)
+                || item.Variant.Color.Contains(keyword, StringComparison.OrdinalIgnoreCase)
+                || item.Variant.Size.Contains(keyword, StringComparison.OrdinalIgnoreCase));
         }
 
         var filteredItems = items
+            .GroupBy(item => new { item.ProductId, item.ProductName, item.Image })
+            .Select(group => new PosProductGroupDto
+            {
+                ProductId = group.Key.ProductId,
+                ProductName = group.Key.ProductName,
+                Image = group.Key.Image,
+                Variants = group
+                    .Select(item => item.Variant)
+                    .OrderBy(variant => variant.Color)
+                    .ThenBy(variant => variant.Size)
+                    .ThenBy(variant => variant.Sku)
+                    .ToList()
+            })
             .OrderBy(item => item.ProductName)
-            .ThenBy(item => item.Color)
-            .ThenBy(item => item.Size)
             .ToList();
 
         var pagedItems = filteredItems
@@ -97,7 +111,7 @@ public class SearchPosProductsQueryHandler
             .Take(pageSize)
             .ToList();
 
-        return ApiResponse<PagedResult<PosProductListItemDto>>.Success(new PagedResult<PosProductListItemDto>
+        return ApiResponse<PagedResult<PosProductGroupDto>>.Success(new PagedResult<PosProductGroupDto>
         {
             Items = pagedItems,
             TotalCount = filteredItems.Count,
@@ -193,4 +207,3 @@ public class GetPosProductDetailQueryHandler
         }
     }
 }
-
