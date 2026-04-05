@@ -40,11 +40,7 @@ public class SearchPosProductsQueryHandler
         var pageSize = pagination.PageSize <= 0 ? 20 : Math.Min(pagination.PageSize, 100);
 
         var inventories = await GetStoreInventoriesAsync(request.StoreId, cancellationToken);
-        var availableInventories = inventories
-            .Where(inventory => inventory.Quantity > 0)
-            .ToList();
-
-        if (availableInventories.Count == 0)
+        if (inventories.Count == 0)
         {
             return ApiResponse<PagedResult<PosProductListItemDto>>.Success(new PagedResult<PosProductListItemDto>
             {
@@ -56,11 +52,11 @@ public class SearchPosProductsQueryHandler
         }
 
         var metadataByVariantId = await GetMetadataByVariantIdAsync(
-            availableInventories.Select(inventory => inventory.ProductVariantId).Distinct().ToList(),
+            inventories.Select(inventory => inventory.ProductVariantId).Distinct().ToList(),
             cancellationToken);
 
         var keyword = pagination.Keyword?.Trim();
-        var items = availableInventories
+        var items = inventories
             .Where(inventory => metadataByVariantId.ContainsKey(inventory.ProductVariantId))
             .Select(inventory =>
             {
