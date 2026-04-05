@@ -25,7 +25,8 @@ public class InspectorConstructionProgressController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] CreateConstructionProgressRequest request)
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> Create([FromForm] CreateConstructionProgressRequest request)
     {
         var inspectorId = User.GetUserId();
         if (inspectorId == Guid.Empty)
@@ -35,7 +36,8 @@ public class InspectorConstructionProgressController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateConstructionProgressRequest request)
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> Update(Guid id, [FromForm] UpdateConstructionProgressRequest request)
     {
         var inspectorId = User.GetUserId();
         if (inspectorId == Guid.Empty)

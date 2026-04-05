@@ -2,13 +2,10 @@ using Franchise.Application.Common.Interfaces.Repositories;
 using Franchise.Application.Features.ConstructionProgress.Commands.Dtos;
 using Franchise.Application.Interface.Repositories;
 using Franchise.Application.Interface.Services;
-using Franchise.Domain.Entities;
 using MediatR;
+using Microsoft.AspNetCore.Http;
 using Shared.Common;
 using Shared.Common.Exceptions;
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Franchise.Application.Features.ConstructionProgress.Commands.CreateConstructionProgress
 {
@@ -28,13 +25,16 @@ namespace Franchise.Application.Features.ConstructionProgress.Commands.CreateCon
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IFranchiseIntegrationService _integrationService;
+        private readonly IImageStorageService _imageStorageService;
 
         public CreateConstructionProgressCommandHandler(
             IUnitOfWork unitOfWork,
-            IFranchiseIntegrationService integrationService)
+            IFranchiseIntegrationService integrationService,
+            IImageStorageService imageStorageService)
         {
             _unitOfWork = unitOfWork;
             _integrationService = integrationService;
+            _imageStorageService = imageStorageService;
         }
 
         public async Task<ApiResponse<ConstructionProgressResponse>> Handle(CreateConstructionProgressCommand request, CancellationToken cancellationToken)
@@ -46,13 +46,22 @@ namespace Franchise.Application.Features.ConstructionProgress.Commands.CreateCon
             if (!isAssigned)
                 throw new ApiException(ResponseError.StoreNotAssignedToInspector);
 
+            var imageUrl = string.Empty;
+            if (request.Dto.Image is { Length: > 0 })
+            {
+                ValidateImage(request.Dto.Image);
+                await using var stream = request.Dto.Image.OpenReadStream();
+                var fileName = $"construction_progress_{request.Dto.StoreId}_{Guid.NewGuid():N}{Path.GetExtension(request.Dto.Image.FileName)}";
+                imageUrl = await _imageStorageService.UploadImageAsync(stream, fileName, request.Dto.Image.ContentType, cancellationToken);
+            }
+
             var progress = new Franchise.Domain.Entities.ConstructionProgress
             {
                 Id = Guid.NewGuid(),
                 StoreId = request.Dto.StoreId,
                 StageName = request.Dto.StageName.Trim(),
                 Description = request.Dto.Description?.Trim() ?? string.Empty,
-                ImageUrl = request.Dto.ImageUrl?.Trim() ?? string.Empty,
+                ImageUrl = imageUrl,
                 InspectorId = request.InspectorId,
                 CreatedAt = DateTime.UtcNow
             };
@@ -83,6 +92,12 @@ namespace Franchise.Application.Features.ConstructionProgress.Commands.CreateCon
             };
 
             return ApiResponse<ConstructionProgressResponse>.Success(response);
+        }
+
+        private static void ValidateImage(IFormFile file)
+        {
+            if (file.ContentType == null || !file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+                throw new ApiException(ResponseError.OnlyImageAllowed);
         }
     }
 }

@@ -1,5 +1,6 @@
 using Franchise.Application.Features.ConstructionProgress.Commands.Dtos;
 using MediatR;
+using Microsoft.AspNetCore.Http;
 using Shared.Common;
 using System;
 
@@ -11,7 +12,7 @@ public class UpdateConstructionProgressCommand : IRequest<ApiResponse<Constructi
     public Guid InspectorId { get; set; }
     public string StageName { get; set; } = string.Empty;
     public string? Description { get; set; }
-    public string? ImageUrl { get; set; }
+    public IFormFile? Image { get; set; }
     public bool AdvanceStoreStage { get; set; }
 
     public UpdateConstructionProgressCommand(Guid id, Guid inspectorId, UpdateConstructionProgressRequest dto)
@@ -20,7 +21,7 @@ public class UpdateConstructionProgressCommand : IRequest<ApiResponse<Constructi
         InspectorId = inspectorId;
         StageName = dto.StageName;
         Description = dto.Description;
-        ImageUrl = dto.ImageUrl;
+        Image = dto.Image;
         AdvanceStoreStage = dto.AdvanceStoreStage;
     }
 }

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using System.ComponentModel.DataAnnotations;
 
 namespace Franchise.Application.Features.ConstructionProgress.Commands.Dtos
@@ -14,7 +15,7 @@ namespace Franchise.Application.Features.ConstructionProgress.Commands.Dtos
         [MaxLength(2000)]
         public string? Description { get; set; }
 
-        public string? ImageUrl { get; set; }
+        public IFormFile? Image { get; set; }
 
         public bool AdvanceStoreStage { get; set; }
     }
