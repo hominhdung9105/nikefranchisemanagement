@@ -8,10 +8,10 @@ using Shared.Common.Dtos;
 namespace Inventory.Application.Features.Inventory.Queries.GetFranchiseeStoreInventory;
 
 public record GetFranchiseeStoreInventoryQuery(Guid StoreId, PaginationRequest? Request = null)
-    : IRequest<ApiResponse<PagedResult<FranchiseeStoreInventoryItemDto>>>;
+    : IRequest<ApiResponse<PagedResult<FranchiseeStoreInventoryProductDto>>>;
 
 public class GetFranchiseeStoreInventoryQueryHandler
-    : IRequestHandler<GetFranchiseeStoreInventoryQuery, ApiResponse<PagedResult<FranchiseeStoreInventoryItemDto>>>
+    : IRequestHandler<GetFranchiseeStoreInventoryQuery, ApiResponse<PagedResult<FranchiseeStoreInventoryProductDto>>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IProductCatalogClient _productCatalogClient;
@@ -27,24 +27,24 @@ public class GetFranchiseeStoreInventoryQueryHandler
         _storeProvisioningService = storeProvisioningService;
     }
 
-    public async Task<ApiResponse<PagedResult<FranchiseeStoreInventoryItemDto>>> Handle(
+    public async Task<ApiResponse<PagedResult<FranchiseeStoreInventoryProductDto>>> Handle(
         GetFranchiseeStoreInventoryQuery query,
         CancellationToken cancellationToken)
     {
         var pagination = query.Request ?? new PaginationRequest();
         var normalizedPage = pagination.Page <= 0 ? 1 : pagination.Page;
         var normalizedPageSize = pagination.PageSize <= 0 ? 20 : pagination.PageSize;
-        var totalCount = await _unitOfWork.StoreInventories.CountByStoreIdAsync(query.StoreId);
+        var totalInventoryCount = await _unitOfWork.StoreInventories.CountByStoreIdAsync(query.StoreId);
 
-        if (totalCount == 0)
+        if (totalInventoryCount == 0)
         {
             await _storeProvisioningService.EnsureStoreInventoriesInitializedAsync(query.StoreId, cancellationToken);
-            totalCount = await _unitOfWork.StoreInventories.CountByStoreIdAsync(query.StoreId);
+            totalInventoryCount = await _unitOfWork.StoreInventories.CountByStoreIdAsync(query.StoreId);
         }
 
-        if (totalCount == 0)
+        if (totalInventoryCount == 0)
         {
-            return ApiResponse<PagedResult<FranchiseeStoreInventoryItemDto>>.Success(new PagedResult<FranchiseeStoreInventoryItemDto>
+            return ApiResponse<PagedResult<FranchiseeStoreInventoryProductDto>>.Success(new PagedResult<FranchiseeStoreInventoryProductDto>
             {
                 Items = [],
                 TotalCount = 0,
@@ -53,11 +53,7 @@ public class GetFranchiseeStoreInventoryQueryHandler
             });
         }
 
-        var inventories = await _unitOfWork.StoreInventories.GetInventoriesByStoreIdPagedAsync(
-            query.StoreId,
-            normalizedPage,
-            normalizedPageSize);
-
+        var inventories = await _unitOfWork.StoreInventories.GetInventoriesByStoreIdAsync(query.StoreId);
         var variantIds = inventories
             .Select(i => i.ProductVariantId)
             .Distinct()
@@ -66,38 +62,62 @@ public class GetFranchiseeStoreInventoryQueryHandler
         var variantMetadata = await _productCatalogClient.GetVariantsByIdsAsync(variantIds, cancellationToken);
         var metadataByVariantId = variantMetadata.ToDictionary(metadata => metadata.Id);
 
-        IEnumerable<FranchiseeStoreInventoryItemDto> projected = inventories.Select(inventory =>
-        {
-            metadataByVariantId.TryGetValue(inventory.ProductVariantId, out var metadata);
-
-            return new FranchiseeStoreInventoryItemDto
+        var groupedProducts = inventories
+            .Select(inventory =>
             {
-                Id = inventory.Id,
-                StoreId = inventory.StoreId,
-                ProductId = metadata?.ProductId,
-                ProductName = metadata?.ProductName ?? string.Empty,
-                Image = metadata?.Images.FirstOrDefault(image => image.IsMain)?.Url
-                    ?? metadata?.Images.FirstOrDefault()?.Url,
-                VariantId = inventory.ProductVariantId,
-                Color = metadata?.Color ?? string.Empty,
-                ColorCode = metadata?.ColorCode,
-                Size = metadata?.Size ?? string.Empty,
-                Sku = metadata?.Sku ?? string.Empty,
-                Price = metadata?.CurrentPrice ?? 0,
-                Quantity = inventory.Quantity,
-                LowStockThreshold = inventory.LowStockThreshold,
-                UpdatedAt = inventory.UpdatedAt
-            };
-        });
+                metadataByVariantId.TryGetValue(inventory.ProductVariantId, out var metadata);
+                return new
+                {
+                    inventory,
+                    metadata
+                };
+            })
+            .GroupBy(item => new
+            {
+                ProductId = item.metadata?.ProductId,
+                ProductName = item.metadata?.ProductName ?? string.Empty,
+                Image = item.metadata?.Images.FirstOrDefault(image => image.IsMain)?.Url
+                    ?? item.metadata?.Images.FirstOrDefault()?.Url
+            })
+            .Select(group => new FranchiseeStoreInventoryProductDto
+            {
+                StoreId = query.StoreId,
+                ProductId = group.Key.ProductId,
+                ProductName = group.Key.ProductName,
+                Image = group.Key.Image,
+                Variants = group
+                    .Select(item => new FranchiseeStoreInventoryVariantDto
+                    {
+                        Id = item.inventory.Id,
+                        VariantId = item.inventory.ProductVariantId,
+                        Color = item.metadata?.Color ?? string.Empty,
+                        ColorCode = item.metadata?.ColorCode,
+                        Size = item.metadata?.Size ?? string.Empty,
+                        Sku = item.metadata?.Sku ?? string.Empty,
+                        Price = item.metadata?.CurrentPrice ?? 0,
+                        Quantity = item.inventory.Quantity,
+                        LowStockThreshold = item.inventory.LowStockThreshold,
+                        UpdatedAt = item.inventory.UpdatedAt
+                    })
+                    .OrderBy(variant => variant.Color)
+                    .ThenBy(variant => variant.Size)
+                    .ThenBy(variant => variant.Sku)
+                    .ToList()
+            })
+            .OrderBy(item => item.ProductName)
+            .ToList();
 
-        var result = new PagedResult<FranchiseeStoreInventoryItemDto>
+        var result = new PagedResult<FranchiseeStoreInventoryProductDto>
         {
-            Items = projected.ToList(),
-            TotalCount = totalCount,
+            Items = groupedProducts
+                .Skip((normalizedPage - 1) * normalizedPageSize)
+                .Take(normalizedPageSize)
+                .ToList(),
+            TotalCount = groupedProducts.Count,
             Page = normalizedPage,
             PageSize = normalizedPageSize
         };
 
-        return ApiResponse<PagedResult<FranchiseeStoreInventoryItemDto>>.Success(result);
+        return ApiResponse<PagedResult<FranchiseeStoreInventoryProductDto>>.Success(result);
     }
 }

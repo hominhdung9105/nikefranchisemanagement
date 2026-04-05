@@ -1,12 +1,8 @@
 namespace Inventory.Application.Features.Common.Dtos;
 
-public class FranchiseeStoreInventoryItemDto
+public class FranchiseeStoreInventoryVariantDto
 {
     public Guid Id { get; set; }
-    public Guid StoreId { get; set; }
-    public Guid? ProductId { get; set; }
-    public string ProductName { get; set; } = string.Empty;
-    public string? Image { get; set; }
     public Guid VariantId { get; set; }
     public string Color { get; set; } = string.Empty;
     public string? ColorCode { get; set; }
@@ -16,6 +12,15 @@ public class FranchiseeStoreInventoryItemDto
     public int Quantity { get; set; }
     public int LowStockThreshold { get; set; }
     public DateTime? UpdatedAt { get; set; }
+}
+
+public class FranchiseeStoreInventoryProductDto
+{
+    public Guid StoreId { get; set; }
+    public Guid? ProductId { get; set; }
+    public string ProductName { get; set; } = string.Empty;
+    public string? Image { get; set; }
+    public List<FranchiseeStoreInventoryVariantDto> Variants { get; set; } = new();
 }
 
 public class ProductVariantDetailsDto
