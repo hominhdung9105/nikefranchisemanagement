@@ -1,6 +1,7 @@
 using Franchise.Application.Features.AdminFranchise.Commands.AdminSignContract;
 using Franchise.Application.Features.AdminFranchise.Commands.CreateContract;
 using Franchise.Application.Features.AdminFranchise.Commands.SendContract;
+using Franchise.Application.Features.AdminFranchise.Commands.TerminateContract;
 using Franchise.Application.Features.AdminFranchise.Queries.GetContracts;
 using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Services;
@@ -48,6 +49,10 @@ namespace Franchise.API.Controllers
         public async Task<IActionResult> AdminSignContract(Guid id, [FromBody] AdminSignContractRequest request)
             => Ok(await _mediator.Send(new AdminSignContractCommand(id, User.GetUserId(), request)));
 
+        [HttpPatch("{id}/terminate")]
+        public async Task<IActionResult> TerminateContract(Guid id)
+            => Ok(await _mediator.Send(new TerminateContractCommand(id, User.GetUserId())));
+
         [HttpGet("{id}/download-pdf")]
         public async Task<IActionResult> DownloadContractPdf(Guid id)
         {
@@ -57,3 +62,4 @@ namespace Franchise.API.Controllers
         }
     }
 }
+

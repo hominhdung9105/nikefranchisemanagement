@@ -291,22 +291,25 @@ public enum ResponseError
     [ResponseErrorAttr("Hợp đồng không ở trạng thái Sent. Không thể tải lên file mới.", 409, 5018)]
     ContractInvalidStatusForUpload,
 
-    [ResponseErrorAttr("Product code already exists.", 409, 5019)]
+    [ResponseErrorAttr("Contract must be in 'FullySigned' status before it can be terminated.", 409, 5019)]
+    ContractNotInFullySignedStatus,
+
+    [ResponseErrorAttr("Product code already exists.", 409, 5020)]
     ProductCodeAlreadyExists,
 
-    [ResponseErrorAttr("Product variant SKU already exists.", 409, 5020)]
+    [ResponseErrorAttr("Product variant SKU already exists.", 409, 5021)]
     ProductVariantSkuAlreadyExists,
 
-    [ResponseErrorAttr("Consultant profile not found or inactive.", 409, 5021)]
+    [ResponseErrorAttr("Consultant profile not found or inactive.", 409, 5022)]
     ConsultantProfileNotFound,
 
-    [ResponseErrorAttr("Application region does not match consultant's region.", 409, 5022)]
+    [ResponseErrorAttr("Application region does not match consultant's region.", 409, 5023)]
     RegionMismatch,
 
-    [ResponseErrorAttr("Consultant has reached the maximum allowed active applications.", 409, 5023)]
+    [ResponseErrorAttr("Consultant has reached the maximum allowed active applications.", 409, 5024)]
     MaximumActiveApplicationsReached,
 
-    [ResponseErrorAttr("Shift overlaps with an existing assignment for this staff.", 409, 5024)]
+    [ResponseErrorAttr("Shift overlaps with an existing assignment for this staff.", 409, 5025)]
     ShiftOverlap,
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -451,3 +454,4 @@ public static class ResponseErrorExtensions
         return (ResponseErrorAttr)Attribute.GetCustomAttribute(memberInfo, typeof(ResponseErrorAttr))!;
     }
 }
+
