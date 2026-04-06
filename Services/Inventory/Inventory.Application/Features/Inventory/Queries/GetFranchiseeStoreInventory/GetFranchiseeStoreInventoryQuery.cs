@@ -8,10 +8,10 @@ using Shared.Common.Dtos;
 namespace Inventory.Application.Features.Inventory.Queries.GetFranchiseeStoreInventory;
 
 public record GetFranchiseeStoreInventoryQuery(Guid StoreId, PaginationRequest? Request = null)
-    : IRequest<ApiResponse<PagedResult<FranchiseeStoreInventoryProductDto>>>;
+    : IRequest<ApiResponse<StoreInventoryProductsResponse>>;
 
 public class GetFranchiseeStoreInventoryQueryHandler
-    : IRequestHandler<GetFranchiseeStoreInventoryQuery, ApiResponse<PagedResult<FranchiseeStoreInventoryProductDto>>>
+    : IRequestHandler<GetFranchiseeStoreInventoryQuery, ApiResponse<StoreInventoryProductsResponse>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IProductCatalogClient _productCatalogClient;
@@ -27,13 +27,14 @@ public class GetFranchiseeStoreInventoryQueryHandler
         _storeProvisioningService = storeProvisioningService;
     }
 
-    public async Task<ApiResponse<PagedResult<FranchiseeStoreInventoryProductDto>>> Handle(
+    public async Task<ApiResponse<StoreInventoryProductsResponse>> Handle(
         GetFranchiseeStoreInventoryQuery query,
         CancellationToken cancellationToken)
     {
         var pagination = query.Request ?? new PaginationRequest();
         var normalizedPage = pagination.Page <= 0 ? 1 : pagination.Page;
         var normalizedPageSize = pagination.PageSize <= 0 ? 20 : pagination.PageSize;
+        var store = await _unitOfWork.Stores.GetByIdAsync(query.StoreId);
         var totalInventoryCount = await _unitOfWork.StoreInventories.CountByStoreIdAsync(query.StoreId);
 
         if (totalInventoryCount == 0)
@@ -44,8 +45,10 @@ public class GetFranchiseeStoreInventoryQueryHandler
 
         if (totalInventoryCount == 0)
         {
-            return ApiResponse<PagedResult<FranchiseeStoreInventoryProductDto>>.Success(new PagedResult<FranchiseeStoreInventoryProductDto>
+            return ApiResponse<StoreInventoryProductsResponse>.Success(new StoreInventoryProductsResponse
             {
+                StoreId = query.StoreId,
+                StoreName = store?.Name ?? string.Empty,
                 Items = [],
                 TotalCount = 0,
                 Page = normalizedPage,
@@ -81,7 +84,6 @@ public class GetFranchiseeStoreInventoryQueryHandler
             })
             .Select(group => new FranchiseeStoreInventoryProductDto
             {
-                StoreId = query.StoreId,
                 ProductId = group.Key.ProductId,
                 ProductName = group.Key.ProductName,
                 Image = group.Key.Image,
@@ -107,8 +109,10 @@ public class GetFranchiseeStoreInventoryQueryHandler
             .OrderBy(item => item.ProductName)
             .ToList();
 
-        var result = new PagedResult<FranchiseeStoreInventoryProductDto>
+        var result = new StoreInventoryProductsResponse
         {
+            StoreId = query.StoreId,
+            StoreName = store?.Name ?? string.Empty,
             Items = groupedProducts
                 .Skip((normalizedPage - 1) * normalizedPageSize)
                 .Take(normalizedPageSize)
@@ -118,6 +122,6 @@ public class GetFranchiseeStoreInventoryQueryHandler
             PageSize = normalizedPageSize
         };
 
-        return ApiResponse<PagedResult<FranchiseeStoreInventoryProductDto>>.Success(result);
+        return ApiResponse<StoreInventoryProductsResponse>.Success(result);
     }
 }

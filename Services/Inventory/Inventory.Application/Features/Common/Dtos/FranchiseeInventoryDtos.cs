@@ -16,11 +16,23 @@ public class FranchiseeStoreInventoryVariantDto
 
 public class FranchiseeStoreInventoryProductDto
 {
-    public Guid StoreId { get; set; }
     public Guid? ProductId { get; set; }
     public string ProductName { get; set; } = string.Empty;
     public string? Image { get; set; }
     public List<FranchiseeStoreInventoryVariantDto> Variants { get; set; } = new();
+}
+
+public class StoreInventoryProductsResponse
+{
+    public Guid StoreId { get; set; }
+    public string StoreName { get; set; } = string.Empty;
+    public List<FranchiseeStoreInventoryProductDto> Items { get; set; } = new();
+    public int TotalCount { get; set; }
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+    public int TotalPages => PageSize > 0 ? (int)Math.Ceiling(TotalCount / (double)PageSize) : 0;
+    public bool HasPrevious => Page > 1;
+    public bool HasNext => Page < TotalPages;
 }
 
 public class ProductVariantDetailsDto
