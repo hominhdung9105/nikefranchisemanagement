@@ -51,6 +51,17 @@ namespace Franchise.Infrastructure.Repositories
                 .FirstOrDefaultAsync(x => x.Id == id);
         }
 
+        public async Task<List<FranchiseContract>> GetContractsAsync()
+        {
+            return await _context.FranchiseContracts
+                .AsNoTracking()
+                .Include(x => x.Franchisee)
+                .Include(x => x.PackageSelection)
+                    .ThenInclude(x => x.Package)
+                .OrderByDescending(x => x.CreatedAt)
+                .ToListAsync();
+        }
+
         public async Task<List<FranchiseContract>> GetContractsByFranchiseeIdAsync(Guid franchiseeId)
         {
             return await _context.FranchiseContracts
@@ -82,7 +93,7 @@ namespace Franchise.Infrastructure.Repositories
             if (string.IsNullOrEmpty(contract.SignedContractFileUrl)) return false;
 
             contract.FranchiseeSignedAt = DateTime.UtcNow;
-            contract.FranchiseeSignatureData = contract.SignedContractFileUrl; // URL file đã ký là bằng chứng
+            contract.FranchiseeSignatureData = contract.SignedContractFileUrl;
             contract.Status = ContractStatus.FranchiseeSigned;
             contract.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
@@ -129,6 +140,5 @@ namespace Franchise.Infrastructure.Repositories
             _context.FranchiseContracts.Update(contract);
             await _context.SaveChangesAsync();
         }
-
     }
 }

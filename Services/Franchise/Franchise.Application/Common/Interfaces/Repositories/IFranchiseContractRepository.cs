@@ -9,6 +9,7 @@ namespace Franchise.Application.Interface.Repositories
         Task<bool> HasActiveContractAsync(Guid franchiseeId);
         Task<int> GetNextSequenceAsync(int year);
         Task<FranchiseContract?> GetContractByIdAsync(Guid id);
+        Task<List<FranchiseContract>> GetContractsAsync();
         Task<List<FranchiseContract>> GetContractsByFranchiseeIdAsync(Guid franchiseeId);
         Task<FranchiseContract?> GetActiveContractByFranchiseeIdAsync(Guid franchiseeId, DateTime atUtc);
         Task<bool> UpdateContractSignedByFranchiseeAsync(Guid id);

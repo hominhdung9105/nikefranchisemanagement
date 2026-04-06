@@ -1,12 +1,13 @@
+using Franchise.Application.Features.AdminFranchise.Commands.AdminSignContract;
+using Franchise.Application.Features.AdminFranchise.Commands.CreateContract;
+using Franchise.Application.Features.AdminFranchise.Commands.SendContract;
+using Franchise.Application.Features.AdminFranchise.Queries.GetContracts;
+using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Services;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shared.Common.Extensions;
-using Franchise.Application.Features.AdminFranchise.Commands.CreateContract;
-using Franchise.Application.Features.AdminFranchise.Commands.SendContract;
-using Franchise.Application.Features.AdminFranchise.Commands.AdminSignContract;
-using Franchise.Application.Features.Common.Dtos;
 
 namespace Franchise.API.Controllers
 {
@@ -20,11 +21,18 @@ namespace Franchise.API.Controllers
 
         public AdminContractController(IMediator mediator, IPdfGeneratorService pdfService)
         {
-            _mediator    = mediator;
-            _pdfService  = pdfService;
+            _mediator = mediator;
+            _pdfService = pdfService;
         }
 
-        /// <summary>Tạo hợp đồng</summary>
+        [HttpGet]
+        public async Task<IActionResult> GetContracts([FromQuery] ContractFilterDto filter)
+            => Ok(await _mediator.Send(new GetAdminContractsQuery(filter)));
+
+        [HttpGet("{id:guid}")]
+        public async Task<IActionResult> GetContractById(Guid id)
+            => Ok(await _mediator.Send(new GetAdminContractByIdQuery(id)));
+
         [HttpPost]
         public async Task<IActionResult> CreateContract([FromBody] CreateContractRequest request)
         {
@@ -32,17 +40,14 @@ namespace Franchise.API.Controllers
             return StatusCode(StatusCodes.Status201Created, result);
         }
 
-        /// <summary>Gửi hợp đồng cho Franchisee ký</summary>
         [HttpPatch("{id}/send")]
         public async Task<IActionResult> SendContract(Guid id)
             => Ok(await _mediator.Send(new SendContractCommand(id)));
 
-        /// <summary>Admin ký hợp đồng (FullySigned)</summary>
         [HttpPatch("{id}/admin-sign")]
         public async Task<IActionResult> AdminSignContract(Guid id, [FromBody] AdminSignContractRequest request)
             => Ok(await _mediator.Send(new AdminSignContractCommand(id, User.GetUserId(), request)));
 
-        /// <summary>Download PDF hợp đồng</summary>
         [HttpGet("{id}/download-pdf")]
         public async Task<IActionResult> DownloadContractPdf(Guid id)
         {
