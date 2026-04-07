@@ -21,10 +21,14 @@ public class TerminateContractCommand : IRequest<ApiResponse<string>>
 public class TerminateContractCommandHandler : IRequestHandler<TerminateContractCommand, ApiResponse<string>>
 {
     private readonly IFranchiseContractRepository _contractRepo;
+    private readonly IFranchiseeRepository _franchiseeRepo;
 
-    public TerminateContractCommandHandler(IFranchiseContractRepository contractRepo)
+    public TerminateContractCommandHandler(
+        IFranchiseContractRepository contractRepo,
+        IFranchiseeRepository franchiseeRepo)
     {
         _contractRepo = contractRepo;
+        _franchiseeRepo = franchiseeRepo;
     }
 
     public async Task<ApiResponse<string>> Handle(TerminateContractCommand request, CancellationToken cancellationToken)
@@ -37,7 +41,9 @@ public class TerminateContractCommandHandler : IRequestHandler<TerminateContract
             throw new ApiException(ResponseError.ContractNotInFullySignedStatus);
 
         await _contractRepo.UpdateContractStatusAsync(request.ContractId, ContractStatus.Terminated);
+        await _franchiseeRepo.UpdateStatusAsync(contract.FranchiseeId, FranchiseeStatus.Terminated);
 
         return ApiResponse<string>.Success("Contract terminated successfully");
     }
 }
+
