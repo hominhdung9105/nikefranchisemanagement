@@ -204,6 +204,12 @@ services:
       - JwtConfig__PublicKeyPath=/app/keys/public.pem
       - JwtConfig__Issuer=${JWT_ISSUER}
       - JwtConfig__Audience=${JWT_AUDIENCE}
+      - VnPay__BaseUrl=${VNPAY_BASE_URL}
+      - VnPay__TmnCode=${VNPAY_TMN_CODE}
+      - VnPay__HashSecret=${VNPAY_HASH_SECRET}
+      - VnPay__ReturnUrl=${VNPAY_RETURN_URL}
+      - VnPay__PurchaseOrderReturnUrl=${VNPAY_PURCHASEORDER_RETURN_URL}
+      - VnPay__IpnUrl=${VNPAY_IPN_URL}
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Port=5672
       - RabbitMQ__Username=${RABBITMQ_USERNAME}
