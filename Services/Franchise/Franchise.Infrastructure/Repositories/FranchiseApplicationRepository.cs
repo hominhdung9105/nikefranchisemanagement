@@ -63,7 +63,10 @@ namespace Franchise.Infrastructure.Repositories
         public async Task<bool> IsEmailExistsAsync(string email)
         {
             return await _context.FranchiseApplications
-                .AnyAsync(x => x.Email == email);
+                .AnyAsync(x =>
+                    x.Email == email &&
+                    x.Status != ApplicationStatus.Contracted &&
+                    x.Status != ApplicationStatus.RejectedApplication);
         }
 
         public async Task CreateApplicationAsync(FranchiseApplication application)

@@ -30,7 +30,9 @@ public class CreateFranchiseApplicationCommandHandler : IRequestHandler<CreateFr
 
     public async Task<ApiResponse<CreateFranchiseApplicationResponse>> Handle(CreateFranchiseApplicationCommand request, CancellationToken cancellationToken)
     {
-        var isEmailExists = await _applicationRepository.IsEmailExistsAsync(request.Dto.Email);
+        var normalizedEmail = request.Dto.Email.Trim();
+
+        var isEmailExists = await _applicationRepository.IsEmailExistsAsync(normalizedEmail);
         if (isEmailExists)
             throw new ApiException(ResponseError.EmailAlreadyExists);
 
@@ -43,7 +45,7 @@ public class CreateFranchiseApplicationCommandHandler : IRequestHandler<CreateFr
             Id = Guid.NewGuid(),
             Code = code,
             FullName = request.Dto.FullName.Trim(),
-            Email = request.Dto.Email.Trim(),
+            Email = normalizedEmail,
             PhoneNumber = request.Dto.PhoneNumber.Trim(),
             NationalId = request.Dto.NationalId.Trim(),
             Address = request.Dto.Address.Trim(),
