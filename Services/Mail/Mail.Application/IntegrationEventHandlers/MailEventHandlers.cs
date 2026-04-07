@@ -29,11 +29,11 @@ public class ApplicationSubmittedEmailRequestedIntegrationEventHandler : IIntegr
         MailEventLog.LogStart(_logger, nameof(ApplicationSubmittedEmailRequestedIntegrationEvent), @event.RecipientEmail, @event.EventId);
         var body = _renderer.RenderMessage(@event.RecipientName,
         [
-            "Chung toi da nhan duoc ho so dang ky franchise cua ban.",
-            $"Ma ho so: <strong>{@event.ApplicationCode}</strong>",
-            $"Trang thai hien tai: <strong>{@event.ApplicationStatus}</strong>"
+            "Chúng tôi đã nhận được hồ sơ đăng ký nhượng quyền của bạn.",
+            $"Mã hồ sơ: <strong>{@event.ApplicationCode}</strong>",
+            $"Trạng thái hiện tại: <strong>{@event.ApplicationStatus}</strong>"
         ]);
-        await _sender.SendAsync(@event.RecipientEmail, "[Franchise] Xac nhan nop ho so", body);
+        await _sender.SendAsync(@event.RecipientEmail, "[Nike Franchise] Xác nhận nộp hồ sơ", body);
     }
 }
 
@@ -55,10 +55,10 @@ public class ApplicationApprovedEmailRequestedIntegrationEventHandler : IIntegra
         MailEventLog.LogStart(_logger, nameof(ApplicationApprovedEmailRequestedIntegrationEvent), @event.RecipientEmail, @event.EventId);
         var body = _renderer.RenderMessage(@event.RecipientName,
         [
-            $"Ho so <strong>{@event.ApplicationCode}</strong> cua ban da duoc duyet.",
-            "Co van nhuong quyen se lien he voi ban som."
+            $"Hồ sơ <strong>{@event.ApplicationCode}</strong> của bạn đã được duyệt.",
+            "Cố vấn chuyên môn sẽ liên hệ với bạn trong thời gian sớm nhất."
         ]);
-        await _sender.SendAsync(@event.RecipientEmail, "Thong bao tu he thong Nhuong quyen (Franchise)", body);
+        await _sender.SendAsync(@event.RecipientEmail, "[Nike Franchise] Thông báo phê duyệt hồ sơ", body);
     }
 }
 
@@ -80,10 +80,10 @@ public class ApplicationRejectedEmailRequestedIntegrationEventHandler : IIntegra
         MailEventLog.LogStart(_logger, nameof(ApplicationRejectedEmailRequestedIntegrationEvent), @event.RecipientEmail, @event.EventId);
         var body = _renderer.RenderMessage(@event.RecipientName,
         [
-            $"Rat tiec, ho so <strong>{@event.ApplicationCode}</strong> cua ban tam thoi chua phu hop.",
-            $"Ly do: <strong>{@event.RejectReason}</strong>"
+            $"Rất tiếc, hồ sơ <strong>{@event.ApplicationCode}</strong> của bạn tạm thời chưa phù hợp.",
+            $"Lý do: <strong>{@event.RejectReason}</strong>"
         ]);
-        await _sender.SendAsync(@event.RecipientEmail, "Thong bao tu he thong Nhuong quyen (Franchise)", body);
+        await _sender.SendAsync(@event.RecipientEmail, "[Nike Franchise] Thông báo từ chối hồ sơ", body);
     }
 }
 
@@ -105,10 +105,10 @@ public class ConsultantAssignedEmailRequestedIntegrationEventHandler : IIntegrat
         MailEventLog.LogStart(_logger, nameof(ConsultantAssignedEmailRequestedIntegrationEvent), @event.RecipientEmail, @event.EventId);
         var body = _renderer.RenderMessage(@event.RecipientName,
         [
-            $"Ho so <strong>{@event.ApplicationCode}</strong> da duoc mot consultant tiep nhan.",
-            "Chung toi se som lien he voi ban."
+            $"Hồ sơ <strong>{@event.ApplicationCode}</strong> đã được một chuyên viên tư vấn tiếp nhận.",
+            "Chúng tôi sẽ sớm liên hệ với bạn để tiếp tục quy trình."
         ]);
-        await _sender.SendAsync(@event.RecipientEmail, "[Franchise] Ho so dang duoc tu van", body);
+        await _sender.SendAsync(@event.RecipientEmail, "[Nike Franchise] Chỉ định tư vấn viên hồ sơ", body);
     }
 }
 
@@ -130,9 +130,9 @@ public class SiteInspectionApprovedEmailRequestedIntegrationEventHandler : IInte
         MailEventLog.LogStart(_logger, nameof(SiteInspectionApprovedEmailRequestedIntegrationEvent), @event.RecipientEmail, @event.EventId);
         var body = _renderer.RenderMessage(@event.RecipientName,
         [
-            $"Dia diem khao sat cua ho so <strong>{@event.ApplicationCode}</strong> da duoc phe duyet thanh cong."
+            $"Địa điểm khảo sát của hồ sơ <strong>{@event.ApplicationCode}</strong> đã được phê duyệt thành công."
         ]);
-        await _sender.SendAsync(@event.RecipientEmail, "Ket qua khao sat mat bang dat chuan", body);
+        await _sender.SendAsync(@event.RecipientEmail, "[Nike Franchise] Kết quả khảo sát mặt bằng đạt chuẩn", body);
     }
 }
 
@@ -154,10 +154,10 @@ public class SiteInspectionRejectedEmailRequestedIntegrationEventHandler : IInte
         MailEventLog.LogStart(_logger, nameof(SiteInspectionRejectedEmailRequestedIntegrationEvent), @event.RecipientEmail, @event.EventId);
         var body = _renderer.RenderMessage(@event.RecipientName,
         [
-            $"Mat bang cua ho so <strong>{@event.ApplicationCode}</strong> chua dat chi tieu.",
-            $"Ly do: <strong>{@event.ReviewNote}</strong>"
+            $"Mặt bằng của hồ sơ <strong>{@event.ApplicationCode}</strong> chưa đạt chỉ tiêu.",
+            $"Lý do: <strong>{@event.ReviewNote}</strong>"
         ]);
-        await _sender.SendAsync(@event.RecipientEmail, "Ket qua khao sat mat bang", body);
+        await _sender.SendAsync(@event.RecipientEmail, "[Nike Franchise] Kết quả khảo sát mặt bằng không đạt", body);
     }
 }
 
@@ -179,17 +179,17 @@ public class ContractNotificationEmailRequestedIntegrationEventHandler : IIntegr
         MailEventLog.LogStart(_logger, nameof(ContractNotificationEmailRequestedIntegrationEvent), @event.RecipientEmail, @event.EventId);
         var body = _renderer.RenderMessage(@event.RecipientName,
         [
-            "Chung toi vui mung thong bao rang hop dong nhuong quyen cua ban da duoc tao thanh cong.",
-            $"Ma hop dong: <strong>{@event.ContractCode}</strong>",
-            $"Ngay bat dau: <strong>{@event.StartDate:dd/MM/yyyy}</strong>",
-            $"Ngay ket thuc: <strong>{@event.EndDate:dd/MM/yyyy}</strong>",
-            $"Khu vuc: <strong>{@event.Region}</strong>",
-            $"Ty le phi nhuong quyen: <strong>{@event.RoyaltyRate}%</strong>",
-            "Vui long nhan vao nut ben duoi de xem va ky hop dong."
+            "Chúng tôi vui mừng thông báo rằng hợp đồng nhượng quyền của bạn đã được tạo thành công.",
+            $"Mã hợp đồng: <strong>{@event.ContractCode}</strong>",
+            $"Ngày bắt đầu: <strong>{@event.StartDate:dd/MM/yyyy}</strong>",
+            $"Ngày kết thúc: <strong>{@event.EndDate:dd/MM/yyyy}</strong>",
+            $"Khu vực: <strong>{@event.Region}</strong>",
+            $"Tỷ lệ phí nhượng quyền: <strong>{@event.RoyaltyRate}%</strong>",
+            "Vui lòng nhấn vào nút bên dưới để xem và ký hợp đồng."
         ],
-        "Xem va Ky Hop Dong",
+        "Xem và Ký Hợp Đồng",
         @event.ContractSigningLink);
-        await _sender.SendAsync(@event.RecipientEmail, $"Hop dong nhuong quyen #{@event.ContractCode} da san sang", body);
+        await _sender.SendAsync(@event.RecipientEmail, $"[Nike Franchise] Hợp đồng nhượng quyền #{@event.ContractCode} đã sẵn sàng", body);
     }
 }
 
@@ -211,10 +211,10 @@ public class ContractSentEmailRequestedIntegrationEventHandler : IIntegrationEve
         MailEventLog.LogStart(_logger, nameof(ContractSentEmailRequestedIntegrationEvent), @event.RecipientEmail, @event.EventId);
         var body = _renderer.RenderMessage(@event.RecipientName,
         [
-            $"Hop dong <strong>{@event.ContractCode}</strong> da san sang de ban ky.",
-            "Vui long dang nhap he thong de xem va ky hop dong."
+            $"Hợp đồng <strong>{@event.ContractCode}</strong> đã sẵn sàng để bạn ký.",
+            "Vui lòng đăng nhập hệ thống để xem và ký hợp đồng."
         ]);
-        await _sender.SendAsync(@event.RecipientEmail, "Hop dong nhuong quyen da duoc chuan bi san sang", body);
+        await _sender.SendAsync(@event.RecipientEmail, "[Nike Franchise] Hợp đồng nhượng quyền đã được chuẩn bị sẵn sàng", body);
     }
 }
 
@@ -236,12 +236,12 @@ public class FranchiseeWelcomeEmailRequestedIntegrationEventHandler : IIntegrati
         MailEventLog.LogStart(_logger, nameof(FranchiseeWelcomeEmailRequestedIntegrationEvent), @event.RecipientEmail, @event.EventId);
         var body = _renderer.RenderMessage(@event.RecipientName,
         [
-            "Chuc mung ban da chinh thuc tro thanh doi tac cua he thong Nike.",
-            $"Email truy cap: <strong>{@event.RecipientEmail}</strong>",
-            $"Mat khau tam thoi: <strong>{@event.TemporaryPassword}</strong>",
-            "Vui long dang nhap tren he thong va doi mat khau ngay lap tuc."
+            "Chúc mừng bạn đã chính thức trở thành đối tác của hệ thống Nike.",
+            $"Email truy cập: <strong>{@event.RecipientEmail}</strong>",
+            $"Mật khẩu tạm thời: <strong>{@event.TemporaryPassword}</strong>",
+            "Vui lòng đăng nhập vào hệ thống và đổi mật khẩu ngay lập tức."
         ]);
-        await _sender.SendAsync(@event.RecipientEmail, "Tai khoan dang nhap he thong Quan ly Nhuong quyen", body);
+        await _sender.SendAsync(@event.RecipientEmail, "[Nike Franchise] Tài khoản đăng nhập hệ thống", body);
     }
 }
 
@@ -263,13 +263,13 @@ public class StaffWelcomeEmailRequestedIntegrationEventHandler : IIntegrationEve
         MailEventLog.LogStart(_logger, nameof(StaffWelcomeEmailRequestedIntegrationEvent), @event.RecipientEmail, @event.EventId);
         var body = _renderer.RenderMessage(@event.RecipientName,
         [
-            $"Tai khoan <strong>{@event.Role}</strong> cua ban da duoc tao thanh cong trong he thong Nike Franchise Management.",
-            $"Username: <strong>{@event.Username}</strong>",
+            $"Tài khoản <strong>{@event.Role}</strong> của bạn đã được tạo thành công trong hệ thống Nike Franchise Management.",
+            $"Tên đăng nhập: <strong>{@event.Username}</strong>",
             $"Email: <strong>{@event.RecipientEmail}</strong>",
-            $"Mat khau tam thoi: <strong>{@event.TemporaryPassword}</strong>",
-            "Vui long doi mat khau ngay khi dang nhap lan dau."
+            $"Mật khẩu tạm thời: <strong>{@event.TemporaryPassword}</strong>",
+            "Vui lòng đổi mật khẩu ngay khi đăng nhập lần đầu."
         ]);
-        await _sender.SendAsync(@event.RecipientEmail, "Welcome to Nike Franchise Management System", body);
+        await _sender.SendAsync(@event.RecipientEmail, "[Nike Franchise] Chào mừng bạn đến với hệ thống", body);
     }
 }
 
@@ -294,11 +294,11 @@ public class EmailVerificationOtpRequestedIntegrationEventHandler : IIntegration
         MailEventLog.LogStart(_logger, nameof(EmailVerificationOtpRequestedIntegrationEvent), @event.RecipientEmail, @event.EventId);
         var body = _renderer.RenderMessage(@event.RecipientName,
         [
-            "Ban vua yeu cau xac thuc email cho tai khoan Nike Franchise Management.",
-            $"Ma OTP cua ban la: <strong style=\"font-size:24px;letter-spacing:4px;\">{@event.OtpCode}</strong>",
-            $"Ma nay co hieu luc trong <strong>{@event.ExpiresInMinutes} phut</strong>."
+            "Bạn vừa yêu cầu xác thực email cho tài khoản Nike Franchise Management.",
+            $"Mã OTP của bạn là: <strong style=\"font-size:32px;letter-spacing:6px;color:#111111;display:block;margin:10px 0;\">{@event.OtpCode}</strong>",
+            $"Mã này có hiệu lực trong vòng <strong>{@event.ExpiresInMinutes} phút</strong>."
         ]);
-        await _sender.SendAsync(@event.RecipientEmail, "Ma OTP xac thuc email", body);
+        await _sender.SendAsync(@event.RecipientEmail, "[Nike Franchise] Mã OTP xác thực email", body);
     }
 }
 
@@ -323,12 +323,12 @@ public class PasswordResetOtpRequestedIntegrationEventHandler : IIntegrationEven
         MailEventLog.LogStart(_logger, nameof(PasswordResetOtpRequestedIntegrationEvent), @event.RecipientEmail, @event.EventId);
         var body = _renderer.RenderMessage(@event.RecipientName,
         [
-            "Ban vua yeu cau dat lai mat khau cho tai khoan Nike Franchise Management.",
-            $"Ma OTP cua ban la: <strong style=\"font-size:24px;letter-spacing:4px;\">{@event.OtpCode}</strong>",
-            $"Ma nay co hieu luc trong <strong>{@event.ExpiresInMinutes} phut</strong>.",
-            "Neu ban khong thuc hien yeu cau nay, vui long bo qua email."
+            "Bạn vừa yêu cầu đặt lại mật khẩu cho tài khoản Nike Franchise Management.",
+            $"Mã OTP của bạn là: <strong style=\"font-size:32px;letter-spacing:6px;color:#111111;display:block;margin:10px 0;\">{@event.OtpCode}</strong>",
+            $"Mã này có hiệu lực trong vòng <strong>{@event.ExpiresInMinutes} phút</strong>.",
+            "Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email."
         ]);
-        await _sender.SendAsync(@event.RecipientEmail, "Ma OTP dat lai mat khau", body);
+        await _sender.SendAsync(@event.RecipientEmail, "[Nike Franchise] Mã OTP đặt lại mật khẩu", body);
     }
 }
 
@@ -353,10 +353,10 @@ public class ContractSigningOtpRequestedIntegrationEventHandler : IIntegrationEv
         MailEventLog.LogStart(_logger, nameof(ContractSigningOtpRequestedIntegrationEvent), @event.RecipientEmail, @event.EventId);
         var body = _renderer.RenderMessage(@event.RecipientName,
         [
-            $"Ban dang xac thuc de ky hop dong <strong>{@event.ContractCode}</strong>.",
-            $"Ma OTP cua ban la: <strong style=\"font-size:24px;letter-spacing:4px;\">{@event.OtpCode}</strong>",
-            $"Ma nay co hieu luc trong <strong>{@event.ExpiresInMinutes} phut</strong>."
+            $"Bạn đang xác thực để ký bản hợp đồng <strong>{@event.ContractCode}</strong>.",
+            $"Mã OTP của bạn là: <strong style=\"font-size:32px;letter-spacing:6px;color:#111111;display:block;margin:10px 0;\">{@event.OtpCode}</strong>",
+            $"Mã này có hiệu lực trong vòng <strong>{@event.ExpiresInMinutes} phút</strong>."
         ]);
-        await _sender.SendAsync(@event.RecipientEmail, $"OTP ky hop dong {@event.ContractCode}", body);
+        await _sender.SendAsync(@event.RecipientEmail, $"[Nike Franchise] OTP xác thực ký hợp đồng {@event.ContractCode}", body);
     }
 }
