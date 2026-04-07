@@ -16,6 +16,7 @@ public class GlobalResponseMiddleware
         _logger = logger;
     }
 
+    //middleware
     public async Task InvokeAsync(HttpContext context)
     {
         try
