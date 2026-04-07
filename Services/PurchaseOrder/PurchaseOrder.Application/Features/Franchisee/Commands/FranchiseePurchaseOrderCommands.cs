@@ -349,5 +349,54 @@ internal static class PurchaseOrderCommandRules
             throw new ArgumentException("Requested quantity must be greater than 0.");
         }
     }
-
 }
+
+public record InitPurchaseOrderPaymentCommand(Guid Id, Guid FranchiseeId, Guid StoreId, string ReturnUrl, string? ClientIp, Guid StaffId) : IRequest<string?>;
+
+public class InitPurchaseOrderPaymentCommandHandler : IRequestHandler<InitPurchaseOrderPaymentCommand, string?>
+{
+    private readonly IPurchaseOrderRepository _repository;
+    private readonly IPaymentIntegrationService _paymentIntegrationService;
+    private readonly IUnitOfWork _unitOfWork;
+
+    public InitPurchaseOrderPaymentCommandHandler(IPurchaseOrderRepository repository, IPaymentIntegrationService paymentIntegrationService, IUnitOfWork unitOfWork)
+    {
+        _repository = repository;
+        _paymentIntegrationService = paymentIntegrationService;
+        _unitOfWork = unitOfWork;
+    }
+
+    public async Task<string?> Handle(InitPurchaseOrderPaymentCommand request, CancellationToken cancellationToken)
+    {
+        var purchaseOrder = await _repository.GetByIdAsync(request.Id);
+        if (purchaseOrder == null)
+            return null;
+
+        if (purchaseOrder.FranchiseeId != request.FranchiseeId || purchaseOrder.StoreId != request.StoreId)
+            throw new UnauthorizedAccessException("You are not authorized to pay for this purchase order.");
+
+        if (purchaseOrder.Status != PurchaseOrderStatus.Approved && purchaseOrder.Status != PurchaseOrderStatus.AwaitingPayment)
+            throw new InvalidOperationException($"Cannot initiate payment. Current status is {purchaseOrder.Status}");
+
+        var paymentUrl = await _paymentIntegrationService.InitVnPayPaymentAsync(
+            purchaseOrder.Id,
+            purchaseOrder.Code ?? purchaseOrder.Id.ToString()[..8],
+            purchaseOrder.StoreId,
+            purchaseOrder.TotalAmount,
+            request.ReturnUrl,
+            request.ClientIp,
+            request.StaffId
+        );
+
+        if (purchaseOrder.Status == PurchaseOrderStatus.Approved)
+        {
+            purchaseOrder.Status = PurchaseOrderStatus.AwaitingPayment;
+            purchaseOrder.UpdatedAt = DateTime.UtcNow;
+            await _repository.UpdateAsync(purchaseOrder);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+
+        return paymentUrl;
+    }
+}
+

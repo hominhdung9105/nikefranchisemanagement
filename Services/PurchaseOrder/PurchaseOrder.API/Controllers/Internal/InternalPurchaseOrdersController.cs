@@ -42,4 +42,11 @@ public class InternalPurchaseOrdersController : ControllerBase
         var po = await _mediator.Send(new GetInternalPurchaseOrderByIdQuery(id));
         return po == null ? NotFound() : Ok(po);
     }
+
+    [HttpPost("{id:guid}/complete-payment")]
+    public async Task<IActionResult> CompletePayment(Guid id)
+    {
+        var result = await _mediator.Send(new Application.Features.Internal.Commands.CompletePurchaseOrderPaymentCommand(id));
+        return result ? Ok(new { message = "Payment completed." }) : NotFound();
+    }
 }

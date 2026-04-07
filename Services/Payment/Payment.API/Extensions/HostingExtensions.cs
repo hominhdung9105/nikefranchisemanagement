@@ -65,6 +65,13 @@ public static class HostingExtensions
             client.AddInternalApiKeyHeader(builder.Configuration);
         }).AddStandardResilienceHandler();
 
+        builder.Services.AddHttpClient<IPurchaseOrderCompletionClient, PurchaseOrderCompletionClient>(client =>
+        {
+            client.BaseAddress = new Uri(gateway.TrimEnd('/') + "/");
+            client.Timeout = TimeSpan.FromSeconds(120);
+            client.AddInternalApiKeyHeader(builder.Configuration);
+        }).AddStandardResilienceHandler();
+
         builder.Services.AddHostedService<PaymentOutboxDispatcherHostedService>();
 
         return builder;

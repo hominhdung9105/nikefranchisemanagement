@@ -57,6 +57,10 @@ namespace Payment.Infrastructure.Migrations
                     b.Property<Guid>("StoreId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("TargetType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("TransactionCode")
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");

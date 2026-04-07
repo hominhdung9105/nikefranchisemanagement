@@ -316,4 +316,43 @@ public class FranchiseePurchaseOrdersController : ControllerBase
 
         return Ok(await _mediator.Send(new GetFranchiseePurchaseOrdersQuery(franchiseeId, filter)));
     }
+
+    [HttpPost("{id:guid}/payments/vnpay-init")]
+    public async Task<IActionResult> InitPayment(Guid id, [FromBody] InitPurchaseOrderPaymentRequest request)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        var franchiseeId = User.GetFranchiseeId();
+        if (franchiseeId == Guid.Empty)
+            return Unauthorized(new { message = "Cannot identify franchisee from token." });
+
+        var storeId = User.GetStoreId();
+        if (storeId == Guid.Empty)
+            return Unauthorized(new { message = "Cannot identify store from token." });
+
+        var staffId = User.GetUserId();
+
+        var clientIp = HttpContext.Connection.RemoteIpAddress?.ToString();
+
+        try
+        {
+            var paymentUrl = await _mediator.Send(new InitPurchaseOrderPaymentCommand(id, franchiseeId, storeId, request.ReturnUrl, clientIp, staffId));
+            return paymentUrl == null
+                ? NotFound(new { message = $"Purchase Order {id} not found." })
+                : Ok(new { PaymentUrl = paymentUrl });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = ex.Message });
+        }
+    }
 }

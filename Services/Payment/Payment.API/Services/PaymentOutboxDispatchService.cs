@@ -13,6 +13,7 @@ public sealed class PaymentOutboxDispatchService(
         using var scope = scopeFactory.CreateScope();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
         var orderCompletionClient = scope.ServiceProvider.GetRequiredService<IOrderCompletionClient>();
+        var poCompletionClient = scope.ServiceProvider.GetRequiredService<IPurchaseOrderCompletionClient>();
         var pendingMessages = await unitOfWork.OutboxMessages.GetPendingAsync(batchSize, cancellationToken);
 
         foreach (var message in pendingMessages)
@@ -30,10 +31,21 @@ public sealed class PaymentOutboxDispatchService(
                         if (payload == null)
                             throw new InvalidOperationException("Order paid outbox payload is invalid.");
 
-                        var dispatched = await orderCompletionClient.NotifyOrderPaidAsync(
-                            payload.OrderId,
-                            message.Id,
-                            cancellationToken);
+                        bool dispatched;
+                        if (payload.TargetType == "PurchaseOrder")
+                        {
+                            dispatched = await poCompletionClient.NotifyOrderPaidAsync(
+                                payload.OrderId,
+                                message.Id,
+                                cancellationToken);
+                        }
+                        else
+                        {
+                            dispatched = await orderCompletionClient.NotifyOrderPaidAsync(
+                                payload.OrderId,
+                                message.Id,
+                                cancellationToken);
+                        }
 
                         if (!dispatched)
                             throw new InvalidOperationException("Order completion endpoint returned a non-success status.");
@@ -63,5 +75,6 @@ public sealed class PaymentOutboxDispatchService(
     private sealed class OrderPaidOutboxPayload
     {
         public Guid OrderId { get; init; }
+        public string TargetType { get; init; } = "Order";
     }
 }

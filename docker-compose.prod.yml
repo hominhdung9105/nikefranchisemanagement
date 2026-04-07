@@ -236,6 +236,7 @@ services:
       JwtConfig__Audience: ${JWT_AUDIENCE}
       ServiceUrls__InventoryService: http://inventory-api:8080
       ServiceUrls__ProductService: http://product-api:8080
+      ServiceUrls__PaymentService: http://payment-api:8080
       InternalApi__Key: ${INTERNAL_API_KEY}
       Services__Profile: http://profile-api:8080
       RabbitMQ__Host: rabbitmq

@@ -88,6 +88,13 @@ public static class HostingExtensions
             client.Timeout = TimeSpan.FromSeconds(30);
             client.AddInternalApiKeyHeader(configuration);
         }).AddStandardResilienceHandler();
+
+        services.AddHttpClient<IPaymentIntegrationService, PaymentIntegrationService>(client =>
+        {
+            client.BaseAddress = new Uri(configuration["ServiceUrls:PaymentService"] ?? "http://localhost:5006");
+            client.Timeout = TimeSpan.FromSeconds(30);
+            client.AddInternalApiKeyHeader(configuration);
+        }).AddStandardResilienceHandler();
     }
 
     private static void ConfigureSecurity(IServiceCollection services, IConfiguration configuration)

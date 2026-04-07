@@ -46,6 +46,7 @@ public class CreateCashPaymentCommandHandler : IRequestHandler<CreateCashPayment
         var payment = new PmtEntity
         {
             OrderId = r.OrderId,
+            TargetType = r.TargetType,
             OrderCode = r.OrderCode,
             StoreId = r.StoreId,
             Method = PaymentMethod.Cash,
@@ -85,7 +86,9 @@ public class InitVnPayPaymentCommandHandler : IRequestHandler<InitVnPayPaymentCo
         var tmn = cfg["TmnCode"] ?? "";
         var secret = cfg["HashSecret"] ?? "";
         var ipnUrl = cfg["IpnUrl"] ?? "";
-        var fallbackReturnUrl = cfg["ReturnUrl"] ?? "";
+        var fallbackReturnUrl = string.Equals(r.TargetType, "PurchaseOrder", StringComparison.OrdinalIgnoreCase)
+            ? (cfg["PurchaseOrderReturnUrl"] ?? cfg["ReturnUrl"] ?? "")
+            : (cfg["ReturnUrl"] ?? "");
 
         if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(tmn) || string.IsNullOrWhiteSpace(secret))
             throw new ApiException(ResponseError.ValidationFailed);
@@ -94,7 +97,7 @@ public class InitVnPayPaymentCommandHandler : IRequestHandler<InitVnPayPaymentCo
             throw new ApiException(ResponseError.ValidationFailed);
         if (r.Amount <= 0 || r.CreatedBy == Guid.Empty)
             throw new ApiException(ResponseError.ValidationFailed);
-        if (string.IsNullOrWhiteSpace(r.ReturnUrl))
+        if (string.IsNullOrWhiteSpace(r.ReturnUrl) && string.IsNullOrWhiteSpace(fallbackReturnUrl))
             throw new ApiException(ResponseError.ValidationFailed);
 
         var existing = await _uow.Payments.GetByOrderIdAsync(r.OrderId);
@@ -112,6 +115,7 @@ public class InitVnPayPaymentCommandHandler : IRequestHandler<InitVnPayPaymentCo
             payment = new PmtEntity
             {
                 OrderId = r.OrderId,
+                TargetType = r.TargetType,
                 OrderCode = r.OrderCode,
                 StoreId = r.StoreId,
                 Method = PaymentMethod.VnPay,
@@ -252,7 +256,8 @@ public class ProcessVnPayIpnCommandHandler : IRequestHandler<ProcessVnPayIpnComm
                     Type = PmtEntityOutbox.OrderPaidType,
                     Payload = JsonSerializer.Serialize(new OrderPaidOutboxPayload
                     {
-                        OrderId = payment.OrderId
+                        OrderId = payment.OrderId,
+                        TargetType = payment.TargetType
                     })
                 }, cancellationToken);
             }
@@ -274,6 +279,7 @@ public class ProcessVnPayIpnCommandHandler : IRequestHandler<ProcessVnPayIpnComm
     private sealed class OrderPaidOutboxPayload
     {
         public Guid OrderId { get; init; }
+        public string TargetType { get; init; } = "Order";
     }
 }
 

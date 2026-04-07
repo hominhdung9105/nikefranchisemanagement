@@ -6,6 +6,9 @@ namespace Payment.Domain.Entities
     {
         public Guid Id { get; set; } = Guid.NewGuid();
 
+        // Target type to distinguish between standard Orders and PurchaseOrders
+        public string TargetType { get; set; } = "Order"; // Default to backward compatibility
+
         // Cross-service reference to Order.Orders (no physical FK)
         public Guid OrderId { get; set; }
 
