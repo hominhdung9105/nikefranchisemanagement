@@ -33,6 +33,15 @@ public class AddStockCommandHandler : IRequestHandler<AddStockCommand, ApiRespon
             ? "PURCHASE_ORDER"
             : req.ReferenceType.Trim();
 
+        if (req.ReferenceId.HasValue)
+        {
+            var existingTransactions = await _unitOfWork.InventoryTransactions
+                .GetTransactionsByReferenceAsync(referenceType, req.ReferenceId.Value);
+
+            if (existingTransactions.Count > 0)
+                return ApiResponse<string>.Success("Stock addition already applied.");
+        }
+
         await _unitOfWork.BeginTransactionAsync();
         try
         {

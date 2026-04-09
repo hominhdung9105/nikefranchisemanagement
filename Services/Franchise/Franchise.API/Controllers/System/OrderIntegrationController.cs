@@ -1,11 +1,13 @@
 using Franchise.Application.Features.Common.Dtos;
 using Franchise.Application.Interface.Services;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Common.Security;
 
 namespace Franchise.API.Controllers
 {
     [ApiController]
     [Route("api")]
+    [InternalApiKey]
     public class OrderIntegrationController : ControllerBase
     {
         private readonly IOrderRoyaltyIntegrationService _service;

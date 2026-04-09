@@ -119,7 +119,8 @@ public static class HostingExtensions
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Failed to configure franchise integration event subscriptions at startup.");
+            logger.LogError(ex, "Failed to configure franchise integration event subscriptions at startup.");
+            throw;
         }
 
         return app;

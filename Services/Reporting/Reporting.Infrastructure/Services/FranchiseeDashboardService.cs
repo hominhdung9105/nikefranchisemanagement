@@ -36,7 +36,10 @@ public class FranchiseeDashboardService : IFranchiseeDashboardService
 
         await Task.WhenAll(monthlyReportsTask, storeRevenueTask, storeCountTask, pendingPOCountTask);
 
-        var reports = monthlyReportsTask.Result;
+        var reports = await monthlyReportsTask;
+        var activeStoreCount = await storeCountTask;
+        var pendingPurchaseOrderCount = await pendingPOCountTask;
+        var storeRevenues = await storeRevenueTask;
         var currentReport = reports.FirstOrDefault(x => x.Period == currentPeriod);
 
         var dto = new FranchiseeDashboardDto
@@ -45,10 +48,10 @@ public class FranchiseeDashboardService : IFranchiseeDashboardService
             TotalRevenueThisMonth = currentReport?.GrossRevenue ?? 0m,
             TotalRoyaltyFeeThisMonth = currentReport?.TotalRoyaltyFee ?? 0m,
             NetProfitThisMonth = currentReport?.NetRevenue ?? 0m,
-            ActiveStoreCount = storeCountTask.Result,
-            PendingPurchaseOrderCount = pendingPOCountTask.Result,
+            ActiveStoreCount = activeStoreCount,
+            PendingPurchaseOrderCount = pendingPurchaseOrderCount,
             MonthlyRevenue = BuildMonthlyRevenueSeries(reports, monthsBack),
-            StoreRevenues = storeRevenueTask.Result
+            StoreRevenues = storeRevenues
         };
 
         return ApiResponse<FranchiseeDashboardDto>.Success(dto);

@@ -108,7 +108,7 @@ public class ShipPurchaseOrderCommandHandler : IRequestHandler<ShipPurchaseOrder
         if (po == null)
             return false;
 
-        if (po.Status != PurchaseOrderStatus.Approved)
+        if (po.Status != PurchaseOrderStatus.Paid)
             throw new InvalidOperationException($"Cannot ship. Current status is {po.Status}");
 
         po.Status = PurchaseOrderStatus.Shipped;

@@ -19,9 +19,9 @@ public class ManagerDashboardService : IManagerDashboardService
 
         await Task.WhenAll(orderMetricsTask, inventoryTask, poTask);
 
-        var orders     = orderMetricsTask.Result;
-        var lowStock   = inventoryTask.Result;
-        var pendingPOs = poTask.Result;
+        var orders     = await orderMetricsTask;
+        var lowStock   = await inventoryTask;
+        var pendingPOs = await poTask;
 
         var dto = new ManagerDashboardDto
         {

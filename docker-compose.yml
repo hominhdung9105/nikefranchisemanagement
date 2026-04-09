@@ -347,7 +347,7 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__ShiftDatabase=${SHIFT_DB_CONNECTION:-Server=sqlserver,1433;Database=Shift_DB;User Id=sa;Password=@Dung499;TrustServerCertificate=True;MultipleActiveResultSets=true}
+      - ConnectionStrings__ShiftDatabase=${SHIFT_DB_CONNECTION:-Server=sqlserver,1433;Database=Shift_DB;User Id=sa;Password=CHANGE_ME;TrustServerCertificate=True;MultipleActiveResultSets=true}
       - JwtConfig__PublicKeyPath=/app/keys/public.pem
       - JwtConfig__Issuer=${JWT_ISSUER}
       - JwtConfig__Audience=${JWT_AUDIENCE}
@@ -374,7 +374,7 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__ProfileDatabase=${PROFILE_DB_CONNECTION:-Server=sqlserver,1433;Database=Profile_DB;User Id=sa;Password=@Dung499;TrustServerCertificate=True;MultipleActiveResultSets=true}
+      - ConnectionStrings__ProfileDatabase=${PROFILE_DB_CONNECTION:-Server=sqlserver,1433;Database=Profile_DB;User Id=sa;Password=CHANGE_ME;TrustServerCertificate=True;MultipleActiveResultSets=true}
       - InternalApi__Key=${INTERNAL_API_KEY}
     ports:
       - "5012:8080"
@@ -527,7 +527,6 @@ volumes:
     driver: local
   rabbitmq-data:
     driver: local
-
 
 
 

@@ -123,4 +123,4 @@ deploy:production:
         docker compose --env-file .env.prod -f docker-compose.prod.yml up -d
       "
   rules:
-    - if: '$CI_COMMIT_BRANCH == "dev"'
+    - if: '$CI_COMMIT_BRANCH == "final"'
